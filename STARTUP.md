@@ -25,7 +25,7 @@ Handoff from run 4 (2026-12-10). Read `PLAN.md`, `tools/autopilot/GOALS.md` and 
 - `decisions/2026-12-10-the-printer-name-plate-text-comes-out-in.md`: name-plate font (Consolas).
 - `decisions/2026-12-10-should-smartcubes-move-to-cmdline-v0-1-1-the.md`: keep the CmdLine copy until phase 6, or pin v0.1.1.
 
-Neither blocks phase 4.
+Neither blocks phase 5.
 
 ## Next run's scope
 
