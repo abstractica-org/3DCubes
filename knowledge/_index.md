@@ -1,0 +1,35 @@
+---
+type: project-node
+summary: "SmartCubes: a 3D-printed building system of 24 mm bars on a 16 mm grid, joined by split pins, generated with JavaCSG (plus FunWithCubes, its frozen predecessor)"
+---
+
+# 3dcubes
+
+SmartCubes: a 3D-printed building system of 24 mm bars on a 16 mm grid, joined by split pins, generated with JavaCSG (plus FunWithCubes, its frozen predecessor)
+
+It belongs to the CSG family in abstractica-org, coordinated by the private project `csgworkshop` (its `PLAN.md`, phase 3, and `survey/2026-12-10/building.md`, the full catalogue of parts).
+
+## Where things are
+
+- `SmartCubes/` — the live system, a Maven project (Java 21, JavaCSG v1.6.0 from JitPack, which renders through OpenSCAD).
+  - `src/main/java/org/abstractica/smartcubes/base/` — `Features` (clickers and every hole, dimple and ball feature), `bricks/` (`BasicBricks`, `CrossBricks`), `plates/` (`BasePlates`, `PlatesOld` — despite its name the generator of the committed plate STLs — `SimplePlates`, and 15 fixed-size `instances/`).
+  - `.../scale1/` — ball bearings and axles (`BBAxlesAndPlates`), motor bricks (TT gear motor, MG996R servo); `.../wheels/`; `.../bambustuff/` — makerlab parts (printer-stand foot, printer name plates).
+  - `src/main/java/org/abstractica/sourced/` — cut-out models of bought parts (motors, bolts and nuts).
+  - `FinalParts/` — the committed STLs (89) and Bambu Studio print projects (`.3mf`, 21), by kind.
+  - `out/html/` — an old STL viewer page (three.js, MIT-licensed copies in `deps/`).
+- `FunWithCubes/` — three earlier tries at the cube idea (32, 8 and 6 mm units); frozen, superseded by SmartCubes on 2023-10-24. Builds against JavaCSG v1.6.0.
+- `decisions/` — decision records for the owner (none yet).
+
+## Shape
+
+Square bars 24 mm thick on a 16 mm grid (an n-long bar is 16·n + 8 mm), with an 11 mm hole along all three axes in every cell and 8 mm dimples at the grid corners. Split snap pins (clickers, 9 mm) join parts; 4 mm plates whose balls seat in the dimples stop parts turning. 8 mm axles turn in 16 mm ball bearings. Every dimension takes a `scale` argument; the code always passes 1.0. Every class has its own `main` that views one part; only `BasicBricks` and `CrossBricks` write files (paths relative to `SmartCubes/`). There is no command that regenerates every part: most committed STLs were exported by hand from the OpenSCAD view.
+
+## Known problems (survey, 2026-12-10)
+
+- `Plate8x1` builds a 2×1 plate.
+- `axle(1)` throws, so the committed `Axle1.stl` cannot be regenerated.
+- 422 MB of STL and 3MF files in git (very fine resolution; one plate file is 42 MB).
+- No tests. The group id is still `org.example`.
+- The cardboard spool adapter, whose source was lost, was removed on 2026-12-10 (it never worked).
+
+This tree holds what is learned about the system as work proceeds; the survey is the starting point.

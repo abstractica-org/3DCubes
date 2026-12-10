@@ -1,0 +1,7 @@
+archetype: load
+skills:
+  - java-library
+  - github-vcs
+domains:
+  - ai-collaboration
+  - software-engineering
