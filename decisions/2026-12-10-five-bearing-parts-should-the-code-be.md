@@ -1,10 +1,11 @@
 ---
 id: 2026-12-10-five-bearing-parts-should-the-code-be
 title: "Five bearing parts: should the code be changed to match the printed files, or should the tests pin what the code makes now?"
-status: proposed
+status: ruled
 stakes: medium
 confidence: 75
 opened: 2026-12-10
+ruled: 2026-12-10
 repo: 3dcubes
 by: fca99bff-31e2-4051-ba43-2fb18535a2f6
 recommends: pin-what-the-code-makes-now
@@ -63,3 +64,7 @@ Pin what the code makes now. The likely reading is that the files were exported 
 ## If nothing is decided
 
 Phase 2 pins the 75 parts that match and leaves these five out, each listed with this record's path (the 11 name-plate texts follow their own record). Phase 3 and later phases can proceed, but the baseline stays incomplete for these five.
+
+## Ruling
+
+**Pin what the code makes now** (`pin-what-the-code-makes-now`). Tog, 2026-12-10, from the project pages.
