@@ -1,10 +1,11 @@
 ---
 id: 2026-12-10-approve-the-autopilot-delegation-for-3dcubes
 title: Approve the autopilot delegation for 3dcubes
-status: proposed
+status: ruled
 stakes: medium
 confidence: 85
 opened: 2026-12-10
+ruled: 2026-12-10
 repo: 3dcubes
 by: 86265b00
 recommends: approve-as-drafted
@@ -96,3 +97,7 @@ Approve as drafted. Everything it allows either adds safety (the generate comman
 ## If nothing is decided
 
 3dcubes stays parked: no driven run touches it, and the plan waits at phase 3.
+
+## Ruling
+
+**Approve as drafted** (`approve-as-drafted`). Tog, 2026-12-10, from the project pages.
