@@ -1,6 +1,6 @@
 # SmartCubes
 
-SmartCubes is a 3D-printable construction system: square bars 24 mm thick on a 16 mm grid, with holes along all three axes, joined by split snap pins ("clickers") and locked against turning by thin plates. It has bars of every length from 1 to 12, diagonal braces, plates, ball-bearing axles, bricks that hold a TT gear motor or an MG996R servo, and a 200 mm wheel with tyre. It is used for real builds, such as the printer stands of a makerlab. Every part is generated in Java with [JavaCSG](https://github.com/abstractica-org/JavaCSG); the ready-to-print STL files and Bambu Studio projects are in `SmartCubes/FinalParts/`.
+SmartCubes is a 3D-printable construction system: square bars 24 mm thick on a 16 mm grid, with holes along all three axes, joined by split snap pins ("clickers") and locked against turning by thin plates. It has bars of every length from 1 to 12, diagonal braces, plates, ball-bearing axles, bricks that hold a TT gear motor or an MG996R servo, and a 200 mm wheel with tyre. It is used for real builds, such as the printer stands of a makerlab. Every part is generated in Java with [JavaCSG](https://github.com/abstractica-org/JavaCSG); one command makes the ready-to-print STL files, and Bambu Studio projects are in `SmartCubes/FinalParts/`.
 
 Three earlier tries at the idea (FunWithCubes) are kept only in history, at the git tag `funwithcubes-final`.
 
@@ -15,11 +15,11 @@ Three earlier tries at the idea (FunWithCubes) are kept only in history, at the 
 | <img src="docs/pictures/parts/wheel.png" alt="Wheel" width="360"> | **Wheel and tyre**, 200 mm — `Wheels/` |
 | <img src="docs/pictures/parts/printer-stand-foot.png" alt="Printer stand foot" width="200"> | **Makerlab parts**: printer-stand foot, printer name plates — `BambuLab/`, `NamePlates/` |
 
-Folders are under `SmartCubes/FinalParts/`. Which file to print, with sizes and the ready print projects: [docs/parts.md](docs/parts.md).
+Which file to print, with sizes and the ready print projects: [docs/parts.md](docs/parts.md). The exact printed STLs are in the release [printed-baseline-2026-12](https://github.com/abstractica-org/3DCubes/releases/tag/printed-baseline-2026-12).
 
 ## Status
 
-**Alive** — the parts in `SmartCubes/FinalParts/` are printed and used. Being brought up to date: one command (`Generate`) regenerates all 91 committed parts, and `mvn verify` checks 80 of them against their recorded measurements (the 11 name-plate texts need a Windows font; see [`SmartCubes/baseline/`](SmartCubes/baseline/README.md)). The two known bugs are fixed: the 8×1 plate is 8×1, and the 1-long axle can be made again. This README now shows every kind of part. Next: the STL files move out of git into a release archive. (2026-12-10)
+**Alive** — the parts are printed and used. Being brought up to date: one command (`Generate`) makes all 91 parts, and `mvn verify` checks 80 of them against the printed files' measurements (the 11 name-plate texts need a Windows font; see [`SmartCubes/baseline/`](SmartCubes/baseline/README.md)). The STL files have left git for a release archive. Next: the Manifold backend, so no OpenSCAD is needed. (2026-12-10)
 
 ## Documentation
 

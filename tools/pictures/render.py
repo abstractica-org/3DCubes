@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
-"""Render the README's part pictures from the committed STLs.
+"""Render the README's part pictures from the parts' STLs.
 
-Run from the repository root:  python3 tools/pictures/render.py
+Run from the repository root:  python3 tools/pictures/render.py [--from DIR] [--out DIR]
 
-Reads SmartCubes/FinalParts/ (never writes there) and the bounding boxes in
-SmartCubes/baseline/parts.tsv, lays each kind's parts out in a row, and has
-OpenSCAD render one PNG per kind into docs/pictures/parts/.
+The STL files are no longer in git (PLAN.md, phase 5). By default the script
+reads SmartCubes/build/parts/, which Generate makes (see
+SmartCubes/baseline/README.md); --from SmartCubes/FinalParts reads the printed
+files instead, once the asset of the GitHub release printed-baseline-2026-12 is
+unzipped at the repository root. Either way it only reads there.
+
+It takes the bounding boxes from SmartCubes/baseline/parts.tsv (the printed
+files' numbers) and, for generated parts, from baseline/code-pins.tsv where a
+part is pinned to today's code; lays each kind's parts out in a row; and has
+OpenSCAD render one PNG per kind into docs/pictures/parts/ (or --out DIR).
 
 OpenSCAD needs a display: the script starts its own Xvfb on :97 and stops it.
 Set OPENSCAD to override the OpenSCAD binary.
 """
+import argparse
 import csv
 import struct
 import zlib
@@ -22,12 +30,14 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PARTS = ROOT / "SmartCubes" / "FinalParts"
+GENERATED = ROOT / "SmartCubes" / "build" / "parts"
 TSV = ROOT / "SmartCubes" / "baseline" / "parts.tsv"
+CODE_PINS = ROOT / "SmartCubes" / "baseline" / "code-pins.tsv"
 OUT = ROOT / "docs" / "pictures" / "parts"
+PARTS = GENERATED  # set from --from in main()
 GAP = 20.0  # mm between parts in a row
 
-# One picture per kind of part: (file name, [paths under FinalParts/]).
+# One picture per kind of part: (file name, [paths under build/parts/ or FinalParts/]).
 KINDS = [
     ("bars", ["Cubes/Cube1x1x1.stl", "Cubes/Cube2x1x1.stl", "Cubes/Cube3x1x1.stl",
               "Cubes/Cube4x1x1.stl", "Cubes/Cube6x1x1.stl", "Cubes/Cube8x1x1.stl"]),
@@ -60,11 +70,19 @@ def openscad():
     return str(local) if local.exists() else (shutil.which("openscad") or "openscad")
 
 
-def boxes():
-    with TSV.open() as f:
+def read_boxes(tsv):
+    with tsv.open() as f:
         return {r["path"]: [float(r[k]) for k in
                             ("min_x", "min_y", "min_z", "max_x", "max_y", "max_z")]
                 for r in csv.DictReader(f, delimiter="\t")}
+
+
+def boxes(generated):
+    """parts.tsv's boxes; for generated parts, code-pins.tsv's where a part is pinned to the code."""
+    box = read_boxes(TSV)
+    if generated:
+        box.update(read_boxes(CODE_PINS))
+    return box
 
 
 def scad_for(paths, box):
@@ -136,11 +154,19 @@ def crop(src, dst, margin=24, width=900):
 
 
 def main():
-    box = boxes()
+    global PARTS
+    ap = argparse.ArgumentParser(description="Render one PNG per kind of part.")
+    ap.add_argument("--from", dest="src", type=Path, default=GENERATED,
+                    help="folder of STLs, by path as in parts.tsv (default: SmartCubes/build/parts)")
+    ap.add_argument("--out", type=Path, default=OUT, help="where the PNGs go (default: docs/pictures/parts)")
+    args = ap.parse_args()
+    PARTS, out = args.src.resolve(), args.out.resolve()
+    box = boxes(PARTS == GENERATED.resolve())
     missing = [p for _, ps in KINDS for p in ps if p not in box or not (PARTS / p).exists()]
     if missing:
-        sys.exit(f"not in parts.tsv or FinalParts/: {missing}")
-    OUT.mkdir(parents=True, exist_ok=True)
+        hint = " (run Generate first: see SmartCubes/baseline/README.md)" if PARTS == GENERATED.resolve() else ""
+        sys.exit(f"not in parts.tsv or not under {PARTS}: {missing}{hint}")
+    out.mkdir(parents=True, exist_ok=True)
     xvfb = subprocess.Popen(["Xvfb", ":97", "-screen", "0", "1280x1024x24"],
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
@@ -151,14 +177,14 @@ def main():
                 scad = Path(tmp) / f"{name}.scad"
                 scad.write_text(scad_for(paths, box))
                 raw = Path(tmp) / f"{name}.png"
-                png = OUT / f"{name}.png"
+                png = out / f"{name}.png"
                 subprocess.run([openscad(), "-o", str(raw), "--imgsize=2400,1600",
                                 "--viewall", "--autocenter",
                                 "--camera=0,0,0,60,0,15,0", "--projection=o", "--colorscheme=Tomorrow",
                                 str(scad)], env=env, check=True,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 crop(raw, png)
-                print(png.relative_to(ROOT))
+                print(png)
     finally:
         xvfb.terminate()
         xvfb.wait()

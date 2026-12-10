@@ -1,8 +1,21 @@
 # Baseline: the committed parts, measured and regenerated
 
-The STL files in `FinalParts/` have been printed and are the baseline
-(PLAN.md, phase 1). This folder holds their numbers and a comparison
-with the same parts made again from the code.
+The STL files that were committed in `FinalParts/` have been printed and
+are the baseline (PLAN.md, phase 1). This folder holds their numbers and a
+comparison with the same parts made again from the code.
+
+**The STL files are no longer in git** (PLAN.md, phase 5, 2026-12-10).
+The exact printed files are kept, byte for byte, in the GitHub release
+[`printed-baseline-2026-12`](https://github.com/abstractica-org/3DCubes/releases/tag/printed-baseline-2026-12):
+one zip of all 92 STLs that were in the tree (the 91 parts and a stray
+OpenSCAD export from `out/html/`), with their paths, and `SHA256SUMS.txt`.
+Unzip it at the repository root to put them back where they were (git
+ignores `*.stl` under `FinalParts/`); their sha256 are also the second
+column of `parts.tsv`. Everything else here works without them: `Generate`
+makes the parts into `build/parts/`, and the tests and `compare` read the
+printed files' numbers from `parts.tsv`. Only `Baseline parts`, which
+measures the printed files to write `parts.tsv`, needs them unzipped.
+`mvn verify` passed with no STL in the tree.
 
 ## Run it
 
@@ -11,7 +24,7 @@ From `SmartCubes/` (paths in the code are relative to it):
 ```bash
 mvn -q -o compile
 
-# Make every part into build/parts/<same path as under FinalParts>, never into FinalParts/.
+# Make every part into build/parts/<its path in parts.tsv>, never into FinalParts/.
 mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
     -Dexec.mainClass=org.abstractica.smartcubes.Generate
 
@@ -23,7 +36,8 @@ mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
 mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
     -Dexec.mainClass=org.abstractica.smartcubes.Generate -Dexec.args=--list
 
-# Rewrite the tables (pin-code: only for parts a ruling pins to the code).
+# Rewrite the tables (parts: needs the release's STLs unzipped; pin-code: only for
+# parts a ruling pins to the code).
 mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
     -Dexec.mainClass=org.abstractica.smartcubes.baseline.Baseline -Dexec.args=parts
 mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
@@ -72,7 +86,7 @@ mvn -o verify      # about a minute; needs OpenSCAD, found as above
   for the five bearing parts, `code-pins.tsv`; see below) with
   the same rule and tolerances as `compare` (`Baseline.judge`), and that
   the mesh is closed. It reads the numbers from the table, not from the STL
-  files, so it keeps working once the STLs leave git (phase 5). Without
+  files, so it works with the STLs out of git (phase 5). Without
   OpenSCAD its set-up stops with the message saying what to set, and the
   build fails; it never skips.
 - **The five bearing parts are pinned to today's code** (`Axle5`, `Axle9`,
@@ -124,7 +138,7 @@ fails for it (40 mm long, expected 136); the `axle(1)` fix taken out → the
   `Baseline pin-code <path>...` after `Generate`; the parts and the ruling
   are above.
 - `compare.tsv`: one row per committed STL: verdict, volume, bounding box
-  and area of the committed and the generated part and their differences,
+  and area of the committed part (from `parts.tsv`) and the generated part and their differences,
   triangle counts, and the call that made the generated part.
 - The measurement is `org.abstractica.smartcubes.baseline.Measure`, plain
   Java with no dependency: volume by the divergence theorem, area as the

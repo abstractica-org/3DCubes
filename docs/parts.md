@@ -1,14 +1,31 @@
 # SmartCubes parts — which file to print
 
-Every committed part, by kind. Files are under `SmartCubes/FinalParts/`; sizes
-are the bounding box of the committed STL in millimetres (x × y × z, from
-`SmartCubes/baseline/parts.tsv`). A `.3mf` file is a ready Bambu Studio print
-project: the number in front of its name is how many parts it prints at once.
+Every part that was committed as an STL, by kind; the folder names below
+are the same everywhere. The STL files are not in git (since 2026-12-10).
+Get them one of two ways:
 
-The pictures are rendered from the committed STLs by
+- **Make them:** from `SmartCubes/`, `Generate` writes every part into
+  `SmartCubes/build/parts/<folder>/<file>.stl` (about a minute; it needs
+  OpenSCAD; the command is in
+  [`SmartCubes/baseline/README.md`](../SmartCubes/baseline/README.md)).
+  Generated parts match the printed files within 0.5 % volume and 0.01 mm,
+  except the five bearing parts Tog ruled to follow today's code and the
+  name-plate texts, which need the Windows font Consolas.
+- **Download the exact printed files:** the zip in the release
+  [`printed-baseline-2026-12`](https://github.com/abstractica-org/3DCubes/releases/tag/printed-baseline-2026-12);
+  unzipped at the repository root, they land in `SmartCubes/FinalParts/`.
+
+Sizes are the bounding box of the printed STL in millimetres (x × y × z,
+from `SmartCubes/baseline/parts.tsv`). A `.3mf` file, in
+`SmartCubes/FinalParts/`, is a ready Bambu Studio print project: the
+number in front of its name is how many parts it prints at once.
+
+The pictures were rendered from the printed STLs by
 `python3 tools/pictures/render.py` (run from the repository root; it needs
-OpenSCAD and `Xvfb`). Each picture is zoomed to fit, so sizes are not
-comparable between pictures.
+OpenSCAD and `Xvfb`). It now reads `SmartCubes/build/parts/` (run
+`Generate` first), or the printed files with
+`--from SmartCubes/FinalParts`. Each picture is zoomed to fit, so sizes are
+not comparable between pictures.
 
 ## The grid
 
