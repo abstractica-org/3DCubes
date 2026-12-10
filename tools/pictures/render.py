@@ -124,6 +124,8 @@ def crop(src, dst, margin=24, width=900):
     w, h, ch, rows = read_png(src)
     bg = bytes(rows[0][:ch])
     ys = [y for y in range(h) if rows[y] != bg * w]
+    if not ys:
+        sys.exit(f"{src}: blank picture (did Xvfb start?)")
     xs = [x for x in range(w) if any(rows[y][x * ch:(x + 1) * ch] != bg for y in ys[::2])]
     x0, x1 = max(min(xs) - margin, 0), min(max(xs) + margin, w - 1)
     y0, y1 = max(min(ys) - margin, 0), min(max(ys) + margin, h - 1)

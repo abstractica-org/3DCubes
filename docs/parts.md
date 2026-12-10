@@ -14,7 +14,7 @@ comparable between pictures.
 
 Bars are 24 × 24 mm in cross-section on a 16 mm grid: an n-long bar is
 16·n + 8 mm long. Every grid cell has an 11 mm hole along all three axes,
-and 8 mm dimples sit at the grid corners. Parts are joined by clickers
+and 4 mm dimples sit at the grid corners. Parts are joined by clickers
 (split snap pins pushed into the holes); plates have balls that seat in the
 dimples, so joined parts cannot turn.
 
@@ -92,8 +92,8 @@ The split snap pins that join parts.
 |---|---|---|
 | `TTMotor/TTMotorBrick.stl` | 136 × 64 × 24 | 8-long brick that houses a yellow TT gear motor, with bolt-and-nut cutouts |
 | `TTMotor/TTMotorAxle2.stl` | 12.8 × 32.2 × 7 | clicker that fits the TT motor's D-shaft |
-| `MG996R/ServoBrick.stl` | 88 × 144 × 56 | brick that houses an MG996R servo, with a ball bearing opposite the horn |
-| `MG996R/ServoMotorAdapter.stl` | 15 × 15 × 9.6 | mount for the servo horn |
+| `MG996R/ServoBrick.stl` | 88 × 144 × 56 | brick that houses an MG996R servo, with a ball bearing opposite the horn; the file holds its separate pieces laid out for printing |
+| `MG996R/ServoMotorAdapter.stl` | 15 × 15 × 9.6 | fits the servo's output shaft in place of the horn, with a seat for a clicker |
 | `MG996R/ServoMotorClicker.stl` | 12.8 × 15 × 7 | clicker for the servo adapter |
 | `MG996R/ServoBallBearingClicker.stl` | 12.8 × 28 × 7 | clicker for the bearing side of the servo brick |
 
