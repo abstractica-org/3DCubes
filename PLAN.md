@@ -105,3 +105,14 @@ the editor.
   five bearing parts, the 11 name-plate texts), and tests of the measuring
   code. Each was shown able to fail by a one-line change
   (`SmartCubes/baseline/README.md`).
+- 2026-12-10 (run 3, phase 3): Tog's ruling on the five bearing parts
+  carried out (pinned to today's code in `baseline/code-pins.tsv`);
+  `Plate8x1` builds an 8×1 plate and `axle(1, false)` reproduces the
+  committed `Axle1.stl`, both pinned; 102 tests.
+- 2026-12-10 (run 4, phase 4): the README shows every kind of part in
+  pictures rendered from the committed STLs (`tools/pictures/render.py`
+  → `docs/pictures/parts/`), and `docs/parts.md` lists every committed
+  file with its size, what it is and its print projects. The 3D views on
+  csgworkshop's overview page are csgworkshop's to build (another repository;
+  csgworkshop is not a registered project, so run 4 could not message it —
+  left to Tog in run 4's report).

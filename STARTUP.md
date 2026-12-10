@@ -1,10 +1,12 @@
 # STARTUP — 3dcubes
 
-Handoff from run 3 (2026-12-10). Read `PLAN.md`, `tools/autopilot/GOALS.md` and `tools/autopilot/DELEGATION.md` first.
+Handoff from run 4 (2026-12-10). Read `PLAN.md`, `tools/autopilot/GOALS.md` and `tools/autopilot/DELEGATION.md` first.
 
 ## Where it stands
 
-- Phases 1 (generate and compare), 2 (pin) and 3 (the two bugs) are done. The five-bearing-parts ruling is carried out.
+- Phases 1 (generate and compare), 2 (pin), 3 (the two bugs) and 4 (README with pictures) are done. The five-bearing-parts ruling is carried out.
+- Pictures: `python3 tools/pictures/render.py` (repo root, ~35 s) renders one PNG per kind of part from `FinalParts/` STLs into `docs/pictures/parts/` (its own Xvfb on :97, crops in pure Python — no PIL/ImageMagick here); the part list is `KINDS` in the script. `docs/parts.md` is the hand-written catalogue of every committed file (sizes from `parts.tsv`). Both point at `FinalParts/` STLs: phase 5 must repoint them (e.g. at `build/parts/` after `Generate`). README is at ~395 of 400 words and may have no extra `##` sections (`kt check` fails it).
+- Balls and dimples are 4 mm across (`Features.ballAddon`: `sphere3D(4)`, a diameter), not 8 as the survey says.
 - From `SmartCubes/`: `mvn -q -o verify` runs 102 tests in about a minute (needs OpenSCAD, found at `~/.local/opt/openscad/openscad`):
   - `PinnedPartsTest`: 80 parts, generated into `target/test-parts/` and judged by `Baseline.judge` against `baseline/parts.tsv` (the printed files' numbers) — or, for the five bearing parts (Axle5/9/13, BBDummy, BBSpacer), against `baseline/code-pins.tsv` (today's code's numbers, by Tog's ruling; written by `Baseline pin-code <path>...`);
   - `PinCoverageTest`: `parts.tsv`, `Generate`, `NotPinned` and `code-pins.tsv` agree; code-pins is exactly the five ruled parts;
@@ -23,8 +25,10 @@ Handoff from run 3 (2026-12-10). Read `PLAN.md`, `tools/autopilot/GOALS.md` and 
 - `decisions/2026-12-10-the-printer-name-plate-text-comes-out-in.md`: name-plate font (Consolas).
 - `decisions/2026-12-10-should-smartcubes-move-to-cmdline-v0-1-1-the.md`: keep the CmdLine copy until phase 6, or pin v0.1.1.
 
-Neither blocks phase 4.
+Neither blocks phase 5.
 
 ## Next run's scope
 
-Phase 4: README with pictures (the delegation allows "pictures of parts for the README, rendered from the committed STLs"). Read PLAN.md's phase 4 for what it asks. Pictures rendered from `FinalParts/` STLs (never changing them), small PNGs, one per kind of part; keep the README within the schema's 400 words (`kt check` fails it otherwise) — longer material goes under `docs/`. One phase per branch and PR.
+Phase 5: STL files out of git. Read PLAN.md's phase 5 and the delegation word for word first. Order: every committed STL kept outside git as a release asset ("printed baseline, 2026-12") — creating a GitHub release is outward-facing; the delegation allows the ruled phases "exactly as the plan states", so do it as stated and say so in the report — then remove them from the tree, ignore `*.stl` under `FinalParts/`, make tests and `Generate` work without them (the pinned tests compare against `baseline/parts.tsv`, not the files — check), repoint `render.py` and `docs/parts.md`. Two decision records go to Tog: the `.3mf` print projects (kept until he decides) and rewriting history. One phase per branch and PR.
+
+Also open for Tog (from run 4's report): csgworkshop's overview page 3D views (another repo, csgworkshop not a registered project).
