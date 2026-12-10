@@ -199,7 +199,7 @@ public class CrossBricks
 
 	public static void main(String[] args)
 	{
-		JavaCSG csg = JavaCSGFactory.createNoCaching();
+		JavaCSG csg = JavaCSGFactory.createDefault();
 		CrossBricks cb = new CrossBricks(csg, 1.0, 128);
 		Geometry3D test = cb.crossBrick(5, 1, 1);
 		csg.view(test, 0);

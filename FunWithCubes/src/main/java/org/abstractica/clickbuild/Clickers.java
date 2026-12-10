@@ -41,7 +41,7 @@ public class Clickers
 
 	public static void main(String[] args)
 	{
-		JavaCSG csg = JavaCSGFactory.createNoCaching();
+		JavaCSG csg = JavaCSGFactory.createDefault();
 		Clickers clickers = new Clickers(csg, 1.0, 128);
 		//csg.view(csg.rotate3DX(csg.degrees(90)).transform(clickers.baseClicker()));
 		csg.view(csg.rotate3DX(csg.degrees(90)).transform(clickers.doubleClicker()));

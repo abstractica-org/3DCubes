@@ -302,7 +302,7 @@ public class SmartCubeOld
 
 	public static void main(String[] args)
 	{
-		JavaCSG csg = JavaCSGFactory.createNoCaching();
+		JavaCSG csg = JavaCSGFactory.createDefault();
 		SmartCubeOld smartCube = new SmartCubeOld(csg, 8);
 		Geometry3D res = smartCube.getBBPlate(13.2, 5);
 		//res = csg.rotate3DX(csg.degrees(90)).transform(res);

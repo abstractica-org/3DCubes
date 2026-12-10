@@ -157,7 +157,7 @@ public class BasicBricks
 
 	public static void main(String[] args)
 	{
-		JavaCSG csg = JavaCSGFactory.createNoCaching();
+		JavaCSG csg = JavaCSGFactory.createDefault();
 		BasicBricks bb = new BasicBricks(csg, 1.0, 16);
 		Geometry3D brick = bb.basicBrick(2, 1, 2);
 		csg.view(brick, 0);

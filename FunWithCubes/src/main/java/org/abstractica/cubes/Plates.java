@@ -221,7 +221,7 @@ public class Plates
 
 	public static void main(String[] args)
 	{
-		JavaCSG csg = JavaCSGFactory.createNoCaching();
+		JavaCSG csg = JavaCSGFactory.createDefault();
 		Plates plates = new Plates(csg, 8, 128);
 
 		//Geometry3D test = plates.getInsideCornerSupport();
