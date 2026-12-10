@@ -3,71 +3,114 @@ id: 2026-12-10-how-should-a-smartcubes-part-declare-where
 title: How should a SmartCubes part declare where it connects to other parts?
 status: proposed
 stakes: high
-confidence: 80
+confidence: 78
 opened: 2026-12-10
 repo: 3dcubes
 by: 8434c5e5-a16c-475c-839a-074d29ffa42a
-recommends: a-points-with-a-direction-and-a-turn-rule-written-by-the-same-code-that-cuts-the-feature
+recommends: a-written-by-the-code-that-cuts-the-feature
 ---
 
 ## Problem
 
-Phase 7 of the plan (the step after Manifold, which is done) makes every part say where it can be joined to other parts, so that later an assembly can be checked (phase 8) and the editor can snap parts together (phase 9). The plan says the model is decided by you first; this is that decision. It fixes three things the rest of the plan builds on: (1) what a "connection point" is, (2) where in the code it is written down, and (3) how tests prove it is true.
+Phase 7 of the plan comes after Manifold, which is done. In phase 7 every part says where it can be joined to other parts. Phase 8 needs that to check an assembly, and phase 9 needs it so the editor can snap parts together. The plan says you decide the model first, and this record is that decision. It settles two things the rest of the plan builds on:
 
-What the parts actually have today (read from the code): every bar cell has an 11 mm hole along all three axes, made of 8 mm sections with a snap ridge in each, so a clicker (split pin) can snap in at every 8 mm along it; 4 mm dimples sit on every face at the grid corners (4 mm in from each edge, then every 16 mm); plates have a pocket for a clicker's flat base (a 7 mm wide slot, a cross of two slots in "double" plates, or round in the turn plate) and balls that seat in the dimples; clickers are the male pins; bearing parts have a 16 mm bearing seat and 8 mm axles. All of it sits on a 4 mm lattice and points along one of the six axis directions — even the 45° braces keep their holes on the grid. The draft the plan names, CSGBlox's Part/Assembly (another of your repos), turned out to hold no connections at all: a Part there is a name plus a view shape and a print shape, and an Assembly is a tree of moved parts. Its one idea worth keeping is that split: a part has the shape it is used in and a separate turn for printing (the clickers and axles are printed lying down).
+1. what a "connection point" is;
+2. where in the code each point is written down, and how the tests prove it is true.
 
-Whatever is chosen, no part's geometry changes: the 80 pinned parts are checked by the tests on every build.
+**What the parts have today** (read from the code):
+
+- **Bars:** every bar cell has an 11 mm hole along all three axes. The hole is built from 8 mm sections, each with a snap ridge, so a clicker (the split snap pin) can snap in every 8 mm along it.
+- **Dimples:** 4 mm dimples sit on every face at the grid corners: 4 mm in from each edge, then every 16 mm.
+- **Plates:** plates have balls that seat in the dimples, and pockets for a clicker's flat base. Most pockets are a cross of two 7 mm slots, so the clicker sits at any of four quarter turns. The turn plate and the bent corner plates have round pockets, so the clicker can turn freely.
+- **Clickers** are the pins.
+- **Bearing parts** have 16 mm bearing seats, and the axles are 8 mm.
+
+Every connection sits on a 4 mm lattice and points along one of the six axis directions. That holds for the 45° braces too: their holes stay on the grid.
+
+There are two exceptions.
+
+- **The print sheet.** `PlateOfCorners` is a print sheet: 32 corner plates turned to many angles so they fit on one print bed. It is better treated as copies of the corner plates than as a part of its own.
+- **The old bearing generator.** Ten printed bearing parts come from an older generator, `BBAxlesAndPlatesOld`, which the plan has kept unchanged so far.
+
+**CSGBlox** is your other repo, and the plan names its Part/Assembly as the first draft. It turns out to hold no connections at all. A Part there is a name with a shape for viewing and a shape for printing, and an Assembly is a tree of parts moved into place. One idea is worth keeping: the position a part is used in is kept apart from the way it is turned for printing (clickers and axles print lying down). SmartCubes already has a small `Part` (a name and a shape) used by the fixed-size plates, so that is the type that would grow.
+
+**The proposed connection point is the same in every option below.** It has four things:
+
+- **a kind:** a hole opening, a clicker-base pocket, a clicker end, a dimple, a ball, a bearing seat or an axle end;
+- **a position:** in mm, in the part's own "as used" position, on the 4 mm lattice;
+- **a direction:** one of the six axis directions;
+- **a turn rule:** whether a joint there may turn freely, every 90°, every 180°, or not at all. A cross pocket allows quarter turns, a round pocket allows any turn, and balls in dimples lock a joint. The editor needs this, and so do the rules in phase 8.
+
+You may change this point model in your ruling. The options differ in **where the points are written and how they are kept true.** Whatever you choose, no part's shape changes, and the 80 pinned parts are checked on every build to prove it.
 
 ## Options
 
-### A: points with a direction and a turn rule, written by the same code that cuts the feature
+### A: written by the code that cuts the feature
 
 **Pros:**
-- One source of truth: the code that cuts a hole also declares it, with the same move, so declaration and shape cannot drift apart
-- A connection point is: its kind (hole opening, clicker-base pocket, clicker end, dimple, ball, bearing seat, axle end), where it is (in mm, in the part's own 'as used' position, always on the 4 mm lattice), which way it faces (one of the six axis directions), and how it may turn (freely, every 90°, every 180°, or not at all) — exactly what phase 8's rules and the editor's snapping need: a plate's square pocket and balls stop a joint turning, the round turn plate does not
-- A Part becomes: name, shape, connection points, and a separate print turn (CSGBlox's one good idea), so the catalogue, the assembly and the print file all come from one object
-- Tests can check both ways: for every declared point a small test shape (a pin, a ball) fits there and solid material is around it, and a scan of every lattice point and direction finds no hole or dimple that was not declared — so 'every part declares its connections' is measured, not hoped
+- One source of truth. The helper in `Features` that cuts a hole or dimple returns the point together with the cut shape, and both are moved by the same step. A point cannot drift away from its hole when a part changes.
+- Parts that come in sizes get their points for free: bars 1–12, braces 2–12, and plates of any size.
+- A Part becomes a name, a shape, its connection points and a separate print turn. The catalogue, the assembly and the print file all come from one object.
+- The tests check both ways:
+  - at every declared point, a small test shape (a pin, a ball) fits, and solid material surrounds it;
+  - a scan of every lattice point and direction finds no hole or dimple left undeclared.
+
+  So "every part declares its connections" is measured.
 
 **Cons:**
-- Touches every part-making method (the hole and dimple helpers in Features return the cut shape together with its point); the shapes must come out identical, which the 80 pinned parts prove, but the 11 name-plate texts are not pinned (font record) and need a separate before/after check
-- The frozen 'Old' generators that make ten of the printed bearing parts are better left alone: their points are written beside them by hand, so for those ten the single-source promise does not hold (the scan test still checks them)
-- The most work of the options: probably two or three runs, and the lattice scan adds to the test time (estimated a few minutes, not measured)
+- Every part-making method is touched, including `PlatesOld`, which despite its name makes the 11 committed plates. The shapes must come out identical. The 80 pinned parts prove that for themselves, but the 11 name-plate texts are not pinned (they wait on the font record) and need a separate before/after check.
+- For the ten parts from `BBAxlesAndPlatesOld` I propose leaving that code alone and writing their points beside it by hand. For those ten the single-source promise does not hold, though the scan test still checks them. Leaving it alone is my proposal, not an earlier ruling.
+- It is the most work of the options: probably two or three runs. The lattice scan adds a few minutes to the tests (my estimate, not measured).
 
-### B: points with a direction only, written in a separate list per part
+### B: written in a separate list per part
 
 **Pros:**
-- No part-making code is touched, so no geometry risk at all
-- Quick to write, and the list is easy to read on its own (a table of each part's holes)
-- Tests that each declared point really is a hole still work
+- No part-making code is touched, so there is no risk to any shape.
+- The list is easy to read on its own: one table of each part's connection points.
+- It carries the same point model, turn rule included, and the same two tests work.
 
 **Cons:**
-- Two places to keep in step: change a part and forget its list, and only the tests notice — and only for what they probe
-- No turn rule, so the editor could not tell a plate that locks a joint from one that lets it turn; that would have to be added later anyway
-- Parts that come in sizes (bars 1–12, braces 2–12, plates of every size) need their lists generated by code after all, so the 'simple table' does not stay simple
+- There are two places to keep in step. Change a part and forget its list, and only the tests notice. The scan test does catch a missing hole, but not a wrong kind or a wrong turn rule.
+- Parts that come in sizes need their lists made by code anyway, and that code repeats the generator's arithmetic. In practice, it becomes a second copy of A's work.
+- It is less work up front, perhaps one or two runs.
 
-### C: no declarations — find the connections from the shape
+### C: no declarations — work the connections out from the shape
 
 **Pros:**
-- Nothing to keep in step: the shape is the only source
-- No change to any part-making code
+- There is nothing to keep in step: the shape is the only source.
+- No part-making code changes.
 
 **Cons:**
-- The shape cannot say what a hole is for: a clicker-base pocket and a through hole are both 'holes', and a bearing seat and a large cutout look alike
-- Fragile and slow: every part scanned whenever it is used, and the editor depends on a guess
-- The plan asks parts to declare their connections; this replaces the plan rather than carrying it out
+- The shape cannot say what a hole is for, or how a joint may turn. A clicker-base pocket and a through hole are both just holes.
+- It is fragile and slow: each part is scanned whenever it is used, and the editor rests on a guess.
+- The plan asks parts to declare their connections, so this replaces the plan instead of carrying it out.
 
 ### Do nothing now
 
 **Pros:**
-- No work and no risk while you think about the model
+- No work and no risk while you think about the model.
 
 **Cons:**
-- Phase 7 cannot start, and phases 8 (assemblies, the printer stand) and 9 (the editor) wait behind it
+- Phase 7 cannot start, and phase 8 (assemblies, with the printer stand as the test) and phase 9 (the editor) wait behind it.
 
 ## Recommendation
 
-A. The editor you want needs to know not just where parts join but whether a joint can turn, and only A carries that. Writing the point in the same code that cuts the hole is what keeps the declarations true as parts change, and the lattice scan makes "every part declares its connections" a test rather than a promise. A's main risk — touching every generator — is the risk the pinned tests already guard against: a run that changes any pinned part's numbers fails the build. The ten parts from the frozen 'Old' generators get hand-written points checked by the same scan, and the name plates get a before/after picture. B is cheaper now but its saving disappears once the sized parts and the turn rule are added. Confidence 80. If you rule A, the next run starts with the bar (the commonest part) and the clickers end to end — Part type, Features returning point and shape together, both tests — and stops at that pull request so you can see the shape of it before it spreads to every part.
+A, confidence 78.
+
+**Why A over B.** A and B carry the same point model. The real trade is between a single source (A) and leaving the part code untouched (B). The parts come in sizes, so B's list must be generated by code that repeats each generator's arithmetic, and two copies of the same arithmetic drift. Under A, the code that cuts a hole is the code that declares it.
+
+**A's risk is guarded.** A's main risk is touching every generator, and the pinned tests already guard against exactly that: a change to any pinned part's numbers fails the build. The name plates get a before/after picture. The ten old bearing parts get points written by hand, checked by the same scan.
+
+**Why not higher than 78.** B's case is real if you would rather the generators stay exactly as they are until the editor exists.
+
+**If you rule A,** the next run builds it for the bar (the commonest part) and the clickers only:
+
+- the Part type;
+- `Features` returning the point and the shape together;
+- both tests.
+
+Then it stops at that pull request, so you can see what A looks like before it spreads to every part.
 
 ## If nothing is decided
 
-Phase 7 does not start, and the runs do only housekeeping and the other records you have ruled; phases 8 and 9 wait.
+Phase 7 does not start. The runs do only housekeeping and carry out the other records you have ruled; phases 8 and 9 wait.
