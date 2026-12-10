@@ -75,7 +75,7 @@ The split snap pins that join parts.
 |---|---|---|
 | `Axle1.stl` … `Axle13.stl` (1, 5, 6, 7, 8, 9, 11, 13) | 9–10 × 25–106 × 7 | slotted 8 mm axles (print project `43xAxle13`) |
 | `SlittedAxle9.stl` | 9.3 × 73.6 × 7 | axle 9 with an extra slit |
-| `AxleLock.stl` | 10.1 × 9.2 × 2 | flat slotted clip that locks onto an axle |
+| `AxleLock.stl` | 10.1 × 9.2 × 2 | axle lock: a thin slotted slice of the axle's profile |
 | `BBPlate.stl`, `BBSimplePlate.stl` | 24 × 24 × 5.4 | one-cell plate with a bearing seat |
 | `BBPlateAxelLock.stl`, `SlittedBBPlateAxelLock.stl`, `BBPlateAxelFree.stl` | 20 × 20 × 4.3–4.4 | small bearing plates that lock the axle or let it turn (kit `BBPlate2Kit.3mf`) |
 | `BBSingleSupportPlate.stl` | 40 × 24 × 6 | support plate for a bearing extension |
@@ -101,7 +101,7 @@ The split snap pins that join parts.
 
 ![Wheel and tyre](pictures/parts/wheel.png)
 
-`Wheel.stl` (184 mm, 8 spokes, brick holes at the hub) and `Tire.stl`
+`Wheel.stl` (184 mm, 8 spokes, a brick hole at the hub) and `Tire.stl`
 (200 mm, with a ridge inside that seats in the groove of the wheel's rim).
 
 ## Makerlab parts — `BambuLab/`, `NamePlates/`
