@@ -12,7 +12,7 @@ recommends: leave-the-text-parts-unpinned-until-the-manifold-move
 
 ## Problem
 
-The 11 printer name plates (P1S 1 to P1S 11) each have a separate text part, printed in a second colour. JavaCSG v1.6.0, the CSG library the parts are built with, always asks OpenSCAD for the Consolas font. Consolas is a Microsoft font: the committed text files were made on Windows with it. This Linux machine has no Consolas, so the regenerated text comes out in another font and differs by 7–15 % in volume. The plates themselves still match, because the text is only a 0.4 mm cut. Phase 2's tests cannot pin the 11 text parts until you choose. The font is hard-coded inside JavaCSG v1.6.0, so SmartCubes cannot choose a font without a change in JavaCSG, another repository. Name plates are labels, not parts that must fit other parts.
+The 11 printer name plates (P1S 1 to P1S 11) each have a separate text part, printed in a second colour. JavaCSG v1.6.0, the CSG library the parts are built with, always asks OpenSCAD for the Consolas font. Consolas is a Microsoft font: the committed text files were made on Windows with it. This Linux machine has no Consolas, so the regenerated text comes out in another font and differs by 6.6–15 % in volume. The plates themselves still match, because the text is only a 0.4 mm cut. Phase 2's tests cannot pin the 11 text parts until you choose. The font is hard-coded inside JavaCSG v1.6.0, so SmartCubes cannot choose a font without a change in JavaCSG, another repository. Name plates are labels, not parts that must fit other parts.
 
 ## Options
 

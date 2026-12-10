@@ -18,7 +18,7 @@ It belongs to the CSG family in abstractica-org, coordinated by the private proj
   - `FinalParts/` — the committed STLs (91) and Bambu Studio print projects (`.3mf`, 21), by kind.
   - `out/html/` — an old STL viewer page (three.js, MIT-licensed copies in `deps/`).
 - FunWithCubes — three earlier tries at the cube idea (32, 8 and 6 mm units), superseded by SmartCubes on 2023-10-24. No longer a folder: removed from `main` by Tog's ruling (2026-12-10); its last state, which builds against JavaCSG v1.6.0, is the git tag `funwithcubes-final`.
-- `decisions/` — decision records for the owner: the goals (ruled, carried out as `PLAN.md`) and the autopilot delegation (ruled, in `tools/autopilot/DELEGATION.md`).
+- `decisions/` — decision records for the owner: the goals (done, carried out as `PLAN.md`), the autopilot delegation (done, in `tools/autopilot/DELEGATION.md`), and two open from phase 1 — the five bearing parts whose printed files the code no longer makes, and the name-plate font.
 
 ## Shape
 

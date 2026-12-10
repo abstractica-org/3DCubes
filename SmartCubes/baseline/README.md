@@ -46,7 +46,10 @@ a message if none is found. The numbers here were made with OpenSCAD
 
 **The CmdLine shadow.** `src/main/java/org/abstractica/cmdline/CmdLine.java`
 replaces CmdLine v0.1.0, whose `Runtime.exec("sh -c " + cmd)` drops every
-argument, so `saveSTL` could not work on Linux. It goes away with phase 6
+argument, so `saveSTL` could not work on Linux (on Windows it runs
+`cmd.exe /c` as v0.1.0 did). Upstream CmdLine v0.1.1 already fixes the
+bug; moving to it is a one-line pom change, which the delegation keeps for
+Tog, and then this class is deleted. At the latest it goes away with phase 6
 (Manifold, no OpenSCAD). OpenSCAD writes no cache into the tree: the
 `.scad` file beside each STL in `build/parts/` is deleted after export,
 and `build/` is ignored by git.
@@ -127,9 +130,9 @@ committed file the current code does not make exactly.
 | `BBAndAxles/Axle5.stl` | volume +7.3 %, bbox 0.4 mm | Exported (2024-01-26) from a state of `axle()` that was never committed: the double-slit end profile (the mesh starts at y = +0.4) with no bottom slit and no long slit. The current `axle(5, false)` is the nearest. |
 | `BBAndAxles/Axle9.stl` | volume +1.4 %, bbox 0.4 mm | Same cause (2024-05-02): double-slit end profile, no bottom slit. `axle(9, true)` makes `SlittedAxle9.stl` exactly; `Axle9` is that minus the bottom slit, a state the code never had. |
 | `BBAndAxles/Axle13.stl` | volume −0.7 %, bbox 0.4 mm | Same as `Axle9`. |
-| `BBAndAxles/BBDummy.stl` | volume −0.9 % | The committed bearing stand-in has a bore of about 8.3 mm; every committed version of the code says 8.4. It was exported before the edit. |
-| `BBAndAxles/BBSpacer.stl` | volume +19.5 %, bbox 0.2 mm | The committed spacer is 10 mm across; every committed version of the code says 10.4. It was exported before the edit. |
-| `NamePlates/P1S_*/TextP1S_*.stl` (11) | volume +7 % to +15 %, bbox up to 1.4 mm | Font. JavaCSG writes `font = "Consolas:style=Regular"`. Consolas is a Windows font; this Linux machine has no Consolas, so fontconfig puts in "WenQuanYi Zen Hei Mono". The committed text was made with the real Consolas. With Consolas installed, the text should match. The same text is cut 0.4 mm into each name plate, so the plates differ in the same way but stay inside the tolerance (the text is a small part of their volume). |
+| `BBAndAxles/BBDummy.stl` | volume −0.9 % | The committed bearing stand-in has a bore of about 8.3 mm; every committed version of the code says 8.4. The STL and that code came in the same commit (a688bcc, 2023-10-25), so git cannot show which came first. |
+| `BBAndAxles/BBSpacer.stl` | volume +19.5 %, bbox 0.2 mm | The committed spacer is 10 mm across, with an 8.2 mm axle hole; every committed version of the code says 10.4 across and an 8.3 mm hole. The STL and that code came in the same commit (a688bcc, 2023-10-25), so git cannot show which came first. |
+| `NamePlates/P1S_*/TextP1S_*.stl` (11) | volume +6.6 % to +15 %, bbox up to 1.4 mm | Font. JavaCSG writes `font = "Consolas:style=Regular"`. Consolas is a Windows font; this Linux machine has no Consolas, so fontconfig puts in "WenQuanYi Zen Hei Mono". The committed text was made with the real Consolas. With Consolas installed, the text should match. The same text is cut 0.4 mm into each name plate, so the plates differ in the same way but stay inside the tolerance (the text is a small part of their volume). |
 
 The text parts can be regenerated faithfully only where Consolas is
 installed. The other five need the code as it was at export time, which

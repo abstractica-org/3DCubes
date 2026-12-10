@@ -85,8 +85,9 @@ the editor.
   this plan; the cardboard spool adapter removed (#3); licence
   Apache-2.0 (#4).
 - 2026-12-10 (run 1): FunWithCubes removed from `main` and kept at the
-  tag `funwithcubes-final` (Tog's ruling, passed on by the foundation
-  session); wording prepared for the repo's rename to SmartCubes (the
+  tag `funwithcubes-final` (Tog's ruling in conversation with foundation
+  session 86265b00, his words "I think we should do both", passed on by that
+  session's message to this project); wording prepared for the repo's rename to SmartCubes (the
   rename itself is the foundation's).
 - 2026-12-10 (run 1, phase 1): `Generate` makes all 91 committed STLs
   into `SmartCubes/build/parts/`; `baseline/parts.tsv` holds their

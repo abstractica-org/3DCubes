@@ -19,13 +19,17 @@ import java.util.concurrent.TimeUnit;
  * project come before the dependency jars on the classpath, so it replaces the
  * broken one without a change to the build.
  * <p>
- * What it does differently: runs {@code sh -c <cmd>} with the command as one
- * argument, drains stdout and stderr, kills the command after
+ * What it does differently: runs {@code sh -c <cmd>} (on Windows
+ * {@code cmd.exe /c <cmd>}, as v0.1.0 did) with the command as one argument, drains stdout and stderr, kills the command after
  * {@code -Dsmartcubes.cmd.timeout} seconds (default 3600), and if the
  * environment variable or system property {@code OPENSCAD} is set, replaces a
  * leading {@code openscad } with its value (OpenSCAD need not be on PATH).
  * <p>
- * It goes away with PLAN.md phase 6, when SmartCubes moves to JavaCSG with the
+ * Upstream already fixed this: CmdLine v0.1.1 passes the command as one
+ * argument. Moving to it is a one-line pom change, which the delegation keeps
+ * for Tog; once he rules it, delete this class.
+ * <p>
+ * It goes away at the latest with PLAN.md phase 6, when SmartCubes moves to JavaCSG with the
  * Manifold backend and no longer runs OpenSCAD.
  */
 public class CmdLine
@@ -45,9 +49,12 @@ public class CmdLine
 		long timeout = Long.parseLong(System.getProperty("smartcubes.cmd.timeout", "3600"));
 		try
 		{
-			ProcessBuilder pb = new ProcessBuilder("sh", "-c", cmd);
+			boolean isWindows = System.getProperty("os.name").toLowerCase().startsWith("windows");
+			ProcessBuilder pb = isWindows
+					? new ProcessBuilder("cmd.exe", "/c", cmd)
+					: new ProcessBuilder("sh", "-c", cmd);
 			pb.redirectErrorStream(true);
-			pb.redirectInput(ProcessBuilder.Redirect.from(new java.io.File("/dev/null")));
+			pb.redirectInput(ProcessBuilder.Redirect.from(new java.io.File(isWindows ? "NUL" : "/dev/null")));
 			Process process = pb.start();
 			ByteArrayOutputStream buf = new ByteArrayOutputStream();
 			Thread drain = new Thread(() -> copy(process.getInputStream(), buf));
@@ -70,6 +77,10 @@ public class CmdLine
 			if (processOut != null)
 			{
 				processOut.print(text);
+			}
+			else
+			{
+				System.out.print(text);
 			}
 			if (exitCode != 0)
 			{
