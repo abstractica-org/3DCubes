@@ -20,24 +20,27 @@ Phase 7 of the plan comes after Manifold, which is done. In phase 7 every part s
 **What the parts have today** (read from the code):
 
 - **Bars:** every bar cell has an 11 mm hole along all three axes. The hole is built from 8 mm sections, each with a snap ridge, so a clicker (the split snap pin) can snap in every 8 mm along it.
-- **Dimples:** on every face of a bar, 4 mm dimples sit at the grid corners: 4 mm in from each edge, then every 16 mm.
+- **Dimples:** on every face of a bar, 4 mm-wide dimples sit at the grid corners: 4 mm in from each edge, then every 16 mm.
 - **Plates:** plates have balls that seat in the dimples, and pockets for a clicker's flat base. Most pockets are a cross of two 7 mm slots, so the clicker sits at any of four quarter turns. The turn plate and the bent corner plates have round pockets, so the clicker can turn freely.
 - **Clickers** are the pins.
 - **Bearing parts** have 16 mm bearing seats, and the axles are 8 mm.
 
-Every hole, pocket, dimple and ball sits on a 4 mm lattice and points along one of the six axis directions. That holds for the 45° braces too: their holes stay on the grid. Axles are different: an axle slides in its bearing, and the older axles' lengths (8n + 17.2 mm) are not on the lattice. So an axle is better described as a line with a position along it than as a fixed point.
+In these core parts (bars, braces, plates, clickers, bearing plates), every hole, pocket, dimple and ball sits on a 4 mm lattice across the face it is on, and points along one of the six axis directions. That holds for the 45° braces too: their holes stay on the grid. (A ball's height follows its plate: the bearing plates' balls sit 3.4 mm up.) Axles are different: an axle slides in its bearing, and the older axles' lengths (8n + 17.2 mm) are not on the lattice. So an axle is better described as a line with a position along it than as a fixed point.
 
-Two more things are special.
+Three more things are special.
 
 - **The print sheet.** It breaks the lattice and axis rule. `PlateOfCorners` is a print sheet: 32 corner plates turned to many angles so they fit on one print bed. It is better treated as copies of the corner plates than as a part of its own.
-- **The old bearing generator.** It does not break the rule, but it matters for where the points are written. Ten printed bearing parts come from an older generator, `BBAxlesAndPlatesOld`, which the plan has kept unchanged so far.
+- **The old bearing generator.** It does not break the rule, but it matters for where the points are written. Ten printed bearing parts come from an older generator, `BBAxlesAndPlatesOld`, which the plan has kept unchanged so far. Nine are made by calling it directly. `Axle1` is made through the newer `BBAxlesAndPlates`, which hands it on to the old code.
+- **The parts that hold bought things.** These are the TT motor brick, the servo brick, the printer stand foot, and the wheel with its tyre. Each has holes on the grid where it joins other SmartCubes parts. They also have joins to things SmartCubes does not make, and those sit off the lattice and come in kinds of their own: the motor cavities and shaft holes, bolt and nut holes (for example at 14 and 26 mm from the middle of the TT brick), the servo brick's 22 mm bearing seat, the printer foot's recess, and the tyre on the rim. Two of these files, `TTMotorBrick` and `ServoBrick`, hold several pieces laid out side by side for printing. Like the print sheet, they are better treated as several parts with one print layout.
+
+**My proposal for these:** phase 7 declares every join between SmartCubes parts, including the grid holes of the motor bricks, the printer stand and the wheel. Joins to bought things (motors, bolts, bearings, the printer, the tyre) stay out of phase 7. Nothing in phases 8–9 needs them, because the editor joins SmartCubes parts to each other. That narrows the plan's "every part declares its connections" to "every join to another SmartCubes part", so it is part of what you rule.
 
 **CSGBlox** is your other repo, and the plan names its Part/Assembly as the first draft. It turns out to hold no connections at all. A Part there is a name with a shape for viewing and a shape for printing, and an Assembly is a tree of parts moved into place. One idea is worth keeping: the position a part is used in is kept apart from the way it is turned for printing (clickers and axles print lying down). SmartCubes already has a small `Part` (a name and a shape), used by the fixed-size plates and the motor bricks, so that is the type that would grow.
 
 **The proposed connection point is the same in every option below.** It has four things:
 
 - **a kind:** a hole opening, a clicker-base pocket, a clicker end, a dimple, a ball, a bearing seat or an axle end;
-- **a position:** in mm, in the part's own "as used" position, on the 4 mm lattice. The plan says "on the 16 mm grid"; the finer lattice is needed because holes sit at 12 + 16i and dimples at 4 + 16i;
+- **a position:** in mm, in the part's own "as used" position, on the 4 mm lattice for the core parts. The plan says "on the 16 mm grid"; the finer lattice is needed because holes sit at 12 + 16i and dimples at 4 + 16i;
 - **a direction:** one of the six axis directions;
 - **a turn rule:** whether a joint there may turn freely, every 90°, every 180°, or not at all. A cross pocket allows quarter turns, a round pocket allows any turn, and balls in dimples lock a joint. The editor needs this, and so do the rules in phase 8.
 
@@ -55,7 +58,7 @@ You may change this point model in your ruling. The options differ in **where th
   - at every declared point, a small test shape (a pin, a ball) fits, and solid material surrounds it;
   - a scan of every lattice point and direction finds no hollow feature (hole, pocket, dimple, seat) left undeclared, and a matching scan of each face finds no undeclared ball.
 
-  Clicker ends and axle ends are not caught by any scan. They are few, one or two per clicker or axle, and are checked only where declared. So "every part declares its connections" is measured for holes, pockets, dimples, seats and balls, and taken on trust for pin and axle ends.
+  The scans only look at lattice points. So "every part declares its connections" is measured for the holes, pockets, dimples, seats and balls on the lattice. Clicker ends, axle ends and anything off the lattice are checked only where declared. A scan would also hit the cavities that hold bought things; those are listed per part as "not a SmartCubes join" so the scan can skip them.
 
 **Cons:**
 - Every part-making method is touched, including `PlatesOld`, which despite its name makes the 11 committed plates. The shapes must come out identical, and **today's tests cannot prove that.** The 80 pinned parts are checked only on volume, area and outer size, so a hole cut 4 mm off its place would pass. Under A the declared point would move with the hole, so the new tests would pass too. Some parts touched have no pin at all: the 11 name-plate texts (they wait on the font record), the 14 fixed-size plates and `SimplePlates`.
