@@ -1,0 +1,80 @@
+# PLAN — SmartCubes, from baseline to the editor
+
+Ruled by Tog 2026-12-10 (`decisions/2026-12-10-set-the-goals-for-3dcubes.md`):
+baseline first, then the STL files out of git, then Manifold, then on to
+the editor — "I want the editor before we go online". Going online (the
+download page, the editor for other people) comes after this plan and is
+not part of it.
+
+One phase per branch and pull request; each phase ends with its "Done"
+true and a line in the Progress log. A phase that needs Tog's decision
+writes a decision record and waits on it; the phases after it may not
+start until it is ruled.
+
+## Phases
+
+**1. Generate and compare.** One command (`Generate`, run from
+`SmartCubes/`) makes every part that has a committed STL into
+`build/parts/` — never into `FinalParts/` — with the backend that made
+the printed parts (OpenSCAD, JavaCSG v1.6.0). Each part is compared with
+its committed STL: volume, bounding box, surface area. The numbers of
+every committed STL are written to `baseline/parts.tsv` (small text,
+kept in git), with a note per part that differs and why. Done: every
+committed part is generated, or listed with the reason it cannot be.
+
+**2. Pin.** JUnit tests check each generated part against
+`baseline/parts.tsv` within a stated tolerance; each test is shown able
+to fail. Done: `mvn verify` runs them all.
+
+**3. The two bugs.** `Plate8x1` builds an 8×1 plate (it has no committed
+STL); `axle(1)` reproduces the committed `Axle1.stl`. Done: both pinned
+by tests.
+
+**4. README with pictures.** What the system is and what it builds, with
+pictures rendered from the parts; the overview page in csgworkshop gets
+3D views of them. Done: a newcomer can see every kind of part and which
+file to print.
+
+**5. STL files out of git** (ruled). First every committed STL is kept
+outside git as a release asset ("printed baseline, 2026-12"), so the
+exact printed meshes stay available; then they are removed from the
+tree, `*.stl` under `FinalParts/` is ignored, and `Generate` makes them
+on demand. Two questions go to Tog as records: the Bambu Studio print
+projects (`.3mf`, 34 MB — kept until he decides), and whether to rewrite
+the history so a clone shrinks from 125 MB (rewriting is his call).
+Done: no STL in the tree; the baseline tests still pass.
+
+**6. Manifold** (ruled). JavaCSG from `main` (pinned by commit through
+JitPack until the 2.0.0 release on Maven Central), Manifold as the
+backend. Every part is made on both backends with csgworkshop's
+comparison harness; every difference is explained, and the baseline
+tests pass on Manifold. Done: SmartCubes builds and tests with no
+OpenSCAD installed.
+
+**7. Parts that know their connections.** Each part declares its
+connection points next to its geometry: holes (position, axis, kind:
+through, clicker seat, bearing seat), dimples and balls, axle ends, on
+the 16 mm grid. A decision record on the model comes first (CSGBlox's
+`Part`/`Assembly` is the first draft). Tests prove the declarations
+match the geometry: a declared hole is really there. Done: every part
+in the catalogue declares its connections.
+
+**8. Assemblies and rules.** An assembly is parts placed on the grid
+and joined at connection points; rules say what may join (a clicker in
+two aligned holes, a plate's balls in dimples, an axle in a bearing),
+and nothing may overlap (checked with Manifold). An assembly is saved
+as a file and gives a parts list and the print files. Done: the printer
+stand exists as an assembly file that passes every rule.
+
+**9. The editor.** A graphical builder: place parts by snapping
+connection points, turn, remove, undo, see rule breaks at once, and get
+the parts list and print files. A decision record on the technology
+comes first (Tog ruled Java only for now; the options are a Java desktop
+app with its own 3D view, or a Java server with a thin page in the
+browser). Done: Tog builds the printer stand in the editor.
+
+## Progress
+
+- 2026-12-10 (foundation session 86265b00): onboarded; goals ruled as
+  this plan; the cardboard spool adapter removed (#3); licence
+  Apache-2.0 (#4).
