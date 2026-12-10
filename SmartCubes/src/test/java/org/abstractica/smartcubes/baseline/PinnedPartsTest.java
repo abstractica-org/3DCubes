@@ -8,6 +8,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
@@ -20,6 +21,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * with {@link Generate} into {@code target/test-parts/} and checks it against its row in
  * {@code baseline/parts.tsv} with {@link Baseline#judge}, the same rule and tolerances as
  * {@code Baseline compare} (volume 0.5 %, bounding box 0.01 mm, area 1 %).
+ * <p>
+ * A part with a row in {@code baseline/code-pins.tsv} is checked against that row instead: Tog ruled
+ * those (the five bearing parts) are pinned to what today's code makes, not to the committed STL.
  * <p>
  * The numbers come from the table, not from the STL files, so the tests keep working once
  * the STLs leave git (phase 5). Needs OpenSCAD (see {@link Generate#setUpOpenSCAD()}); without
@@ -34,7 +38,8 @@ class PinnedPartsTest
 	@BeforeAll
 	static void setUp() throws Exception
 	{
-		baseline = Baseline.readParts(Baseline.PARTS_TSV);
+		baseline = new HashMap<>(Baseline.readParts(Baseline.PARTS_TSV));
+		baseline.putAll(Baseline.readParts(Baseline.CODE_PINS_TSV));
 		Generate.setUpOpenSCAD();
 	}
 

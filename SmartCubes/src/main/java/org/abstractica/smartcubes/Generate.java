@@ -99,7 +99,8 @@ public final class Generate
 				csg -> rotX90(csg, new BBAxlesAndPlatesOld(csg, 128).axle(11))));
 		// Axle5 (6c35762), Axle9 and Axle13 (004501f): the committed meshes have the double-slit end profile (they
 		// start at y=+0.4) but no bottom slit, and Axle5 has no long slit either: states of the code that were never
-		// committed. axle(n,false) is the nearest the current code makes; they are reported as differing.
+		// committed. axle(n,false) is the nearest the current code makes; reported as differing
+		// from the printed files, and pinned to this output (baseline/code-pins.tsv) by Tog's ruling of 2026-12-10.
 		p.add(part("BBAndAxles/Axle13.stl", "BBAxlesAndPlates(csg,256).axle(13,false)",
 				csg -> new BBAxlesAndPlates(csg, 256).axle(13, false)));
 		p.add(part("BBAndAxles/Axle5.stl", "BBAxlesAndPlates(csg,256).axle(5,false)",
@@ -115,7 +116,7 @@ public final class Generate
 		p.add(part("BBAndAxles/AxleLock.stl", "BBAxlesAndPlates(csg,256).axleLock()",
 				csg -> new BBAxlesAndPlates(csg, 256).axleLock()));
 		// BBDummy and BBSpacer (a688bcc) were exported before small edits that were committed with them: the committed
-		// BBDummy has a ~8.3 mm bore (code: 8.4) and BBSpacer is 10 mm wide (code: 10.4). Reported as differing.
+		// BBDummy has a ~8.3 mm bore (code: 8.4) and BBSpacer is 10 mm wide (code: 10.4). Reported as differing; pinned to the code (code-pins.tsv).
 		p.add(part("BBAndAxles/BBDummy.stl", "BBAxlesAndPlatesOld(csg,128).bbDummy()",
 				csg -> new BBAxlesAndPlatesOld(csg, 128).bbDummy()));
 		p.add(part("BBAndAxles/BBExtension.stl", "BBAxlesAndPlatesOld(csg,128).bbExtension()",

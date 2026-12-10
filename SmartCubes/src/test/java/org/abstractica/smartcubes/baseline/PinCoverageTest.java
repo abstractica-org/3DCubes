@@ -45,10 +45,25 @@ class PinCoverageTest
 	}
 
 	@Test
-	void pinnedCount_is75Of91() throws Exception
+	void codePins_areBaselinePartsThatArePinned() throws Exception
+	{
+		Set<String> inTable = Baseline.readParts(Baseline.PARTS_TSV).keySet();
+		Set<String> codePins = Baseline.readParts(Baseline.CODE_PINS_TSV).keySet();
+		for (String path : codePins)
+		{
+			assertTrue(inTable.contains(path), path + " in " + Baseline.CODE_PINS_TSV + " is not in " + Baseline.PARTS_TSV);
+			assertTrue(!NotPinned.PARTS.containsKey(path), path + " is both code-pinned and not pinned");
+		}
+		// The five bearing parts, by Tog's ruling in decisions/2026-12-10-five-bearing-parts-should-the-code-be.md.
+		assertEquals(Set.of("BBAndAxles/Axle5.stl", "BBAndAxles/Axle9.stl", "BBAndAxles/Axle13.stl",
+				"BBAndAxles/BBDummy.stl", "BBAndAxles/BBSpacer.stl"), codePins);
+	}
+
+	@Test
+	void pinnedCount_is80Of91() throws Exception
 	{
 		int total = Baseline.readParts(Baseline.PARTS_TSV).size();
 		assertEquals(91, total);
-		assertEquals(16, NotPinned.PARTS.size());
+		assertEquals(11, NotPinned.PARTS.size());
 	}
 }

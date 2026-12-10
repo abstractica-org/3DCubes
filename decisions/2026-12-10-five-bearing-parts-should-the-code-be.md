@@ -1,7 +1,7 @@
 ---
 id: 2026-12-10-five-bearing-parts-should-the-code-be
 title: "Five bearing parts: should the code be changed to match the printed files, or should the tests pin what the code makes now?"
-status: ruled
+status: done
 stakes: medium
 confidence: 75
 opened: 2026-12-10
@@ -68,3 +68,7 @@ Phase 2 pins the 75 parts that match and leaves these five out, each listed with
 ## Ruling
 
 **Pin what the code makes now** (`pin-what-the-code-makes-now`). Tog, 2026-12-10, from the project pages.
+
+## Done
+
+2026-12-10 (run 3): the five parts were measured from what today's code makes into `SmartCubes/baseline/code-pins.tsv` and are pinned by `PinnedPartsTest` against it; they left `NotPinned` (80 of 91 parts pinned now). `parts.tsv` keeps the printed files' numbers, and `compare.tsv` still reports these five as differing from the printed files. No part's code changed.

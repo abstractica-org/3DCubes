@@ -23,11 +23,13 @@ mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
 mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
     -Dexec.mainClass=org.abstractica.smartcubes.Generate -Dexec.args=--list
 
-# Rewrite the two tables.
+# Rewrite the tables (pin-code: only for parts a ruling pins to the code).
 mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
     -Dexec.mainClass=org.abstractica.smartcubes.baseline.Baseline -Dexec.args=parts
 mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
     -Dexec.mainClass=org.abstractica.smartcubes.baseline.Baseline -Dexec.args=compare
+mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
+    -Dexec.mainClass=org.abstractica.smartcubes.baseline.Baseline "-Dexec.args=pin-code BBAndAxles/BBSpacer.stl"
 ```
 
 The pom does not declare the exec plugin, so the short `exec:java` cannot
@@ -65,21 +67,28 @@ and `build/` is ignored by git.
 mvn -o verify      # about a minute; needs OpenSCAD, found as above
 ```
 
-- `PinnedPartsTest` makes each of the **75** parts that agree into
-  `target/test-parts/` and checks it against its row in `parts.tsv` with
+- `PinnedPartsTest` makes each of the **80** pinned parts into
+  `target/test-parts/` and checks it against its row in `parts.tsv` (or,
+  for the five bearing parts, `code-pins.tsv`; see below) with
   the same rule and tolerances as `compare` (`Baseline.judge`), and that
   the mesh is closed. It reads the numbers from the table, not from the STL
   files, so it keeps working once the STLs leave git (phase 5). Without
   OpenSCAD its set-up stops with the message saying what to set, and the
   build fails; it never skips.
-- The **16** parts that differ are left out, each with the decision record
-  that says why, in `src/test/java/.../baseline/NotPinned.java`: the five
-  bearing parts (`decisions/2026-12-10-five-bearing-parts-should-the-code-be.md`)
-  and the 11 name-plate texts
-  (`decisions/2026-12-10-the-printer-name-plate-text-comes-out-in.md`).
-  The 11 name-plate bodies are pinned.
+- **The five bearing parts are pinned to today's code** (`Axle5`, `Axle9`,
+  `Axle13`, `BBDummy`, `BBSpacer`). Tog ruled so on 2026-12-10
+  (`decisions/2026-12-10-five-bearing-parts-should-the-code-be.md`). Their
+  numbers, measured from what `Generate` makes, are in `code-pins.tsv`;
+  `parts.tsv` keeps the printed files' numbers, and `compare.tsv` still
+  reports them as differing from the printed files, which is true.
+- The **11** name-plate texts are left out, with the decision record that
+  says why
+  (`decisions/2026-12-10-the-printer-name-plate-text-comes-out-in.md`), in
+  `src/test/java/.../baseline/NotPinned.java`. The 11 name-plate bodies
+  are pinned.
 - `PinCoverageTest` checks that `parts.tsv`, `Generate` and the not-pinned
-  list agree: every committed part is pinned or left out with a reason.
+  list agree: every committed part is pinned or left out with a reason;
+  and that `code-pins.tsv` holds exactly the five ruled parts.
 - `MeasureTest` checks the measuring stick on a box whose numbers are known
   by hand (binary and ASCII), and the tolerance edges of `judge`.
 - OpenSCAD's log goes to `target/surefire-reports/`, not the console.
@@ -93,6 +102,7 @@ the volume or area formula, the closed check or the ASCII reader in
 part fewer in `NotPinned`, or a part dropped from `Generate` →
 `PinCoverageTest` fails; `OPENSCAD=/nonexistent` → the build fails: `PinnedPartsTest`'s set-up
 stops with that message (one class-level error, not 75 failures).
+And (run 3) `BBSpacer`'s volume in `code-pins.tsv` +1 % → its pin test fails.
 
 ## The files
 
@@ -102,6 +112,11 @@ stops with that message (one class-level error, not 75 failures).
   (after welding equal vertices, every edge is used once in each
   direction). All 91 are closed. All are binary STL; the reader takes
   ASCII as well.
+- `code-pins.tsv`: the same shape as `parts.tsv`, for the five bearing
+  parts only, measured from the generated part (the sha256 is of the
+  generated file, recorded but not judged). Written by
+  `Baseline pin-code <path>...` after `Generate`; the parts and the ruling
+  are above.
 - `compare.tsv`: one row per committed STL: verdict, volume, bounding box
   and area of the committed and the generated part and their differences,
   triangle counts, and the call that made the generated part.
@@ -177,5 +192,6 @@ committed file the current code does not make exactly.
 The text parts can be regenerated faithfully only where Consolas is
 installed. The other five need the code as it was at export time, which
 is not in git. They are recorded here, not "fixed", because the
-printed parts are the baseline. Any change to a part's code goes to Tog
+printed parts are the baseline. Tog ruled (2026-12-10) that the five are
+pinned to what the code makes now; see "The tests". Any change to a part's code goes to Tog
 (DELEGATION.md).

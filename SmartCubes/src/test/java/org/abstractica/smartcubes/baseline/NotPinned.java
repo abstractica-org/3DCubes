@@ -15,7 +15,6 @@ import java.util.Map;
  */
 final class NotPinned
 {
-	static final String BEARINGS = "decisions/2026-12-10-five-bearing-parts-should-the-code-be.md";
 	static final String FONT = "decisions/2026-12-10-the-printer-name-plate-text-comes-out-in.md";
 
 	/** Path under {@code FinalParts/} to the decision record that keeps it out of the pin. */
@@ -28,12 +27,6 @@ final class NotPinned
 	private static Map<String, String> parts()
 	{
 		Map<String, String> m = new LinkedHashMap<>();
-		// Exported from code states that were never committed (baseline/README.md, "Parts that differ").
-		m.put("BBAndAxles/Axle5.stl", BEARINGS);
-		m.put("BBAndAxles/Axle9.stl", BEARINGS);
-		m.put("BBAndAxles/Axle13.stl", BEARINGS);
-		m.put("BBAndAxles/BBDummy.stl", BEARINGS);
-		m.put("BBAndAxles/BBSpacer.stl", BEARINGS);
 		// The inset text needs the Windows font Consolas; the plate bodies are pinned.
 		for (int i = 1; i <= 11; i++)
 		{
