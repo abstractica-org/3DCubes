@@ -233,7 +233,7 @@ whose answer is known by hand.
 | differ | 0 |
 
 - **69 parts are the same solid on both backends**: volume within
-  0.01 mm³ (59 equal to four decimals), area and bounding box equal, and
+  0.01 mm³ (59 equal to four decimals), area within 0.001 mm², bounding box equal, and
   the shape difference exactly 0. Only the triangulation differs (43 of 91 even have the same
   triangle count). This is expected: JavaCSG builds circles, cylinders and
   spheres as polygons itself before either backend sees them, and both

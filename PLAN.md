@@ -130,7 +130,7 @@ the editor.
 - 2026-12-10 (run 6, phase 6): SmartCubes on JavaCSG `main` (commit
   `350693f` through JitPack), Manifold the default backend. All 91 parts
   made on both backends and compared (`Backends`, csgworkshop's method
-  reproduced here; `baseline/backends.tsv`): all agree, 69 identical,
+  reproduced here; `baseline/backends.tsv`): all agree, 69 the same solid (shape difference 0),
   the 22 name-plate parts within 0.09 %. `mvn verify` passes with no
   OpenSCAD installed (105 tests; `NoOpenSCADTest`). JavaCSG `main` needs
   Java 22+ to run; the pom still says 21

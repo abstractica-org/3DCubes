@@ -30,6 +30,7 @@ Delete the class, and the OpenSCAD lookup in `Generate` that feeds it. The compa
 **Cons:**
 - The comparison command needs OpenSCAD on PATH, one more thing to remember for a rare task
 - Loses the one-hour limit, so a hung OpenSCAD would hang the comparison (it has never hung on these parts)
+- One test has to be rewritten, which is also yours to rule on: `NoOpenSCADTest`'s check that the OpenSCAD backend fails when OpenSCAD is hidden works by pointing the copy's `OPENSCAD` setting at a missing file. Without the copy, it would have to hide OpenSCAD another way (for example by emptying PATH for that one call), or be dropped
 
 ### Keep the copy
 

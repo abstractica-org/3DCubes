@@ -13,7 +13,7 @@ Handoff from run 6 (2026-12-10). Read `PLAN.md`, `tools/autopilot/GOALS.md` and 
 - `NotPinned` holds only the 11 name-plate texts (font record). Adding a path there takes a test away (Tog's call).
 - Generate (Manifold, into `build/parts/`):
   `mvn -q -o compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java -Dexec.mainClass=org.abstractica.smartcubes.Generate [-Dexec.args="[--backend openscad] [<path substring>|--list]"]`.
-  `--backend openscad` writes `build/parts-openscad/` and needs OpenSCAD (found at `~/.local/opt/openscad/openscad` through the CmdLine copy). Then `-Dexec.mainClass=org.abstractica.smartcubes.baseline.Backends` writes `baseline/backends.tsv`: run 6 found all 91 agree (69 identical, 22 name-plate parts within 0.09 %). Re-run both whenever JavaCSG is updated. The short `exec:java` fails offline.
+  `--backend openscad` writes `build/parts-openscad/` and needs OpenSCAD (found at `~/.local/opt/openscad/openscad` through the CmdLine copy). Then `-Dexec.mainClass=org.abstractica.smartcubes.baseline.Backends` writes `baseline/backends.tsv`: run 6 found all 91 agree (69 the same solid, only triangulated differently; 22 name-plate parts within 0.09 %). Re-run both whenever JavaCSG is updated. The short `exec:java` fails offline.
 - The name-plate lettering is now JavaCSG's bundled JetBrains Mono Bold (printed: Consolas). Pictures in `docs/pictures/phase-6/`; how they were made is in `SmartCubes/baseline/README.md`, phase 6 section.
 - Pictures of the catalogue: `python3 tools/pictures/render.py [--from DIR] [--out DIR]` (still uses OpenSCAD to draw; its own Xvfb on :97). Kill Xvfb by pid, never `pkill -f 'Xvfb :97'` (it matches the calling shell).
 - The demo `main`s in `BasicBricks` and `CrossBricks` still `saveSTL` into `FinalParts/` (git-ignored, so a stray run goes unseen).
@@ -25,7 +25,7 @@ Handoff from run 6 (2026-12-10). Read `PLAN.md`, `tools/autopilot/GOALS.md` and 
 
 - `decisions/2026-12-10-smartcubes-now-needs-java-22-to-run.md`: raise the pom's Java to 22 (recommended).
 - `decisions/2026-12-10-the-printer-name-plate-text-comes-out-in.md`: accept JetBrains Mono and pin the 11 texts (recommended), or work to get Consolas back. If ruled "pin": `Baseline pin-code` for the 11 paths, remove them from `NotPinned`, update `PinCoverageTest`'s expectation of exactly five code pins.
-- `decisions/2026-12-10-should-smartcubes-move-to-cmdline-v0-1-1-the.md`: delete the CmdLine copy (recommended); then `Generate.setUpOpenSCAD` goes too and the comparison needs OpenSCAD on PATH.
+- `decisions/2026-12-10-should-smartcubes-move-to-cmdline-v0-1-1-the.md`: delete the CmdLine copy (recommended); then `Generate.setUpOpenSCAD` goes too, the comparison needs OpenSCAD on PATH, and `NoOpenSCADTest`'s second test must hide OpenSCAD another way (it relies on the copy's `OPENSCAD` lookup).
 - `decisions/2026-12-10-what-should-happen-to-the-21-bambu.md`: the `.3mf` print projects (recommend: keep in git).
 - `decisions/2026-12-10-should-the-git-history-be-rewritten-so.md`: rewrite history (recommend: leave it).
 

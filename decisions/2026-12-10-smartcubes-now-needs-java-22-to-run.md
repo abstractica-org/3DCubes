@@ -12,7 +12,7 @@ recommends: raise-it-to-22
 
 ## Problem
 
-Phase 6 (run 6, 2026-12-10) moved SmartCubes to JavaCSG `main`, the version with the Manifold backend. JavaCSG `main` is compiled for Java 22, because Manifold is called through Java's foreign-function API, final only since Java 22. SmartCubes' build file (`SmartCubes/pom.xml`) still says Java 21, and it still compiles: the installed JDK 25 accepts the newer library. But SmartCubes now runs only on Java 22 or newer. On a Java 21 machine it would build and then fail at the first part with "UnsupportedClassVersionError". So the build file states a Java version that no longer works. The Java version is yours to set (DELEGATION.md), so run 6 left it at 21 and wrote the real requirement in `SmartCubes/baseline/README.md` and the knowledge tree. The rest of the CSG family is on Java 22 (JavaCSG) and 23 (CSGClickSystem, the railway server); this machine has JDK 25.
+Phase 6 (run 6, 2026-12-10) moved SmartCubes to JavaCSG `main`, the version with the Manifold backend. JavaCSG `main` is compiled for Java 22, because Manifold is called through Java's foreign-function API, final only since Java 22. SmartCubes' build file (`SmartCubes/pom.xml`) still says Java 21, and it still builds here, because the installed JDK 25 accepts the newer library. But SmartCubes now needs Java 22 or newer, both to build and to run: a Java 21 JDK refuses JavaCSG's classes when compiling ("class file has wrong version 66.0, should be 65.0"). So the build file names a Java version that can no longer build it. The Java version is yours to set (DELEGATION.md), so run 6 left it at 21 and wrote the real requirement in `SmartCubes/baseline/README.md` and the knowledge tree. The rest of the CSG family is on Java 22 (JavaCSG, CSGRailroads) and 23 (CSGBlox; CSGClickSystem and the railway server per csgworkshop's survey); this machine has JDK 25.
 
 ## Options
 
@@ -25,7 +25,7 @@ Phase 6 (run 6, 2026-12-10) moved SmartCubes to JavaCSG `main`, the version with
 
 **Cons:**
 - A build change, so it needs your ruling
-- Someone on Java 21 then cannot even compile it (but they could not run it before either)
+- None worth the name: Java 21 cannot build it either way; the change only makes the error clearer (Maven says the release is not supported instead of a class-file error)
 
 ### Raise it to 25
 
@@ -44,12 +44,12 @@ Phase 6 (run 6, 2026-12-10) moved SmartCubes to JavaCSG `main`, the version with
 - It works on this machine and on any machine with Java 22 or newer
 
 **Cons:**
-- The build file is misleading: a Java 21 user builds successfully, then fails at run time
+- The build file is misleading: a Java 21 user gets a puzzling class-file-version error instead of a plain "needs Java 22"
 - The real requirement lives only in documentation
 
 ## Recommendation
 
-Raise it to 22. It is the smallest change that makes the build file tell the truth. Java 22 is exactly what JavaCSG main needs and what JavaCSG itself declares. Going to 25 adds a restriction nothing needs yet. Leaving it at 21 keeps a version that compiles but cannot run, which is the kind of quiet trap the baseline work has been removing. If you want the whole family on one Java, that is a family-wide decision for csgworkshop; 22 here does not block it.
+Raise it to 22. It is the smallest change that makes the build file tell the truth. Java 22 is exactly what JavaCSG main needs and what JavaCSG itself declares. Going to 25 adds a restriction nothing needs yet. Leaving it at 21 keeps a version that can no longer build it, which is the kind of quiet trap the baseline work has been removing. If you want the whole family on one Java, that is a family-wide decision for csgworkshop; 22 here does not block it.
 
 ## If nothing is decided
 
