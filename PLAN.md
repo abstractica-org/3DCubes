@@ -139,3 +139,8 @@ the editor.
   `docs/pictures/phase-6/`); the font record was rewritten to ask whether
   to pin it. The CmdLine copy stays for `Generate --backend openscad`;
   deleting it is the CmdLine record.
+- 2026-12-10 (run 7, phase 7 first step): the connection-model record
+  written (`decisions/2026-12-10-how-should-a-smartcubes-part-declare-where.md`;
+  recommended: points with kind, position, direction and turn rule,
+  declared by the code that cuts the feature). CSGBlox's draft holds no
+  connections. Phase 7 waits on the ruling.
