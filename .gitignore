@@ -22,3 +22,7 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+# Foundation session-logger state (per-session)
+sessions/state/
+# Session logs stay out of git in a public repository
+sessions/*.md
