@@ -113,5 +113,6 @@ the editor.
   pictures rendered from the committed STLs (`tools/pictures/render.py`
   → `docs/pictures/parts/`), and `docs/parts.md` lists every committed
   file with its size, what it is and its print projects. The 3D views on
-  csgworkshop's overview page are csgworkshop's to build; it was told
-  where the pictures and catalogue are.
+  csgworkshop's overview page are csgworkshop's to build (another repository;
+  csgworkshop is not a registered project, so run 4 could not message it —
+  left to Tog in run 4's report).
