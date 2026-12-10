@@ -32,6 +32,13 @@ mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
 mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
     -Dexec.mainClass=org.abstractica.smartcubes.Generate -Dexec.args=Cube1x1x1
 
+# The same parts with JavaCSG's OpenSCAD backend, into build/parts-openscad/
+# (only for the backend comparison; needs OpenSCAD, found as below), then compare.
+mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
+    -Dexec.mainClass=org.abstractica.smartcubes.Generate "-Dexec.args=--backend openscad"
+mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
+    -Dexec.mainClass=org.abstractica.smartcubes.baseline.Backends
+
 # List the parts and the call that makes each, without making them.
 mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
     -Dexec.mainClass=org.abstractica.smartcubes.Generate -Dexec.args=--list
@@ -51,34 +58,38 @@ resolve a version offline; the full coordinates above work (3.5.0 is in
 the local Maven repository). Without the exec plugin (Maven still builds the classpath):
 `java -cp target/classes:$(mvn -q -o dependency:build-classpath -Dmdep.outputFile=/dev/stdout) org.abstractica.smartcubes.Generate`.
 
-Generate has been run on Linux only. On Windows it is untested: it does not look for `openscad.exe` on PATH, and a quoted `OPENSCAD` path may not survive `cmd.exe /c`.
+Generate has been run on Linux only. JavaCSG bundles Manifold's native library for Windows and macOS too, so the default backend should work there; untested. With `--backend openscad` on Windows it does not look for `openscad.exe` on PATH, and a quoted `OPENSCAD` path may not survive `cmd.exe /c`.
 
 Generating all 91 parts takes about a minute (the slowest,
 `PlateOfCorners`, 3 s).
 
-**OpenSCAD.** JavaCSG v1.6.0 renders through OpenSCAD
-(`--backend=manifold`). `Generate` uses `$OPENSCAD` if set, else
-`openscad` on PATH, else `~/.local/opt/openscad/openscad`, and stops with
-a message if none is found. The numbers here were made with OpenSCAD
-2026.12.08.
+**Backends** (phase 6, 2026-12-10). SmartCubes uses JavaCSG `main`, pinned
+by commit through JitPack (`350693f`), whose default backend is Manifold,
+called in-process: nothing needs to be installed, but it needs Java 22 or
+newer to run (JavaCSG `main` is built for Java 22; the pom still compiles
+SmartCubes as Java 21). `Generate`, the tests and `compare` all use Manifold.
+`Generate --backend openscad` uses JavaCSG's OpenSCAD backend, the path that
+made the printed parts (OpenSCAD with `--backend=manifold`), for the backend
+comparison below; it uses `$OPENSCAD` if set, else `openscad` on PATH, else
+`~/.local/opt/openscad/openscad`, and stops with a message if none is found.
+The printed parts' numbers in `parts.tsv` were measured from the files; the
+comparisons before phase 6 were made with OpenSCAD 2026.12.08.
 
 **The CmdLine shadow.** `src/main/java/org/abstractica/cmdline/CmdLine.java`
-replaces CmdLine v0.1.0, whose `Runtime.exec("sh -c " + cmd)` drops every
-argument, so `saveSTL` could not work on Linux (on Windows it runs
-`cmd.exe /c` as v0.1.0 did). It also adds the `OPENSCAD` lookup that
-Generate's fallback uses, and a time limit. Upstream CmdLine
-v0.1.1 fixes the bug but has neither extra; whether to move to it (a
-pom change, Tog's) is in
-`decisions/2026-12-10-should-smartcubes-move-to-cmdline-v0-1-1-the.md`.
-At the latest it goes away with phase 6
-(Manifold, no OpenSCAD). OpenSCAD writes no cache into the tree: the
-`.scad` file beside each STL in `build/parts/` is deleted after export,
-and `build/` is ignored by git.
+replaced CmdLine v0.1.0 (brought by JavaCSG v1.6.0), whose
+`Runtime.exec("sh -c " + cmd)` drops every argument, so `saveSTL` could not
+work on Linux. JavaCSG `main` brings CmdLine v0.1.1, which fixes that, but
+has no `OPENSCAD` lookup and no time limit; the shadow is kept for those,
+and since phase 6 only `Generate --backend openscad` reaches it. Deleting
+it is Tog's call
+(`decisions/2026-12-10-should-smartcubes-move-to-cmdline-v0-1-1-the.md`).
+OpenSCAD writes no cache into the tree: the `.scad` file beside each STL is
+deleted after export, and `build/` is ignored by git.
 
 ## The tests (phase 2)
 
 ```bash
-mvn -o verify      # about a minute; needs OpenSCAD, found as above
+mvn -o verify      # about a minute; needs no OpenSCAD (Manifold, phase 6)
 ```
 
 - `PinnedPartsTest` makes each of the **80** pinned parts into
@@ -86,9 +97,12 @@ mvn -o verify      # about a minute; needs OpenSCAD, found as above
   for the five bearing parts, `code-pins.tsv`; see below) with
   the same rule and tolerances as `compare` (`Baseline.judge`), and that
   the mesh is closed. It reads the numbers from the table, not from the STL
-  files, so it works with the STLs out of git (phase 5). Without
-  OpenSCAD its set-up stops with the message saying what to set, and the
-  build fails; it never skips.
+  files, so it works with the STLs out of git (phase 5). It makes the
+  parts with Manifold, so it needs no OpenSCAD (phase 6).
+- `NoOpenSCADTest` (phase 6) points `OPENSCAD` at a file that does not
+  exist and makes a part the way the tests do: it must succeed. Its second
+  test makes the same part with the OpenSCAD backend and must fail, which
+  shows the first could.
 - **The five bearing parts are pinned to today's code** (`Axle5`, `Axle9`,
   `Axle13`, `BBDummy`, `BBSpacer`). Tog ruled so on 2026-12-10
   (`decisions/2026-12-10-five-bearing-parts-should-the-code-be.md`). Their
@@ -108,7 +122,7 @@ mvn -o verify      # about a minute; needs OpenSCAD, found as above
   says, against `Plate1x1`. None of them has a committed STL.
 - `MeasureTest` checks the measuring stick on a box whose numbers are known
   by hand (binary and ASCII), and the tolerance edges of `judge`.
-- OpenSCAD's log goes to `target/surefire-reports/`, not the console.
+- Test output goes to `target/surefire-reports/`, not the console.
 
 **Shown able to fail** (2026-12-10, each a one-line change, then undone):
 every row's volume in `parts.tsv` +1 % → all 75 pin tests fail; a brick's
@@ -118,7 +132,8 @@ the volume or area formula, the closed check or the ASCII reader in
 `Baseline` → `MeasureTest` fails; a wrong path, a missing record or one
 part fewer in `NotPinned`, or a part dropped from `Generate` →
 `PinCoverageTest` fails; `OPENSCAD=/nonexistent` → the build fails: `PinnedPartsTest`'s set-up
-stops with that message (one class-level error, not 75 failures).
+stops with that message (one class-level error, not 75 failures; before phase 6 — since
+then the tests need no OpenSCAD, and `NoOpenSCADTest` uses that very setting).
 And (run 3) `BBSpacer`'s volume in `code-pins.tsv` +1 % → its pin test fails.
 Phase 3: `Plate8x1` back to `basePlate(2, 1, …)` → `PlateInstancesTest`
 fails for it (40 mm long, expected 136); the `axle(1)` fix taken out → the
@@ -197,6 +212,70 @@ What it took to match, without changing any part's code:
 - **`SideCornerPlate2x2.stl` is `sidePlate(0, 1, 0, 1)`**: an L of three
   tiles, not `(0, 2, 0, 2)`.
 
+## Phase 6: Manifold against OpenSCAD (2026-12-10)
+
+PLAN.md, phase 6: JavaCSG `main` (commit `350693f`, through JitPack),
+Manifold as the backend. Every part was made on both of its backends:
+Manifold into `build/parts/`, OpenSCAD (2026.12.08, `--backend=manifold`,
+the path that made the printed parts) into `build/parts-openscad/`, and
+`Backends` compared them part by part; every row is in `backends.tsv`. The
+method is csgworkshop's backend comparison (`tools/backend-compare/`
+there), reproduced in this repo: the numbers judged by the same rule as
+above, and a **shape check** — both STLs loaded into Manifold and the volume
+of (A−B)∪(B−A) measured — which catches a part whose numbers agree but
+whose shape does not. `BackendsTest` proves the shape check on two boxes
+whose answer is known by hand.
+
+| | parts |
+|---|---|
+| made on both backends | 91 |
+| agree | 91 |
+| differ | 0 |
+
+- **69 parts are the same solid on both backends**: volume within
+  0.01 mm³ (59 equal to four decimals), area within 0.001 mm², bounding box equal, and
+  the shape difference exactly 0. Only the triangulation differs (43 of 91 even have the same
+  triangle count). This is expected: JavaCSG builds circles, cylinders and
+  spheres as polygons itself before either backend sees them, and both
+  use the Manifold kernel for the booleans.
+- **The 22 name-plate parts** (11 plates, 11 texts) differ by at most
+  0.021 % in volume, 0.0014 mm in bounding box and 0.086 % in shape —
+  the text's curves are flattened by each backend's own code. Far inside
+  the tolerances.
+- So **`compare.tsv` (Manifold against the printed files) has the same
+  75 agree / 16 differ as before**. Its 69 rows that are not name plates
+  moved by at most 0.0064 mm³ in volume (and in triangle count); the 22
+  name-plate rows changed with the font (below): the 11 plate bodies from
+  −0.05…−0.09 % to −0.15…−0.22 % in volume, still inside the 0.5 %
+  tolerance, and the 11 texts as described below. The 80 pin tests pass on
+  Manifold unchanged.
+
+**One part looks different from before: the name-plate lettering.**
+JavaCSG `main` no longer asks the system for Consolas: it bundles one
+font, JetBrains Mono Bold, and uses it in both backends, on any machine.
+So a name plate made today has JetBrains Mono lettering. The printed
+plates have Consolas (before, the code made a substitute font on Linux,
+which matched neither). Before (printed) and after (Manifold), plate
+`P1S 1`, seen from the face that carries the text (rendered with
+OpenSCAD 2026.12.08 from a `.scad` that imports the plate in white and the
+text in black inside `rotate([0,180,0])`, with
+`--imgsize=900,200 --camera=-64,12,0,0,0,0,150 --projection=o --colorscheme=Tomorrow`;
+"before" from the release's files, "after" from `build/parts/`):
+
+![P1S 1 as printed, Consolas](../../docs/pictures/phase-6/name-plate-before.png)
+![P1S 1 from JavaCSG main, JetBrains Mono Bold](../../docs/pictures/phase-6/name-plate-after.png)
+
+The plate bodies still agree with the printed files (the text is a
+0.4 mm cut, a small part of their volume) and stay pinned. The 11 text
+parts now differ from the printed files by +23 % to +34 % in volume
+(they were +6.6 % to +15 % with the substitute font) and stay unpinned;
+whether to accept the new lettering and pin it is Tog's
+(`decisions/2026-12-10-the-printer-name-plate-text-comes-out-in.md`).
+
+**Java 22.** JavaCSG `main` is compiled for Java 22, so SmartCubes now runs
+only on Java 22 or newer, though the pom still says 21 (the Java version
+is Tog's: `decisions/2026-12-10-smartcubes-now-needs-java-22-to-run.md`).
+
 ## Parts that differ, and why
 
 None of these is a fault in `Generate` or a change to a part. Each is a
@@ -209,10 +288,10 @@ committed file the current code does not make exactly.
 | `BBAndAxles/Axle13.stl` | volume −0.7 %, bbox 0.4 mm | Same as `Axle9`. |
 | `BBAndAxles/BBDummy.stl` | volume −0.9 % | The committed bearing stand-in has a bore of about 8.3 mm; every committed version of the code says 8.4. The STL and that code came in the same commit (a688bcc, 2023-10-25), so git cannot show which came first. |
 | `BBAndAxles/BBSpacer.stl` | volume +19.5 %, bbox 0.2 mm | The committed spacer is 10 mm across, with an 8.2 mm axle hole; every committed version of the code says 10.4 across and an 8.3 mm hole. The STL and that code came in the same commit (a688bcc, 2023-10-25), so git cannot show which came first. |
-| `NamePlates/P1S_*/TextP1S_*.stl` (11) | volume +6.6 % to +15 %, bbox up to 1.4 mm | Font. JavaCSG writes `font = "Consolas:style=Regular"`. Consolas is a Windows font; this Linux machine has no Consolas, so fontconfig puts in "WenQuanYi Zen Hei Mono". The committed text was made with the real Consolas. With Consolas installed, the text should match. The same text is cut 0.4 mm into each name plate, so the plates differ in the same way but stay inside the tolerance (the text is a small part of their volume). |
+| `NamePlates/P1S_*/TextP1S_*.stl` (11) | volume +23 % to +34 %, bbox up to 1.5 mm (since phase 6; +6.6 % to +15 % before) | Font. The committed text was made on Windows with Consolas (JavaCSG v1.6.0 asked OpenSCAD for it). JavaCSG `main` uses its bundled JetBrains Mono Bold instead (see phase 6 above). The same text is cut 0.4 mm into each name plate, so the plates differ in the same way but stay inside the tolerance (the text is a small part of their volume). |
 
-The text parts can be regenerated faithfully only where Consolas is
-installed. The other five need the code as it was at export time, which
+The text parts cannot be regenerated as printed with JavaCSG `main`,
+which has no font option. The other five need the code as it was at export time, which
 is not in git. They are recorded here, not "fixed", because the
 printed parts are the baseline. Tog ruled (2026-12-10) that the five are
 pinned to what the code makes now; see "The tests". Any change to a part's code goes to Tog

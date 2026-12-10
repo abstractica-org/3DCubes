@@ -9,29 +9,26 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Shadow of {@code org.abstractica.cmdline.CmdLine} v0.1.0 (a dependency of
- * JavaOpenSCAD v0.6.0, used by JavaCSG v1.6.0 to run OpenSCAD).
+ * Shadow of {@code org.abstractica.cmdline.CmdLine}, which JavaCSG's OpenSCAD backend
+ * uses (through JavaOpenSCAD) to run OpenSCAD.
  * <p>
- * Why it exists: CmdLine v0.1.0 runs {@code Runtime.exec("sh -c " + cmd)}, which
- * splits the string on spaces, so {@code sh} gets only the word "openscad" and
- * OpenSCAD runs with no arguments and aborts. {@code saveSTL} therefore cannot
- * work on Linux. This class has the same name and public API; classes in this
- * project come before the dependency jars on the classpath, so it replaces the
- * broken one without a change to the build.
+ * Why it was added (run 1): CmdLine v0.1.0, which JavaCSG v1.6.0 brought, runs
+ * {@code Runtime.exec("sh -c " + cmd)}, which splits the string on spaces, so
+ * {@code sh} gets only the word "openscad" and OpenSCAD runs with no arguments and
+ * aborts. This class has the same name and public API; classes in this project come
+ * before the dependency jars on the classpath, so it replaces the dependency's.
  * <p>
  * What it does differently: runs {@code sh -c <cmd>} (on Windows
- * {@code cmd.exe /c <cmd>}, as v0.1.0 did) with the command as one argument, drains stdout and stderr, kills the command after
+ * {@code cmd.exe /c <cmd>}) with the command as one argument, drains stdout and stderr, kills the command after
  * {@code -Dsmartcubes.cmd.timeout} seconds (default 3600), and if the
  * environment variable or system property {@code OPENSCAD} is set, replaces a
  * leading {@code openscad } with its value (OpenSCAD need not be on PATH).
  * <p>
- * Upstream already fixed the bug: CmdLine v0.1.1 passes the command as one
- * argument, but it has no OPENSCAD lookup (which Generate relies on) and no
- * time limit. Moving to it is a pom change (Tog's call), put to him in
+ * Since PLAN.md phase 6 (JavaCSG {@code main}, Manifold by default) nothing in SmartCubes runs
+ * OpenSCAD except {@code Generate --backend openscad}, the backend comparison. JavaCSG
+ * {@code main} brings CmdLine v0.1.1, which fixes the bug but has no OPENSCAD lookup and no time
+ * limit; this copy is kept for those two. Deleting it is Tog's call, in
  * decisions/2026-12-10-should-smartcubes-move-to-cmdline-v0-1-1-the.md.
- * <p>
- * It goes away at the latest with PLAN.md phase 6, when SmartCubes moves to JavaCSG with the
- * Manifold backend and no longer runs OpenSCAD.
  */
 public class CmdLine
 {
