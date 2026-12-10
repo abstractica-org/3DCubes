@@ -1,10 +1,11 @@
 ---
 id: 2026-12-10-set-the-goals-for-3dcubes
 title: Set the goals for 3dcubes
-status: proposed
+status: ruled
 stakes: medium
 confidence: 85
 opened: 2026-12-10
+ruled: 2026-12-10
 repo: 3dcubes
 by: 86265b00
 recommends: baseline-first-generate-compare-pin-then-fix-and-document
@@ -53,3 +54,9 @@ Baseline first. It is the plan's order and your rule of quality over progress: t
 ## If nothing is decided
 
 No run starts in 3dcubes: the shared brief has a run propose goals first and do only housekeeping until you rule.
+
+## Ruling
+
+Tog, 2026-12-10, in conversation with session 86265b00: Baseline first as steps 1-4 (generate and compare, pin, the two bugs, README with pictures), then: remove the STL files from git, move to Manifold, and continue to the editor (the graphical builder) before the system goes online. The goals are the phases of 3dcubes' PLAN.md.
+
+Tog's words: “Lets remove stl files from git. And make a plan. I want the editor before we go online. So make the plan all the way up to the editor. But 1-4 sounds like the first steps of the plan still. And I want to move to manifold.”
