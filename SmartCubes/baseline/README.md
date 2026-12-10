@@ -59,6 +59,40 @@ At the latest it goes away with phase 6
 `.scad` file beside each STL in `build/parts/` is deleted after export,
 and `build/` is ignored by git.
 
+## The tests (phase 2)
+
+```bash
+mvn -o verify      # about a minute; needs OpenSCAD, found as above
+```
+
+- `PinnedPartsTest` makes each of the **75** parts that agree into
+  `target/test-parts/` and checks it against its row in `parts.tsv` with
+  the same rule and tolerances as `compare` (`Baseline.judge`), and that
+  the mesh is closed. It reads the numbers from the table, not from the STL
+  files, so it keeps working once the STLs leave git (phase 5). Without
+  OpenSCAD it fails with the message saying what to set; it never skips.
+- The **16** parts that differ are left out, each with the decision record
+  that says why, in `src/test/java/.../baseline/NotPinned.java`: the five
+  bearing parts (`decisions/2026-12-10-five-bearing-parts-should-the-code-be.md`)
+  and the 11 name-plate texts
+  (`decisions/2026-12-10-the-printer-name-plate-text-comes-out-in.md`).
+  The 11 name-plate bodies are pinned.
+- `PinCoverageTest` checks that `parts.tsv`, `Generate` and the not-pinned
+  list agree: every committed part is pinned or left out with a reason.
+- `MeasureTest` checks the measuring stick on a box whose numbers are known
+  by hand (binary and ASCII), and the tolerance edges of `judge`.
+- OpenSCAD's log goes to `target/surefire-reports/`, not the console.
+
+**Shown able to fail** (2026-12-10, each a one-line change, then undone):
+every row's volume in `parts.tsv` +1 % → all 75 pin tests fail; a brick's
+height 16·z + 8 → 16·z + 8.1 in `BasicBricks` → the 12 cubes fail;
+the volume or area formula, the closed check or the ASCII reader in
+`Measure` broken → `MeasureTest` fails; each tolerance widened in
+`Baseline` → `MeasureTest` fails; a wrong path, a missing record or one
+part fewer in `NotPinned`, or a part dropped from `Generate` →
+`PinCoverageTest` fails; `OPENSCAD=/nonexistent` → the pin tests fail with
+that message.
+
 ## The files
 
 - `parts.tsv`: one row per committed STL under `FinalParts/` (91):

@@ -276,7 +276,15 @@ public final class Generate
 			System.err.println("Run Generate from SmartCubes/ (no FinalParts/ in " + new File("").getAbsolutePath() + ")");
 			System.exit(2);
 		}
-		setUpOpenSCAD();
+		try
+		{
+			setUpOpenSCAD();
+		}
+		catch (IllegalStateException e)
+		{
+			System.err.println(e.getMessage());
+			System.exit(2);
+		}
 		int ok = 0, failed = 0, skipped = 0;
 		for (Part part : selected)
 		{
@@ -286,21 +294,15 @@ public final class Generate
 				skipped++;
 				continue;
 			}
-			Path out = Path.of(OUT_DIR, part.path());
-			Files.createDirectories(out.getParent());
 			long t0 = System.nanoTime();
 			try
 			{
-				JavaCSG csg = JavaCSGFactory.createDefault();
-				Geometry3D g = part.make().apply(csg);
-				Files.deleteIfExists(out);
-				csg.saveSTL(out.toString(), g);
+				make(part, Path.of(OUT_DIR, part.path()));
 				System.out.printf(Locale.ROOT, "OK   %s (%.1f s)%n", part.path(), (System.nanoTime() - t0) / 1e9);
 				ok++;
 			}
 			catch (Throwable t)
 			{
-				Files.deleteIfExists(out);
 				System.out.printf(Locale.ROOT, "FAIL %s (%.1f s): %s%n", part.path(), (System.nanoTime() - t0) / 1e9, t);
 				failed++;
 			}
@@ -313,8 +315,42 @@ public final class Generate
 		}
 	}
 
-	/** Points the CmdLine shadow at an OpenSCAD executable, or stops with a clear message. */
-	private static void setUpOpenSCAD()
+	/**
+	 * Makes one part and saves it as an STL at {@code out} (the folders are created). A file left from
+	 * an earlier run is deleted first, and on failure, so a stale or half-written file never stays behind.
+	 * Call {@link #setUpOpenSCAD()} once before.
+	 */
+	public static void make(Part part, Path out) throws Exception
+	{
+		if (!part.generable())
+		{
+			throw new IllegalArgumentException(part.path() + " cannot be generated: " + part.cannot());
+		}
+		Files.createDirectories(out.toAbsolutePath().getParent());
+		Files.deleteIfExists(out);
+		try
+		{
+			JavaCSG csg = JavaCSGFactory.createDefault();
+			Geometry3D g = part.make().apply(csg);
+			csg.saveSTL(out.toString(), g);
+		}
+		catch (Throwable t)
+		{
+			Files.deleteIfExists(out);
+			throw t;
+		}
+		if (!Files.isRegularFile(out))
+		{
+			throw new IllegalStateException("No STL written for " + part.path() + " at " + out);
+		}
+	}
+
+	/**
+	 * Points the CmdLine shadow at an OpenSCAD executable.
+	 *
+	 * @throws IllegalStateException with a message saying what to set, when none is found
+	 */
+	public static void setUpOpenSCAD()
 	{
 		String p = System.getProperty("OPENSCAD");
 		if (p == null || p.isBlank())
@@ -325,7 +361,7 @@ public final class Generate
 		{
 			if (!new File(p).canExecute())
 			{
-				fail("OPENSCAD is set to " + p + ", which is not an executable file.");
+				throw new IllegalStateException("OPENSCAD is set to " + p + ", which is not an executable file.");
 			}
 			return;
 		}
@@ -342,12 +378,6 @@ public final class Generate
 			System.setProperty("OPENSCAD", fallback.getAbsolutePath());
 			return;
 		}
-		fail("No OpenSCAD found: set OPENSCAD=/path/to/openscad, or put openscad on PATH.");
-	}
-
-	private static void fail(String message)
-	{
-		System.err.println(message);
-		System.exit(2);
+		throw new IllegalStateException("No OpenSCAD found: set OPENSCAD=/path/to/openscad, or put openscad on PATH.");
 	}
 }

@@ -37,7 +37,7 @@ public final class Baseline
 
 	private static final Path FINAL = Path.of("FinalParts");
 	private static final Path GENERATED = Path.of(Generate.OUT_DIR);
-	private static final Path PARTS_TSV = Path.of("baseline/parts.tsv");
+	public static final Path PARTS_TSV = Path.of("baseline/parts.tsv");
 	private static final Path COMPARE_TSV = Path.of("baseline/compare.tsv");
 
 	private Baseline()
@@ -127,15 +127,9 @@ public final class Baseline
 					continue;
 				}
 				Measure.Stats s = Measure.measure(g);
-				double dv = pct(s.volume(), c.volume());
-				double da = pct(s.area(), c.area());
-				double db = 0;
-				for (int d = 0; d < 3; d++)
-				{
-					db = Math.max(db, Math.abs(s.min()[d] - c.min()[d]));
-					db = Math.max(db, Math.abs(s.max()[d] - c.max()[d]));
-				}
-				boolean ok = Math.abs(dv) <= VOLUME_TOL_PCT && db <= BBOX_TOL_MM && Math.abs(da) <= AREA_TOL_PCT;
+				Verdict v = judge(c, s);
+				double dv = v.volumeDiffPct(), da = v.areaDiffPct(), db = v.bboxMaxDiffMm();
+				boolean ok = v.agrees();
 				String verdict = ok ? "agree" : "differ";
 				if (ok)
 				{
@@ -154,6 +148,68 @@ public final class Baseline
 		}
 		System.out.println("agree " + agree + ", differ " + differ + ", missing " + missing + ", not generable " + cannot
 				+ "; wrote " + COMPARE_TSV);
+	}
+
+	/** How far a generated part is from its committed STL, and whether that is within the tolerances. */
+	public record Verdict(double volumeDiffPct, double bboxMaxDiffMm, double areaDiffPct, boolean agrees)
+	{
+		@Override
+		public String toString()
+		{
+			return String.format(Locale.ROOT, "%s: volume %+.3f %% (tolerance %.1f %%), bbox %.4f mm (tolerance %.2f mm), "
+					+ "area %+.3f %% (tolerance %.1f %%)", agrees ? "agrees" : "differs",
+					volumeDiffPct, VOLUME_TOL_PCT, bboxMaxDiffMm, BBOX_TOL_MM, areaDiffPct, AREA_TOL_PCT);
+		}
+	}
+
+	/** The one rule for "agree", used by {@code compare} and by the tests. */
+	public static Verdict judge(Measure.Stats committed, Measure.Stats generated)
+	{
+		double dv = pct(generated.volume(), committed.volume());
+		double da = pct(generated.area(), committed.area());
+		double db = 0;
+		for (int d = 0; d < 3; d++)
+		{
+			db = Math.max(db, Math.abs(generated.min()[d] - committed.min()[d]));
+			db = Math.max(db, Math.abs(generated.max()[d] - committed.max()[d]));
+		}
+		boolean ok = Math.abs(dv) <= VOLUME_TOL_PCT && db <= BBOX_TOL_MM && Math.abs(da) <= AREA_TOL_PCT;
+		return new Verdict(dv, db, da, ok);
+	}
+
+	/**
+	 * Reads {@code baseline/parts.tsv} (or another file in its shape): the committed numbers of each part,
+	 * by path relative to {@code FinalParts/}, in file order.
+	 */
+	public static Map<String, Measure.Stats> readParts(Path tsv) throws IOException
+	{
+		List<String> lines = Files.readAllLines(tsv, StandardCharsets.UTF_8);
+		String header = "path\tsha256\ttriangles\tvolume_mm3\tarea_mm2\tmin_x\tmin_y\tmin_z\tmax_x\tmax_y\tmax_z\tclosed";
+		if (lines.isEmpty() || !lines.get(0).equals(header))
+		{
+			throw new IOException(tsv + " does not start with the expected header: " + header);
+		}
+		Map<String, Measure.Stats> parts = new LinkedHashMap<>();
+		for (String line : lines.subList(1, lines.size()))
+		{
+			if (line.isBlank())
+			{
+				continue;
+			}
+			String[] f = line.split("\t");
+			if (f.length != 12)
+			{
+				throw new IOException(tsv + ": expected 12 columns, got " + f.length + ": " + line);
+			}
+			double[] min = {Double.parseDouble(f[5]), Double.parseDouble(f[6]), Double.parseDouble(f[7])};
+			double[] max = {Double.parseDouble(f[8]), Double.parseDouble(f[9]), Double.parseDouble(f[10])};
+			if (parts.put(f[0], new Measure.Stats(Long.parseLong(f[2]), Double.parseDouble(f[3]), Double.parseDouble(f[4]),
+					min, max, Boolean.parseBoolean(f[11]))) != null)
+			{
+				throw new IOException(tsv + ": " + f[0] + " appears twice");
+			}
+		}
+		return parts;
 	}
 
 	private static double pct(double generated, double committed)

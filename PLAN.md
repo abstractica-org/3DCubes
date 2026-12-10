@@ -98,3 +98,10 @@ the editor.
   Consolas font, which this machine lacks. `Axle1.stl` turns out to be
   `BBAxlesAndPlatesOld.axle(1)`, and `TTMotorBrick.stl` is the bolt
   variant.
+- 2026-12-10 (run 2, phase 2): JUnit 5 and Surefire (test scope only);
+  `mvn verify` runs 82 tests in about a minute: the 75 agreeing parts
+  generated and checked against `baseline/parts.tsv`, a coverage test that
+  every committed part is pinned or left out with its decision record (the
+  five bearing parts, the 11 name-plate texts), and tests of the measuring
+  code. Each was shown able to fail by a one-line change
+  (`SmartCubes/baseline/README.md`).
