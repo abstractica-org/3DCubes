@@ -7,7 +7,7 @@ comparison with the same parts made again from the code.
 **The STL files are no longer in git** (PLAN.md, phase 5, 2026-12-10).
 The exact printed files are kept, byte for byte, in the GitHub release
 [`printed-baseline-2026-12`](https://github.com/abstractica-org/3DCubes/releases/tag/printed-baseline-2026-12):
-one zip of all 92 STLs that were in the tree (the 91 parts and a stray
+one zip of all 92 STLs that were in the tree (the 91 parts and an empty stray
 OpenSCAD export from `out/html/`), with their paths, and `SHA256SUMS.txt`.
 Unzip it at the repository root to put them back where they were (git
 ignores `*.stl` under `FinalParts/`); their sha256 are also the second

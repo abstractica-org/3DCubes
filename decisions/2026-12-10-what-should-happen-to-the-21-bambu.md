@@ -24,7 +24,7 @@ SmartCubes keeps 21 ready-to-print Bambu Studio projects (`.3mf` files, 35 MB in
 - 35 MB in the working tree is modest next to the 367 MB the STLs were
 
 **Cons:**
-- Each print project carries a copy of the meshes as printed in 2023–24; once a part changes (for example with Manifold in phase 6, or a ruled geometry fix) the project silently prints the old version
+- Each print project carries a copy of the meshes as printed in 2023–25; once a part changes (for example with Manifold in phase 6, or a ruled geometry fix) the project silently prints the old version
 - Every new version of a print project adds its full size to history again
 
 ### Move them to a release too, and remove them from the tree

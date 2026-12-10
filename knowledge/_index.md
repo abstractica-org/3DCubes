@@ -16,8 +16,8 @@ It belongs to the CSG family in abstractica-org, coordinated by the private proj
   - `.../scale1/` — ball bearings and axles (`BBAxlesAndPlates`), motor bricks (TT gear motor, MG996R servo); `.../wheels/`; `.../bambustuff/` — makerlab parts (printer-stand foot, printer name plates).
   - `src/main/java/org/abstractica/sourced/` — cut-out models of bought parts (motors, bolts and nuts).
   - `FinalParts/` — the Bambu Studio print projects (`.3mf`, 21), by kind. The 91 printed STLs left git in phase 5 (2026-12-10): byte for byte in the release `printed-baseline-2026-12` (unzip at the repo root; `*.stl` there is ignored), made on demand by `Generate`.
-  - `docs/parts.md` — the catalogue: every part, its size, which file to print; pictures by `tools/pictures/render.py` (from `build/parts/`, or `--from SmartCubes/FinalParts`).
   - `out/html/` — an old STL viewer page (three.js, MIT-licensed copies in `deps/`); its sample STL is in the release.
+- `docs/parts.md` — the catalogue: every part, its size, which file to print; pictures by `tools/pictures/render.py` (from `build/parts/`, or `--from SmartCubes/FinalParts`).
 - FunWithCubes — three earlier tries (32, 8 and 6 mm units), superseded 2023-10-24; removed from `main` by Tog's ruling (2026-12-10), kept at the tag `funwithcubes-final`.
 - `decisions/` — decision records for the owner; the open ones are listed in `STARTUP.md`.
 
