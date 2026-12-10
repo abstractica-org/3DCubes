@@ -1,10 +1,11 @@
 ---
 id: 2026-12-10-how-should-a-smartcubes-part-declare-where
 title: How should a SmartCubes part declare where it connects to other parts?
-status: proposed
+status: ruled
 stakes: high
 confidence: 78
 opened: 2026-12-10
+ruled: 2026-12-11
 repo: 3dcubes
 by: 8434c5e5-a16c-475c-839a-074d29ffa42a
 recommends: a-written-by-the-code-that-cuts-the-feature
@@ -121,3 +122,7 @@ Then it stops at that pull request, so you can see what A looks like before it s
 ## If nothing is decided
 
 Phase 7 does not start. The runs do only housekeeping and carry out the other records you have ruled; phases 8 and 9 wait.
+
+## Ruling
+
+**A: written by the code that cuts the feature** (`a-written-by-the-code-that-cuts-the-feature`). Tog, 2026-12-11, from the project pages.
