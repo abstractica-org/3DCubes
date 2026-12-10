@@ -1,0 +1,16 @@
+3DCubes
+Copyright 2023-2026 Tog Grundtvig
+
+This product includes third-party work:
+
+- three.js r122 (https://threejs.org), Copyright 2010-2020 three.js authors, MIT licence.
+  Files: SmartCubes/out/html/deps/three.min.js, and the three.js examples
+  OrbitControls.js, TrackballControls.js, Projector.js and CanvasRenderer.js
+  beside it (authors named in each file's header).
+  Licence text: SmartCubes/out/html/deps/LICENSE-three.js.txt
+
+- Viewstl Stl Viewer v1.13 (https://www.viewstl.com, https://github.com/omrips/viewstl),
+  Copyright 2020 Omri Rips, MIT licence.
+  Files: SmartCubes/out/html/deps/stl_viewer.min.js, load_stl.min.js, parser.min.js,
+  webgl_detector.js and ie_polyfills.js.
+  Licence text: SmartCubes/out/html/deps/LICENSE-viewstl.txt
