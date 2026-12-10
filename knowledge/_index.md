@@ -26,9 +26,9 @@ Square bars 24 mm thick on a 16 mm grid (an n-long bar is 16·n + 8 mm), with an
 
 ## Known problems (survey, 2026-12-10)
 
-- `Plate8x1` builds a 2×1 plate.
+- `Plate8x1` built a 2×1 plate; fixed in phase 3 (2026-12-10), with a test that every fixed-size plate is as many cells as its name says.
 - JavaCSG v1.6.0 cannot save STL on Linux as published (CmdLine v0.1.0 splits the OpenSCAD command); SmartCubes carries a fixed copy of `org.abstractica.cmdline.CmdLine` until phase 6. OpenSCAD on this machine is at `~/.local/opt/openscad/openscad`, not on PATH; `Generate` finds it.
-- `axle(1)` throws. The committed `Axle1.stl` is made by `BBAxlesAndPlatesOld.axle(1)` (phase 1 finding).
+- `axle(1)` threw. The committed `Axle1.stl` is made by `BBAxlesAndPlatesOld.axle(1)` (phase 1 finding); since phase 3, `BBAxlesAndPlates.axle(1, false)` returns exactly that, turned — 25.2 mm, longer than `axle(2)`, because the older axle counted length differently.
 - 422 MB of STL and 3MF files in git (very fine resolution; one plate file is 42 MB).
 - `TTMotorBrick.stl` is `TTMotorBrick8x1x1Bolts`, not the plain brick (phase 1 finding).
 - `BBAxlesAndPlatesOld` is not dead code (the survey says it is): it makes ten of the committed bearing parts.

@@ -89,6 +89,9 @@ mvn -o verify      # about a minute; needs OpenSCAD, found as above
 - `PinCoverageTest` checks that `parts.tsv`, `Generate` and the not-pinned
   list agree: every committed part is pinned or left out with a reason;
   and that `code-pins.tsv` holds exactly the five ruled parts.
+- `PlateInstancesTest` (phase 3) makes the 14 fixed-size plates in
+  `plates/instances/` and checks each is as many 16 mm cells as its name
+  says, against `Plate1x1`. None of them has a committed STL.
 - `MeasureTest` checks the measuring stick on a box whose numbers are known
   by hand (binary and ASCII), and the tolerance edges of `judge`.
 - OpenSCAD's log goes to `target/surefire-reports/`, not the console.
@@ -103,6 +106,9 @@ part fewer in `NotPinned`, or a part dropped from `Generate` →
 `PinCoverageTest` fails; `OPENSCAD=/nonexistent` → the build fails: `PinnedPartsTest`'s set-up
 stops with that message (one class-level error, not 75 failures).
 And (run 3) `BBSpacer`'s volume in `code-pins.tsv` +1 % → its pin test fails.
+Phase 3: `Plate8x1` back to `basePlate(2, 1, …)` → `PlateInstancesTest`
+fails for it (40 mm long, expected 136); the `axle(1)` fix taken out → the
+`Axle1.stl` pin test fails (`IllegalArgumentException`).
 
 ## The files
 
@@ -167,8 +173,10 @@ What it took to match, without changing any part's code:
   (`bbPlate2AxleLock()`, before the long slit was added to the axle
   cutout).
 - **`Axle1.stl` can be made**: it is `BBAxlesAndPlatesOld.axle(1)` at
-  256, turned with `rotate3DX(90)`, and it agrees. `BBAxlesAndPlates.axle(1)`
-  still throws. Phase 3 can use this file as its target.
+  256, turned with `rotate3DX(90)`, and it agrees. Since phase 3,
+  `BBAxlesAndPlates.axle(1, false)` makes exactly that (it used to throw),
+  and `Generate` uses it. It is 25.2 mm long, longer than `axle(2, false)`
+  (17.2 mm): the older axle counted its length differently.
 - **`TTMotorBrick.stl` is the bolt variant**: `TTMotorBrick8x1x1Bolts`
   matches it (volume within 0.002 %). The plain `TTMotorBrick8x1x1` has
   3.7 % more volume. The survey's catalogue maps it to the plain class.

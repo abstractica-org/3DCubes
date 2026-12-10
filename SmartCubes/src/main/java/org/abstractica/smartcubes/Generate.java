@@ -90,10 +90,10 @@ public final class Generate
 		List<Part> p = new ArrayList<>();
 
 		// --- BBAndAxles ---------------------------------------------------------------------------------------
-		// Axle1 (6c35762, 2024-01-26): BBAxlesAndPlates.axle(1, ...) throws; the committed mesh matches the
-		// older BBAxlesAndPlatesOld.axle(1) (length 8n+17.2, no long slit), turned as in the main, at 256.
-		p.add(part("BBAndAxles/Axle1.stl", "BBAxlesAndPlatesOld(csg,256).axle(1), rotate3DX(90)",
-				csg -> rotX90(csg, new BBAxlesAndPlatesOld(csg, 256).axle(1))));
+		// Axle1 (6c35762, 2024-01-26): the committed mesh is the older BBAxlesAndPlatesOld.axle(1) (length 8n+17.2,
+		// no long slit), turned, at 256; since phase 3 BBAxlesAndPlates.axle(1,false) makes exactly that.
+		p.add(part("BBAndAxles/Axle1.stl", "BBAxlesAndPlates(csg,256).axle(1,false)",
+				csg -> new BBAxlesAndPlates(csg, 256).axle(1, false)));
 		// 2023-10-25 axles (a688bcc) come from the code that is now BBAxlesAndPlatesOld, at 128.
 		p.add(part("BBAndAxles/Axle11.stl", "BBAxlesAndPlatesOld(csg,128).axle(11), rotate3DX(90)",
 				csg -> rotX90(csg, new BBAxlesAndPlatesOld(csg, 128).axle(11))));

@@ -24,9 +24,20 @@ public class BBAxlesAndPlates
 		this.features = new Features(csg, 1, this.angularResolution);
 	}
 
+	/**
+	 * An axle {@code length} units long, turned to lie along -y. Length 1 is the printed {@code Axle1.stl}: it
+	 * keeps the shape of the older axle ({@link BBAxlesAndPlatesOld#axle(int)}: plain end profile, no long slit,
+	 * 25.2 mm long — longer than length 2 here, because the older axle counted its length differently), and has
+	 * no double-slit form.
+	 */
 	public Geometry3D axle(int length, boolean doubleSlit)
 	{
-		if(length < 2) throw new IllegalArgumentException("Axle length must be at least 2");
+		if(length == 1 && !doubleSlit)
+		{
+			Geometry3D axle1 = new BBAxlesAndPlatesOld(csg, angularResolution).axle(1);
+			return csg.rotate3DX(csg.degrees(90)).transform(axle1);
+		}
+		if(length < 2) throw new IllegalArgumentException("Axle length must be at least 2 (or 1 without double slit)");
 		if(doubleSlit && length < 3) throw new IllegalArgumentException("Axle length must be at least 3 for double slit");
 		double l = 2*6.5 + (length-2)*8;
 		Geometry2D profile = axleProfile(l, doubleSlit);

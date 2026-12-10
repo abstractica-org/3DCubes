@@ -12,7 +12,7 @@ public class Plate8x1 implements Part
 	public Geometry3D getGeometry(JavaCSG csg, double scale, int angularResolution)
 	{
 		BasePlates bp = new BasePlates(csg, scale, angularResolution);
-		return bp.basePlate(2, 1, 0, 0, 0, 0, false);
+		return bp.basePlate(8, 1, 0, 0, 0, 0, false);
 	}
 
 	public static void main(String[] args)
