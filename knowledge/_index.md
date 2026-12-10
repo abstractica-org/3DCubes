@@ -20,6 +20,7 @@ It belongs to the CSG family in abstractica-org, coordinated by the private proj
 - `docs/parts.md` — the catalogue: every part, its size, which file to print; pictures by `tools/pictures/render.py` (from `build/parts/`, or `--from SmartCubes/FinalParts`).
 - FunWithCubes — three earlier tries (32, 8 and 6 mm units), superseded 2023-10-24; removed from `main` by Tog's ruling (2026-12-10), kept at the tag `funwithcubes-final`.
 - `decisions/` — decision records for the owner; the open ones are listed in `STARTUP.md`.
+- `connections/` — phase 7's connection points: the model, the probes, the before/after shape check.
 
 ## Shape
 

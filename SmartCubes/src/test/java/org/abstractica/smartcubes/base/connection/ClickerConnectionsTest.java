@@ -1,0 +1,58 @@
+package org.abstractica.smartcubes.base.connection;
+
+import org.abstractica.javacsg.JavaCSG;
+import org.abstractica.javacsg.JavaCSGFactory;
+import org.abstractica.smartcubes.base.Clickers;
+import org.abstractica.smartcubes.base.MadePart;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The three catalogue clickers declare their bases and tips, and every point fits the shape (phase 7). */
+class ClickerConnectionsTest
+{
+	private static final JavaCSG CSG = JavaCSGFactory.createManifold();
+	private static final Probes PROBES = new Probes(CSG);
+	private static final Clickers CLICKERS = new Clickers(CSG, 1.0, 128); // small parts: probed at the printed resolution
+
+	@Test
+	void baseClicker_declaresBaseAndTip_andTheyFit()
+	{
+		MadePart c = CLICKERS.baseClicker();
+		assertEquals(List.of(
+				new ConnectionPoint(Kind.CLICKER_BASE, 0, 0, 0, Direction.Z_PLUS, Turn.HALF),
+				new ConnectionPoint(Kind.CLICKER_TIP, 0, 0, 4, Direction.Z_PLUS, Turn.HALF)), c.points());
+		assertFits(c);
+	}
+
+	@Test
+	void doubleBaseClicker_declaresTwoBasesAndTwoTips_mirrored_andTheyFit()
+	{
+		for (MadePart c : List.of(CLICKERS.doubleBaseClicker(1, 1), CLICKERS.doubleBaseClicker(3, 3)))
+		{
+			assertEquals(List.of(
+					new ConnectionPoint(Kind.CLICKER_BASE, 0, 0, 0, Direction.Z_PLUS, Turn.HALF),
+					new ConnectionPoint(Kind.CLICKER_TIP, 0, 0, 4, Direction.Z_PLUS, Turn.HALF),
+					new ConnectionPoint(Kind.CLICKER_BASE, 0, 0, 0, Direction.Z_MINUS, Turn.HALF),
+					new ConnectionPoint(Kind.CLICKER_TIP, 0, 0, -4, Direction.Z_MINUS, Turn.HALF)), c.points(), c.name());
+			assertFits(c);
+		}
+	}
+
+	@Test
+	void clickers_haveTheCatalogueNames()
+	{
+		assertEquals("BaseClicker", CLICKERS.baseClicker().name());
+		assertEquals("DoubleBaseClicker", CLICKERS.doubleBaseClicker(1, 1).name());
+		assertEquals("DoubleBaseClicker3x3", CLICKERS.doubleBaseClicker(3, 3).name());
+	}
+
+	private static void assertFits(MadePart c)
+	{
+		List<String> failures = PROBES.checkAll(c);
+		assertTrue(failures.isEmpty(), String.join("\n", failures));
+	}
+}

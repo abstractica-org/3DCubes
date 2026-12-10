@@ -30,3 +30,4 @@ sessions/*.md
 # Generate makes the parts into SmartCubes/build/parts/.
 SmartCubes/FinalParts/**/*.stl
 SmartCubes/out/html/*.stl
+__pycache__/

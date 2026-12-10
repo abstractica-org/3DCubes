@@ -1,6 +1,11 @@
 package org.abstractica.smartcubes.base;
 
 import org.abstractica.javacsg.*;
+import org.abstractica.smartcubes.base.connection.ConnectionPoint;
+import org.abstractica.smartcubes.base.connection.Direction;
+import org.abstractica.smartcubes.base.connection.Feature;
+import org.abstractica.smartcubes.base.connection.Kind;
+import org.abstractica.smartcubes.base.connection.Turn;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +37,19 @@ public class Features
 	{
 		Geometry2D profile = brickAxleCutoutProfile(length);
 		return csg.rotateExtrude(csg.degrees(360), angularResolution, profile);
+	}
+
+	/**
+	 * A clicker hole through a part, {@code length} 8 mm click sections long, along +z from z = 0, with its
+	 * two openings: a {@link Kind#HOLE} at each end, facing out of it (round, so it turns freely). The
+	 * shape is {@link #brickAxleCutout(int)}.
+	 */
+	public Feature clickerHole(int length)
+	{
+		Geometry3D shape = brickAxleCutout(length);
+		return new Feature(shape, List.of(
+				new ConnectionPoint(Kind.HOLE, 0, 0, 0, Direction.Z_MINUS, Turn.FREE),
+				new ConnectionPoint(Kind.HOLE, 0, 0, scale * 8 * length, Direction.Z_PLUS, Turn.FREE)));
 	}
 
 	public Geometry3D singleClickHole(boolean fixOverhang)
@@ -85,6 +103,15 @@ public class Features
 		Geometry3D res = csg.sphere3D(scale*4+0.2, angularResolution/2, true);
 		return csg.cache(res);
 	}
+	/**
+	 * A dimple cut into a face, centred at the origin, with its {@link Kind#DIMPLE} point facing
+	 * {@code outward} (the outward normal of the face it is cut into). The shape is {@link #ballCutout()}.
+	 */
+	public Feature dimple(Direction outward)
+	{
+		return new Feature(ballCutout(), List.of(new ConnectionPoint(Kind.DIMPLE, 0, 0, 0, outward, Turn.FREE)));
+	}
+
 	public Geometry3D ballCutoutRow(int xCount)
 	{
 		return makeRow(scale*4, scale*16, xCount, ballCutout());
@@ -203,12 +230,33 @@ public class Features
 		return csg.cache(clicker);
 	}
 
+	/**
+	 * A clicker standing along +z: its flat-sided base from z = 0 to 4, its tip of {@code length} 8 mm
+	 * sections above. Points: the {@link Kind#CLICKER_BASE} at the flange plane z = 0 and the
+	 * {@link Kind#CLICKER_TIP} at z = 4, both facing +z (the way they stick out) with half-turn symmetry
+	 * (the flats). The shape is {@link #baseClicker(int)}.
+	 */
+	public Feature baseClickerFeature(int length)
+	{
+		Geometry3D shape = baseClicker(length, 0);
+		return new Feature(shape, List.of(
+				new ConnectionPoint(Kind.CLICKER_BASE, 0, 0, 0, Direction.Z_PLUS, Turn.HALF),
+				new ConnectionPoint(Kind.CLICKER_TIP, 0, 0, scale * 4, Direction.Z_PLUS, Turn.HALF)));
+	}
+
 	public Geometry3D doubleBaseClicker(int lengthA, int lengthB)
 	{
-		Geometry3D bottom = baseClicker(lengthA, 0);
-		Geometry3D top = csg.mirror3D(0,0,1).transform(baseClicker(lengthB, 0));
-		//top = csg.translate3DZ(scale*8).transform(top);
-		return csg.cache(csg.union3D(bottom, top));
+		return doubleBaseClickerFeature(lengthA, lengthB).shape();
+	}
+
+	/** Two clickers base to base, mirrored at z = 0: tips of {@code lengthA} sections up and {@code lengthB} down. */
+	public Feature doubleBaseClickerFeature(int lengthA, int lengthB)
+	{
+		Feature bottom = baseClickerFeature(lengthA);
+		Feature top = baseClickerFeature(lengthB).transform(csg, csg.mirror3D(0,0,1));
+		List<ConnectionPoint> points = new ArrayList<>(bottom.points());
+		points.addAll(top.points());
+		return new Feature(csg.cache(csg.union3D(bottom.shape(), top.shape())), points);
 	}
 
 	// *****************************************  Special adapters ***************************************
