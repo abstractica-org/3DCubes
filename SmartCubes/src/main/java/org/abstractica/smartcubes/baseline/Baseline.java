@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Stream;
 
 /**
@@ -24,6 +25,9 @@ import java.util.stream.Stream;
  * <li>{@code Baseline compare}: measures every part in {@code build/parts/}
  *     (made by {@link Generate}) and compares it with its committed STL,
  *     writing {@code baseline/compare.tsv}.</li>
+ * <li>{@code Baseline pin-code <path>...}: measures each named part in {@code build/parts/}
+ *     and writes its row into {@code baseline/code-pins.tsv}, for parts Tog ruled are to be
+ *     pinned to what today's code makes rather than to the committed STL.</li>
  * </ul>
  * Tolerances for the verdict "agree": volume within {@value #VOLUME_TOL_PCT} %,
  * every bounding-box coordinate within {@value #BBOX_TOL_MM} mm, surface area
@@ -39,6 +43,14 @@ public final class Baseline
 	private static final Path GENERATED = Path.of(Generate.OUT_DIR);
 	public static final Path PARTS_TSV = Path.of("baseline/parts.tsv");
 	private static final Path COMPARE_TSV = Path.of("baseline/compare.tsv");
+	/**
+	 * Numbers that pin a part to today's code instead of its committed STL (same shape as {@link #PARTS_TSV};
+	 * the sha256 is of the generated file). Only for parts with a ruling that says so: the five bearing parts,
+	 * {@code decisions/2026-12-10-five-bearing-parts-should-the-code-be.md}. {@code parts.tsv} keeps the
+	 * printed files' numbers.
+	 */
+	public static final Path CODE_PINS_TSV = Path.of("baseline/code-pins.tsv");
+	private static final String HEADER = "path\tsha256\ttriangles\tvolume_mm3\tarea_mm2\tmin_x\tmin_y\tmin_z\tmax_x\tmax_y\tmax_z\tclosed";
 
 	private Baseline()
 	{
@@ -51,9 +63,10 @@ public final class Baseline
 		{
 			case "parts" -> writeParts();
 			case "compare" -> writeCompare();
+			case "pin-code" -> writeCodePins(List.of(args).subList(1, args.length));
 			default ->
 			{
-				System.err.println("Usage: Baseline parts|compare  (run from SmartCubes/)");
+				System.err.println("Usage: Baseline parts|compare|pin-code <path>...  (run from SmartCubes/)");
 				System.exit(2);
 			}
 		}
@@ -75,19 +88,71 @@ public final class Baseline
 		Files.createDirectories(PARTS_TSV.getParent());
 		try (PrintWriter pw = new PrintWriter(Files.newBufferedWriter(PARTS_TSV, StandardCharsets.UTF_8)))
 		{
-			pw.println("path\tsha256\ttriangles\tvolume_mm3\tarea_mm2\tmin_x\tmin_y\tmin_z\tmax_x\tmax_y\tmax_z\tclosed");
+			pw.println(HEADER);
 			for (String rel : committedStls())
 			{
 				Path p = FINAL.resolve(rel);
 				Measure.Stats s = Measure.measure(p);
-				pw.println(String.join("\t", rel, sha256(p), String.valueOf(s.triangles()),
-						f4(s.volume()), f4(s.area()),
-						f4(s.min()[0]), f4(s.min()[1]), f4(s.min()[2]), f4(s.max()[0]), f4(s.max()[1]), f4(s.max()[2]),
-						String.valueOf(s.closed())));
+				pw.println(row(rel, p, s));
 				System.out.println(rel + "\t" + s);
 			}
 		}
 		System.out.println("Wrote " + PARTS_TSV);
+	}
+
+	private static String row(String rel, Path file, Measure.Stats s) throws IOException, NoSuchAlgorithmException
+	{
+		return String.join("\t", rel, sha256(file), String.valueOf(s.triangles()),
+				f4(s.volume()), f4(s.area()),
+				f4(s.min()[0]), f4(s.min()[1]), f4(s.min()[2]), f4(s.max()[0]), f4(s.max()[1]), f4(s.max()[2]),
+				String.valueOf(s.closed()));
+	}
+
+	/**
+	 * Measures each named part in {@code build/parts/} (run Generate first) and writes or replaces its row
+	 * in {@link #CODE_PINS_TSV}, keeping the other rows. Each path must be a row of {@link #PARTS_TSV}.
+	 */
+	private static void writeCodePins(List<String> paths) throws IOException, NoSuchAlgorithmException
+	{
+		if (paths.isEmpty())
+		{
+			throw new IllegalArgumentException("pin-code needs at least one path under FinalParts/");
+		}
+		Map<String, Measure.Stats> committed = readParts(PARTS_TSV);
+		Map<String, String> rows = new TreeMap<>();
+		if (Files.exists(CODE_PINS_TSV))
+		{
+			List<String> lines = Files.readAllLines(CODE_PINS_TSV, StandardCharsets.UTF_8);
+			for (String line : lines.subList(1, lines.size()))
+			{
+				if (!line.isBlank())
+				{
+					rows.put(line.substring(0, line.indexOf('\t')), line);
+				}
+			}
+		}
+		for (String rel : paths)
+		{
+			if (!committed.containsKey(rel))
+			{
+				throw new IllegalArgumentException(rel + " is not a row of " + PARTS_TSV);
+			}
+			Path g = GENERATED.resolve(rel);
+			if (!Files.exists(g))
+			{
+				throw new IllegalArgumentException(g + " does not exist; run Generate first");
+			}
+			Measure.Stats s = Measure.measure(g);
+			rows.put(rel, row(rel, g, s));
+			System.out.println(rel + "\t" + s);
+		}
+		try (PrintWriter pw = new PrintWriter(Files.newBufferedWriter(CODE_PINS_TSV, StandardCharsets.UTF_8)))
+		{
+			pw.println(HEADER);
+			rows.values().forEach(pw::println);
+		}
+		readParts(CODE_PINS_TSV);
+		System.out.println("Wrote " + CODE_PINS_TSV);
 	}
 
 	private static void writeCompare() throws IOException
@@ -184,10 +249,9 @@ public final class Baseline
 	public static Map<String, Measure.Stats> readParts(Path tsv) throws IOException
 	{
 		List<String> lines = Files.readAllLines(tsv, StandardCharsets.UTF_8);
-		String header = "path\tsha256\ttriangles\tvolume_mm3\tarea_mm2\tmin_x\tmin_y\tmin_z\tmax_x\tmax_y\tmax_z\tclosed";
-		if (lines.isEmpty() || !lines.get(0).equals(header))
+		if (lines.isEmpty() || !lines.get(0).equals(HEADER))
 		{
-			throw new IOException(tsv + " does not start with the expected header: " + header);
+			throw new IOException(tsv + " does not start with the expected header: " + HEADER);
 		}
 		Map<String, Measure.Stats> parts = new LinkedHashMap<>();
 		for (String line : lines.subList(1, lines.size()))
