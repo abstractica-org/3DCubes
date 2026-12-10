@@ -31,6 +31,8 @@ Square bars 24 mm thick on a 16 mm grid (an n-long bar is 16·n + 8 mm), with an
 - `axle(1)` throws. The committed `Axle1.stl` is made by `BBAxlesAndPlatesOld.axle(1)` (phase 1 finding).
 - 422 MB of STL and 3MF files in git (very fine resolution; one plate file is 42 MB).
 - `TTMotorBrick.stl` is `TTMotorBrick8x1x1Bolts`, not the plain brick (phase 1 finding).
+- `BBAxlesAndPlatesOld` is not dead code (the survey says it is): it makes ten of the committed bearing parts.
+- 16 committed parts are not reproduced by today's code: five bearing parts exported from code states never committed (the printed `BBSpacer` is 10 mm across, the code says 10.4), and the 11 name-plate texts, which need the Windows font Consolas. Both are open decision records; `SmartCubes/baseline/README.md` has the details.
 - No tests. The group id is still `org.example`.
 - The cardboard spool adapter, whose source was lost, was removed on 2026-12-10 (it never worked).
 
