@@ -22,7 +22,7 @@ It belongs to the CSG family in abstractica-org, coordinated by the private proj
 
 ## Shape
 
-Square bars 24 mm thick on a 16 mm grid (an n-long bar is 16·n + 8 mm), with an 11 mm hole along all three axes in every cell and 8 mm dimples at the grid corners. Split snap pins (clickers, 9 mm) join parts; 4 mm plates whose balls seat in the dimples stop parts turning. 8 mm axles turn in 16 mm ball bearings. Every dimension takes a `scale` argument; the code always passes 1.0. Every class has its own `main` that views one part; only `BasicBricks` and `CrossBricks` write files (paths relative to `SmartCubes/`). Most committed STLs were exported by hand from the OpenSCAD view. Since phase 1, `org.abstractica.smartcubes.Generate` makes every one of them into `build/parts/`, and `SmartCubes/baseline/` holds their numbers and the comparison (README there).
+Square bars 24 mm thick on a 16 mm grid (an n-long bar is 16·n + 8 mm), with an 11 mm hole along all three axes in every cell and 8 mm dimples at the grid corners. Split snap pins (clickers, 9 mm) join parts; 4 mm plates whose balls seat in the dimples stop parts turning. 8 mm axles turn in 16 mm ball bearings. Every dimension takes a `scale` argument; the code always passes 1.0. Every class has its own `main` that views one part; only `BasicBricks` and `CrossBricks` write files (paths relative to `SmartCubes/`). Most committed STLs were exported by hand from the OpenSCAD view. Since phase 1, `org.abstractica.smartcubes.Generate` makes every one of them into `build/parts/`, and `SmartCubes/baseline/` holds their numbers and the comparison (README there). Since phase 2, `mvn -o verify` (about a minute, needs OpenSCAD) pins the 75 parts that agree against `baseline/parts.tsv`; the 16 that differ are listed in the test `NotPinned` with their decision records.
 
 ## Known problems (survey, 2026-12-10)
 
@@ -31,7 +31,9 @@ Square bars 24 mm thick on a 16 mm grid (an n-long bar is 16·n + 8 mm), with an
 - `axle(1)` throws. The committed `Axle1.stl` is made by `BBAxlesAndPlatesOld.axle(1)` (phase 1 finding).
 - 422 MB of STL and 3MF files in git (very fine resolution; one plate file is 42 MB).
 - `TTMotorBrick.stl` is `TTMotorBrick8x1x1Bolts`, not the plain brick (phase 1 finding).
-- No tests. The group id is still `org.example`.
+- `BBAxlesAndPlatesOld` is not dead code (the survey says it is): it makes ten of the committed bearing parts.
+- 16 committed parts are not reproduced by today's code: five bearing parts exported from code states never committed (the printed `BBSpacer` is 10 mm across, the code says 10.4), and the 11 name-plate texts, which need the Windows font Consolas. Both are open decision records; `SmartCubes/baseline/README.md` has the details.
+- The group id is still `org.example`.
 - The cardboard spool adapter, whose source was lost, was removed on 2026-12-10 (it never worked).
 
 This tree holds what is learned about the system as work proceeds; the survey is the starting point.

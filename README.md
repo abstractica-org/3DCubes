@@ -6,7 +6,7 @@ Three earlier tries at the idea (FunWithCubes) are kept only in history, at the 
 
 ## Status
 
-**Alive** — the parts in `SmartCubes/FinalParts/` are printed and used. Being brought up to date: one command (`Generate`) now regenerates all 91 committed parts and compares each with its printed file — 75 match, and the 16 that differ are explained in [`SmartCubes/baseline/`](SmartCubes/baseline/README.md). Next: tests that pin each part's measurements, and fixes for the known bugs (an 8×1 plate that comes out 2×1, and `axle(1)`, which throws). (2026-12-10)
+**Alive** — the parts in `SmartCubes/FinalParts/` are printed and used. Being brought up to date: one command (`Generate`) regenerates all 91 committed parts, and `mvn verify` checks the 75 that match their printed files against their recorded measurements; the 16 that differ are explained in [`SmartCubes/baseline/`](SmartCubes/baseline/README.md). Next: fixes for the known bugs (an 8×1 plate that comes out 2×1, and `axle(1)`, which throws). (2026-12-10)
 
 ## Documentation
 
