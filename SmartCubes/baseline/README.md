@@ -49,9 +49,12 @@ a message if none is found. The numbers here were made with OpenSCAD
 **The CmdLine shadow.** `src/main/java/org/abstractica/cmdline/CmdLine.java`
 replaces CmdLine v0.1.0, whose `Runtime.exec("sh -c " + cmd)` drops every
 argument, so `saveSTL` could not work on Linux (on Windows it runs
-`cmd.exe /c` as v0.1.0 did). Upstream CmdLine v0.1.1 already fixes the
-bug; moving to it is a one-line pom change, which the delegation keeps for
-Tog, and then this class is deleted. At the latest it goes away with phase 6
+`cmd.exe /c` as v0.1.0 did). It also adds the `OPENSCAD` lookup that
+Generate's fallback uses, a time limit, and error output. Upstream CmdLine
+v0.1.1 fixes the bug but has none of these extras; whether to move to it (a
+pom change, Tog's) is in
+`decisions/2026-12-10-should-smartcubes-move-to-cmdline-v0-1-1-the.md`.
+At the latest it goes away with phase 6
 (Manifold, no OpenSCAD). OpenSCAD writes no cache into the tree: the
 `.scad` file beside each STL in `build/parts/` is deleted after export,
 and `build/` is ignored by git.

@@ -25,9 +25,10 @@ import java.util.concurrent.TimeUnit;
  * environment variable or system property {@code OPENSCAD} is set, replaces a
  * leading {@code openscad } with its value (OpenSCAD need not be on PATH).
  * <p>
- * Upstream already fixed this: CmdLine v0.1.1 passes the command as one
- * argument. Moving to it is a one-line pom change, which the delegation keeps
- * for Tog; once he rules it, delete this class.
+ * Upstream already fixed the bug: CmdLine v0.1.1 passes the command as one
+ * argument, but it has no OPENSCAD lookup, time limit or error output, which
+ * Generate relies on. Moving to it is a pom change (Tog's call), put to him in
+ * decisions/2026-12-10-should-smartcubes-move-to-cmdline-v0-1-1-the.md.
  * <p>
  * It goes away at the latest with PLAN.md phase 6, when SmartCubes moves to JavaCSG with the
  * Manifold backend and no longer runs OpenSCAD.

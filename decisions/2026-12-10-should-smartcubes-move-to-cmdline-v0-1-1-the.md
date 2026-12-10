@@ -7,39 +7,48 @@ confidence: 80
 opened: 2026-12-10
 repo: 3dcubes
 by: fca99bff-31e2-4051-ba43-2fb18535a2f6
-recommends: pin-cmdline-v0-1-1-in-the-pom-and-delete-the-copy
+recommends: keep-the-copy-until-phase-6
 ---
 
 ## Problem
 
-SmartCubes makes its STL files through JavaCSG v1.6.0. To run OpenSCAD, that library uses a small helper library, CmdLine v0.1.0, which has a bug on Linux: it splits the OpenSCAD command on spaces, so OpenSCAD starts with no arguments and fails. Saving any part to STL is therefore impossible on Linux as published. Run 1 got around this without touching the build: SmartCubes now contains its own fixed copy of that one class (SmartCubes/src/main/java/org/abstractica/cmdline/CmdLine.java), which Java picks up in place of the broken one. The bug is already fixed upstream in CmdLine v0.1.1, and pinning that version is one short dependency entry in SmartCubes/pom.xml. Runs may not make build or dependency changes; the delegation keeps those for you. Either way the question ends at phase 6, the move to JavaCSG main with the Manifold backend, which no longer runs OpenSCAD.
+SmartCubes makes its STL files through JavaCSG v1.6.0, which runs OpenSCAD through a small helper library, CmdLine v0.1.0. That helper has a bug on Linux: it splits the OpenSCAD command on spaces, so OpenSCAD starts with no arguments and fails. Saving any part to STL is impossible on Linux as published.
+
+Run 1 worked around this without touching the build. SmartCubes now contains its own copy of that one class (`SmartCubes/src/main/java/org/abstractica/cmdline/CmdLine.java`), and Java uses it in place of the broken one. The copy does more than fix the bug:
+- It finds OpenSCAD when it is not on PATH, through the `OPENSCAD` setting. `Generate` uses this to fall back to `~/.local/opt/openscad/openscad`, which is how OpenSCAD is installed on this machine.
+- It stops a hung OpenSCAD after a time limit (an hour by default).
+- It prints OpenSCAD's output when a command fails.
+
+Upstream fixed the bug itself in CmdLine v0.1.1 (checked in the local Maven repository), but v0.1.1 has none of the three extras. Using it means adding a 5-line dependency block to `SmartCubes/pom.xml`: either CmdLine v0.1.1 directly, or JavaOpenSCAD v0.6.1, which already depends on it. Build and dependency changes are yours to rule on. Either way the question ends at phase 6, the move to JavaCSG main with the Manifold backend, which no longer runs OpenSCAD.
 
 ## Options
-
-### Pin CmdLine v0.1.1 in the pom and delete the copy
-
-**Pros:**
-- Uses the real upstream fix instead of a copied class that hides a dependency's class
-- Removes about 120 lines of workaround code from SmartCubes
-- A one-entry pom change, checked by regenerating all 91 parts
-
-**Cons:**
-- A build change, which needs your ruling
-- Short-lived either way: phase 6 removes OpenSCAD from the path
 
 ### Keep the copy until phase 6
 
 **Pros:**
-- No build change at all; it already works and was reviewed
-- Disappears with phase 6 anyway
+- No build change. It works, two reviews have checked it, and it made all 91 parts
+- Keeps the OpenSCAD fallback, the time limit and the error output that `Generate` relies on
+- Phase 6 removes it anyway
 
 **Cons:**
-- A class with the same name as a dependency's class is surprising to anyone who reads the code
-- Keeps code in SmartCubes that upstream already fixed
+- A class with the same name as a dependency's class surprises anyone reading the code
+- Keeps code in SmartCubes for a bug upstream has already fixed
+
+### Pin CmdLine v0.1.1 (or JavaOpenSCAD v0.6.1) and delete the copy
+
+**Pros:**
+- Uses the real upstream fix, with no copied class hiding a dependency's class
+- Removes about 120 lines of workaround code
+
+**Cons:**
+- A build change, which needs your ruling
+- More than a pom edit: OpenSCAD must then be on PATH on every machine that generates parts (it is not on this one), or `Generate` and its README have to change
+- Loses the time limit and the error output, so a hung or failing OpenSCAD becomes harder to see
+- Short-lived: phase 6 removes OpenSCAD from the path anyway
 
 ## Recommendation
 
-Pin v0.1.1. It is the honest fix: the bug belongs to CmdLine, upstream has fixed it, and the copy would only stay in SmartCubes until phase 6. The pom change is tiny, and Generate shows at once whether all 91 parts still come out the same. Keeping the copy is also fine, so this is low stakes.
+Keep the copy until phase 6. Moving to v0.1.1 fixes only the bug and drops three things `Generate` uses. It would also need OpenSCAD on PATH, or changes to `Generate`, to stay working, all for code that phase 6 retires within a few phases. The copy is documented in its own comment and in `SmartCubes/baseline/README.md` as temporary. If you would rather not carry a class that hides a dependency's, the move works too, together with putting OpenSCAD on PATH.
 
 ## If nothing is decided
 
