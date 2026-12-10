@@ -1,6 +1,6 @@
 # STARTUP — 3dcubes
 
-Handoff from run 6 (2026-12-10). Read `PLAN.md`, `tools/autopilot/GOALS.md` and `tools/autopilot/DELEGATION.md` first.
+Handoff from run 7 (2026-12-10; run 6 built phase 6, run 7 wrote phase 7's model record). Read `PLAN.md`, `tools/autopilot/GOALS.md` and `tools/autopilot/DELEGATION.md` first.
 
 ## Where it stands
 
@@ -23,16 +23,19 @@ Handoff from run 6 (2026-12-10). Read `PLAN.md`, `tools/autopilot/GOALS.md` and 
 
 ## Open decision records (Tog's)
 
+- `decisions/2026-12-10-how-should-a-smartcubes-part-declare-where.md` (run 7): **the connection model — phase 7 waits on it.** Recommended A: a connection point = kind + position (mm, part's as-used frame, 4 mm lattice) + one of six axis directions + turn rule (free / 90° / 180° / fixed), declared by the code that cuts the feature (`Features` helpers return shape and point together); a Part = name, shape, points, print turn; tests: probe shapes fit each declared point with material around it, and a lattice scan finds nothing undeclared. The ten parts from the `…Old` generators get hand-written points; name plates need a before/after check (not pinned).
 - `decisions/2026-12-10-smartcubes-now-needs-java-22-to-run.md`: raise the pom's Java to 22 (recommended).
 - `decisions/2026-12-10-the-printer-name-plate-text-comes-out-in.md`: accept JetBrains Mono and pin the 11 texts (recommended), or work to get Consolas back. If ruled "pin": `Baseline pin-code` for the 11 paths, remove them from `NotPinned`, update `PinCoverageTest`'s expectation of exactly five code pins.
 - `decisions/2026-12-10-should-smartcubes-move-to-cmdline-v0-1-1-the.md`: delete the CmdLine copy (recommended); then `Generate.setUpOpenSCAD` goes too, the comparison needs OpenSCAD on PATH, and `NoOpenSCADTest`'s second test must hide OpenSCAD another way (it relies on the copy's `OPENSCAD` lookup).
 - `decisions/2026-12-10-what-should-happen-to-the-21-bambu.md`: the `.3mf` print projects (recommend: keep in git).
 - `decisions/2026-12-10-should-the-git-history-be-rewritten-so.md`: rewrite history (recommend: leave it).
 
-None blocks phase 7's first step.
+Only the first blocks anything (phase 7).
 
 ## Next run's scope
 
-Phase 7, first step only: the decision record on the part/connection model, which the plan says comes first and the delegation keeps for Tog. Read PLAN.md phase 7, CSGBlox's `Part`/`Assembly` (`/home/tog/Development/GitHub/csgblox`, the plan's first draft; read it, do not change it) and the SmartCubes features (`Features`, holes, dimples, balls, axle ends). Then write one record with `ask_decision`: what a connection point is (position, axis, kind), where the declarations live, how tests prove them against the geometry, with options and a recommendation. Then stop: `blocked — waits on decisions/<that record>`. Carry out any of the records above that Tog has ruled first.
+Carry out any ruled record first. If the connection record is ruled A: bars (`BasicBricks.basicBrick`) and clickers end to end only — the Part type, `Features` returning shape and point together, the probe test and the lattice-scan test for those parts, the pinned numbers unchanged — then a pull request and stop, so Tog sees the shape before it spreads (the recommendation promised this). If ruled otherwise, carry out what he ruled. If not ruled, only housekeeping: end `blocked — waits on decisions/2026-12-10-how-should-a-smartcubes-part-declare-where.md`.
+
+Facts for phase 7 found in run 7: every connection is axis-aligned on a 4 mm lattice (cross braces too: their z-holes sit at (16k, 16k)); bar hole = 2n+1 stacked 8 mm click sections (ridge at 3–5 mm of each), cell centres at 12 + 16i, dimples at 4 + 16i on every face; plate pockets are `clickerBaseCutout` (7 mm slot), `doubleClickerBaseCutout` (cross), `roundClickerBaseCutout` (turn plate); CSGBlox (`/home/tog/Development/GitHub/csgblox`) has no connections — Part = name + view + print geometry, Assembly = transform tree.
 
 Also open for Tog (from run 4's report): csgworkshop's overview page 3D views (another repo, csgworkshop not a registered project).
