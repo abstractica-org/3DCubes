@@ -26,8 +26,8 @@ import java.util.concurrent.TimeUnit;
  * leading {@code openscad } with its value (OpenSCAD need not be on PATH).
  * <p>
  * Upstream already fixed the bug: CmdLine v0.1.1 passes the command as one
- * argument, but it has no OPENSCAD lookup, time limit or error output, which
- * Generate relies on. Moving to it is a pom change (Tog's call), put to him in
+ * argument, but it has no OPENSCAD lookup (which Generate relies on) and no
+ * time limit. Moving to it is a pom change (Tog's call), put to him in
  * decisions/2026-12-10-should-smartcubes-move-to-cmdline-v0-1-1-the.md.
  * <p>
  * It goes away at the latest with PLAN.md phase 6, when SmartCubes moves to JavaCSG with the

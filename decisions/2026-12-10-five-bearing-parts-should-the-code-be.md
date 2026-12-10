@@ -19,7 +19,7 @@ Phase 1 of the plan regenerates every committed part from the code and compares 
 ### Pin what the code makes now
 
 **Pros:**
-- The code's values are most likely the later ones: the spacer and dummy files were committed together with code that already said 10.4/8.3/8.4 (one commit, 2023-10-25), so the files were probably exported just before a last edit — plausibly loosening a fit after a test print
+- The code's values are most likely the later ones: the spacer and dummy files were committed together with code that already said 10.4/8.3/8.4 (one commit, 2023-10-25), so the files were probably exported just before a last edit — plausibly loosening the holes around an 8 mm axle after a test print (the spacer's outside also grew, which is not clearly a loosening)
 - No part's code changes; the tests pin today's output for these five, and the printed files' numbers stay recorded beside them
 - Phase 2 can go ahead at once
 
