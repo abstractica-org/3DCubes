@@ -34,6 +34,7 @@ Square bars 24 mm thick on a 16 mm grid (an n-long bar is 16·n + 8 mm), with an
 - `BBAxlesAndPlatesOld` is not dead code (the survey says it is): it makes ten of the committed bearing parts.
 - 16 committed parts are not reproduced by today's code: five bearing parts exported from code states never committed (the printed `BBSpacer` is 10 mm across, the code says 10.4), and the 11 name-plate texts, which need the Windows font Consolas. Tog ruled the five are pinned to what the code makes now (2026-12-10), so new prints of them follow the code; the font is an open decision record. `SmartCubes/baseline/README.md` has the details.
 - The group id is still `org.example`.
+- OpenSCAD cannot write a PNG on this machine without a display ("Unable to obtain GL Context"), and `xvfb-run` fails (no `xauth`). Start `Xvfb :97 -screen 0 1280x1024x24 &` and run OpenSCAD with `DISPLAY=:97` (how the phase-3 pictures were made, 2026-12-10).
 - The cardboard spool adapter, whose source was lost, was removed on 2026-12-10 (it never worked).
 
 This tree holds what is learned about the system as work proceeds; the survey is the starting point.
