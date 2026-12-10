@@ -12,7 +12,7 @@ recommends: keep-them-in-git-as-they-are
 
 ## Problem
 
-SmartCubes keeps 21 ready-to-print Bambu Studio projects (`.3mf` files, 35 MB in all) in `SmartCubes/FinalParts/`, next to where the STL files used to be. Each one is a print plate you set up by hand in Bambu Studio: for example `35xCube2x1x1.3mf` lays out 35 two-long bars with your print settings, so a printer can start right away. Phase 5 of the plan has just taken the 91 STL part files out of git (they are kept byte for byte in the release `printed-baseline-2026-12`, and `Generate` makes them again on demand). The plan says the print projects stay until you decide, and the delegation keeps them for you. They are different from the STLs: no code makes them, because they hold your plate layout and slicer settings, and each one carries its own copy of the part meshes. They make up 43 MB of the 125 MB a fresh clone downloads (the old STLs in history are 88 MB of it; there is a separate record on rewriting history).
+SmartCubes keeps 21 ready-to-print Bambu Studio projects (`.3mf` files, 35 MB in all) in `SmartCubes/FinalParts/`, next to where the STL files used to be. Each one is a print plate you set up by hand in Bambu Studio: for example `35xCube2x1x1.3mf` lays out 35 two-long bars with your print settings, so a printer can start right away. Phase 5 of the plan has just taken the 91 STL part files out of git (they are kept byte for byte in the release `printed-baseline-2026-12`, and `Generate` makes them again on demand). The plan says the print projects stay until you decide, and the delegation keeps them for you. They are different from the STLs: no code makes them, because they hold your plate layout and slicer settings, and each one carries its own copy of the part meshes. They make up 43 MB of the 131 MB a fresh clone downloads (the old STLs in history are 88 MB of it; there is a separate record on rewriting history).
 
 ## Options
 
@@ -45,7 +45,7 @@ SmartCubes keeps 21 ready-to-print Bambu Studio projects (`.3mf` files, 35 MB in
 
 **Cons:**
 - A build and tooling change: everyone who clones needs git-lfs installed, or they get small pointer files instead of print projects
-- GitHub's free plan gives 1 GB of LFS storage and 1 GB of download a month; a few dozen clones use it up
+- GitHub's free plan has only a small LFS storage and download quota; clones of 35 MB each soon use it up
 - Moving existing files into LFS only helps with history rewritten as well
 
 ## Recommendation

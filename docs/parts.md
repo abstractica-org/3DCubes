@@ -8,7 +8,7 @@ Get them one of two ways:
   `SmartCubes/build/parts/<folder>/<file>.stl` (about a minute; it needs
   OpenSCAD; the command is in
   [`SmartCubes/baseline/README.md`](../SmartCubes/baseline/README.md)).
-  Generated parts match the printed files within 0.5 % volume and 0.01 mm,
+  Generated parts match the printed files within the baseline tolerances (0.5 % volume, 1 % area, 0.01 mm),
   except the five bearing parts Tog ruled to follow today's code and the
   name-plate texts, which need the Windows font Consolas.
 - **Download the exact printed files:** the zip in the release

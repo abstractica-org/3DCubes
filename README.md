@@ -19,7 +19,7 @@ Which file to print, with sizes and the ready print projects: [docs/parts.md](do
 
 ## Status
 
-**Alive** — the parts are printed and used. Being brought up to date: one command (`Generate`) makes all 91 parts, and `mvn verify` checks 80 of them against the printed files' measurements (the 11 name-plate texts need a Windows font; see [`SmartCubes/baseline/`](SmartCubes/baseline/README.md)). The STL files have left git for a release archive. Next: the Manifold backend, so no OpenSCAD is needed. (2026-12-10)
+**Alive** — the parts are printed and used. Being brought up to date: one command (`Generate`) makes all 91 parts, and `mvn verify` checks 80 of them against recorded measurements (the 11 name-plate texts need a Windows font; see [`SmartCubes/baseline/`](SmartCubes/baseline/README.md)). The STL files have left git for a release archive. Next: the Manifold backend, so no OpenSCAD is needed. (2026-12-10)
 
 ## Documentation
 
