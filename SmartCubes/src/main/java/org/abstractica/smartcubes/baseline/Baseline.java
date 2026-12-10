@@ -20,11 +20,13 @@ import java.util.stream.Stream;
 /**
  * Writes the baseline numbers. Run from {@code SmartCubes/}.
  * <ul>
- * <li>{@code Baseline parts}: measures every committed STL under
- *     {@code FinalParts/} and writes {@code baseline/parts.tsv}.</li>
+ * <li>{@code Baseline parts}: measures every printed STL under
+ *     {@code FinalParts/} and writes {@code baseline/parts.tsv}. The printed STLs are
+ *     no longer in git (PLAN.md, phase 5): unzip the asset of the GitHub release
+ *     {@value #RELEASE} at the repository root first.</li>
  * <li>{@code Baseline compare}: measures every part in {@code build/parts/}
- *     (made by {@link Generate}) and compares it with its committed STL,
- *     writing {@code baseline/compare.tsv}.</li>
+ *     (made by {@link Generate}) and compares it with the printed STL's numbers in
+ *     {@code baseline/parts.tsv}, writing {@code baseline/compare.tsv}.</li>
  * <li>{@code Baseline pin-code <path>...}: measures each named part in {@code build/parts/}
  *     and writes its row into {@code baseline/code-pins.tsv}, for parts Tog ruled are to be
  *     pinned to what today's code makes rather than to the committed STL.</li>
@@ -40,6 +42,8 @@ public final class Baseline
 	public static final double AREA_TOL_PCT = 1.0;
 
 	private static final Path FINAL = Path.of("FinalParts");
+	/** The GitHub release that keeps the printed STLs, byte for byte, since they left git. */
+	public static final String RELEASE = "printed-baseline-2026-12";
 	private static final Path GENERATED = Path.of(Generate.OUT_DIR);
 	public static final Path PARTS_TSV = Path.of("baseline/parts.tsv");
 	private static final Path COMPARE_TSV = Path.of("baseline/compare.tsv");
@@ -72,15 +76,24 @@ public final class Baseline
 		}
 	}
 
-	private static List<String> committedStls() throws IOException
+	/** The printed STLs under FinalParts/, which are there only once the release asset is unzipped. */
+	private static List<String> printedStls() throws IOException
 	{
+		List<String> stls;
 		try (Stream<Path> s = Files.walk(FINAL))
 		{
-			return s.filter(p -> p.toString().endsWith(".stl"))
+			stls = s.filter(p -> p.toString().endsWith(".stl"))
 					.map(p -> FINAL.relativize(p).toString().replace('\\', '/'))
 					.sorted()
 					.toList();
 		}
+		if (stls.isEmpty())
+		{
+			throw new IllegalStateException("No STL under " + FINAL + "/: the printed STLs are not in git. Download "
+					+ "smartcubes-printed-baseline-2026-12.zip from the GitHub release " + RELEASE
+					+ " and unzip it at the repository root.");
+		}
+		return stls;
 	}
 
 	private static void writeParts() throws IOException, NoSuchAlgorithmException
@@ -89,7 +102,7 @@ public final class Baseline
 		try (PrintWriter pw = new PrintWriter(Files.newBufferedWriter(PARTS_TSV, StandardCharsets.UTF_8)))
 		{
 			pw.println(HEADER);
-			for (String rel : committedStls())
+			for (String rel : printedStls())
 			{
 				Path p = FINAL.resolve(rel);
 				Measure.Stats s = Measure.measure(p);
@@ -171,10 +184,11 @@ public final class Baseline
 			pw.println("path\tverdict\tvolume_committed\tvolume_generated\tvolume_diff_pct\tbbox_max_diff_mm"
 					+ "\tarea_committed\tarea_generated\tarea_diff_pct\ttriangles_committed\ttriangles_generated"
 					+ "\tgenerated_closed\tsource");
-			for (String rel : committedStls())
+			for (Map.Entry<String, Measure.Stats> e : readParts(PARTS_TSV).entrySet())
 			{
+				String rel = e.getKey();
 				Generate.Part part = byPath.get(rel);
-				Measure.Stats c = Measure.measure(FINAL.resolve(rel));
+				Measure.Stats c = e.getValue();
 				if (part == null || !part.generable())
 				{
 					String why = part == null ? "no entry in Generate" : part.cannot();

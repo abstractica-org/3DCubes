@@ -26,3 +26,7 @@ replay_pid*
 sessions/state/
 # Session logs stay out of git in a public repository
 sessions/*.md
+# The printed STLs live in the release "printed-baseline-2026-12", not in git (PLAN.md, phase 5);
+# Generate makes the parts into SmartCubes/build/parts/.
+SmartCubes/FinalParts/**/*.stl
+SmartCubes/out/html/*.stl

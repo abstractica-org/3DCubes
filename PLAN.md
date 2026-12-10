@@ -116,3 +116,14 @@ the editor.
   csgworkshop's overview page are csgworkshop's to build (another repository;
   csgworkshop is not a registered project, so run 4 could not message it —
   left to Tog in run 4's report).
+- 2026-12-10 (run 5, phase 5): every committed STL (92: the 91 parts and
+  a stray OpenSCAD export in `out/html/`) kept byte for byte in the
+  GitHub release `printed-baseline-2026-12` (one zip and `SHA256SUMS.txt`,
+  checked against `parts.tsv` after downloading it back), then removed
+  from the tree; `*.stl` under `FinalParts/` is ignored. `Generate`,
+  `mvn verify` (102 tests) and `Baseline compare` work with no STL in the
+  tree; `render.py` reads `build/parts/` (or `--from` the unzipped
+  release). Two records for Tog: the `.3mf` print projects
+  (`decisions/2026-12-10-what-should-happen-to-the-21-bambu.md`) and
+  rewriting the history
+  (`decisions/2026-12-10-should-the-git-history-be-rewritten-so.md`).

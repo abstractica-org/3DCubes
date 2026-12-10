@@ -24,9 +24,12 @@ import java.util.Locale;
 import java.util.function.Function;
 
 /**
- * Makes every SmartCubes part that has a committed STL in {@code FinalParts/}
+ * Makes every SmartCubes part that had a committed STL in {@code FinalParts/}
  * into {@code build/parts/<same relative path>}. It never writes into
- * {@code FinalParts/}. Run from {@code SmartCubes/}:
+ * {@code FinalParts/}. The printed STLs themselves are no longer in git (PLAN.md,
+ * phase 5): they are kept, byte for byte, in the GitHub release
+ * {@code printed-baseline-2026-12}, and their numbers in {@code baseline/parts.tsv}.
+ * Run from {@code SmartCubes/}:
  *
  * <pre>
  * mvn -q -o compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
@@ -84,7 +87,7 @@ public final class Generate
 		return csg.rotate3DX(csg.degrees(90)).transform(g);
 	}
 
-	/** Every committed STL under FinalParts/, in path order. */
+	/** Every part that had a committed STL under FinalParts/ (a row of baseline/parts.tsv), in path order. */
 	public static List<Part> parts()
 	{
 		List<Part> p = new ArrayList<>();
@@ -272,9 +275,9 @@ public final class Generate
 			}
 			return;
 		}
-		if (!new File("FinalParts").isDirectory())
+		if (!new File("baseline/parts.tsv").isFile())
 		{
-			System.err.println("Run Generate from SmartCubes/ (no FinalParts/ in " + new File("").getAbsolutePath() + ")");
+			System.err.println("Run Generate from SmartCubes/ (no baseline/parts.tsv in " + new File("").getAbsolutePath() + ")");
 			System.exit(2);
 		}
 		try
