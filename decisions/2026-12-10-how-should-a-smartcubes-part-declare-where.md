@@ -25,12 +25,12 @@ Phase 7 of the plan comes after Manifold, which is done. In phase 7 every part s
 - **Clickers** are the pins.
 - **Bearing parts** have 16 mm bearing seats, and the axles are 8 mm.
 
-Every connection sits on a 4 mm lattice and points along one of the six axis directions. That holds for the 45° braces too: their holes stay on the grid.
+Every hole, pocket, dimple and ball sits on a 4 mm lattice and points along one of the six axis directions. That holds for the 45° braces too: their holes stay on the grid. Axles are different: an axle slides in its bearing, and the older axles' lengths (8n + 17.2 mm) are not on the lattice. So an axle is better described as a line with a position along it than as a fixed point.
 
-There are two exceptions.
+Two more things are special.
 
-- **The print sheet.** `PlateOfCorners` is a print sheet: 32 corner plates turned to many angles so they fit on one print bed. It is better treated as copies of the corner plates than as a part of its own.
-- **The old bearing generator.** Ten printed bearing parts come from an older generator, `BBAxlesAndPlatesOld`, which the plan has kept unchanged so far.
+- **The print sheet.** It breaks the lattice and axis rule. `PlateOfCorners` is a print sheet: 32 corner plates turned to many angles so they fit on one print bed. It is better treated as copies of the corner plates than as a part of its own.
+- **The old bearing generator.** It does not break the rule, but it matters for where the points are written. Ten printed bearing parts come from an older generator, `BBAxlesAndPlatesOld`, which the plan has kept unchanged so far.
 
 **CSGBlox** is your other repo, and the plan names its Part/Assembly as the first draft. It turns out to hold no connections at all. A Part there is a name with a shape for viewing and a shape for printing, and an Assembly is a tree of parts moved into place. One idea is worth keeping: the position a part is used in is kept apart from the way it is turned for printing (clickers and axles print lying down). SmartCubes already has a small `Part` (a name and a shape), used by the fixed-size plates and the motor bricks, so that is the type that would grow.
 
@@ -53,13 +53,13 @@ You may change this point model in your ruling. The options differ in **where th
 - A Part becomes a name, a shape, its connection points and a separate print turn. The catalogue, the assembly and the print file all come from one object.
 - The tests check both ways:
   - at every declared point, a small test shape (a pin, a ball) fits, and solid material surrounds it;
-  - a scan of every lattice point and direction finds no hole or dimple left undeclared.
+  - a scan of every lattice point and direction finds no hollow feature (hole, pocket, dimple, seat) left undeclared, and a matching scan of each face finds no undeclared ball.
 
-  So "every part declares its connections" is measured.
+  Clicker ends and axle ends are not caught by any scan. They are few, one or two per clicker or axle, and are checked only where declared. So "every part declares its connections" is measured for holes, pockets, dimples, seats and balls, and taken on trust for pin and axle ends.
 
 **Cons:**
 - Every part-making method is touched, including `PlatesOld`, which despite its name makes the 11 committed plates. The shapes must come out identical, and **today's tests cannot prove that.** The 80 pinned parts are checked only on volume, area and outer size, so a hole cut 4 mm off its place would pass. Under A the declared point would move with the hole, so the new tests would pass too. Some parts touched have no pin at all: the 11 name-plate texts (they wait on the font record), the 14 fixed-size plates and `SimplePlates`.
-- A therefore needs a check of its own. Every part would be made before the refactor and again after it, and each pair compared by shape: the volume of everything in one but not the other must be zero. That is the comparison `Backends` already makes between the two engines. It covers every part, pinned or not.
+- A therefore needs a check of its own. Every part would be made before the refactor and again after it, and each pair compared by shape: the volume of everything in one but not the other must be zero. That is the comparison `Backends` already makes between the two engines, but with no tolerance. `Backends` allows 0.5 %, and that would miss a moved dimple on a long bar. Zero is reachable: run 6 found 69 parts with exactly zero difference even across two engines, and the same engine on the same shape should give zero for all. It covers every part, pinned or not.
 - For the ten parts from `BBAxlesAndPlatesOld` I propose leaving that code alone and writing their points beside it by hand. For those ten the single-source promise does not hold, though the scan test still checks them. Leaving it alone is my proposal, not an earlier ruling.
 - It is the most work of the options: probably two or three runs, including the before/after shape check. The lattice scan adds a few minutes to the tests (my estimate, not measured).
 
@@ -72,7 +72,7 @@ You may change this point model in your ruling. The options differ in **where th
 - It is less work up front, perhaps one or two runs.
 
 **Cons:**
-- There are two places to keep in step. Change a part and forget its list, and only the tests notice. The scan test does catch a missing hole, but not a wrong kind or a wrong turn rule.
+- There are two places to keep in step. Change a part and forget its list, and only the tests notice. The probe test catches a wrong kind and the scan catches a missing hole, but nothing catches a wrong turn rule: under A the turn rule follows from which pocket is cut (cross or round), and under B it is typed by hand.
 - Parts that come in sizes need their lists made by code anyway, and that code repeats the generator's arithmetic. In practice, it becomes a second copy of A's work.
 
 ### C: no declarations — work the connections out from the shape
@@ -100,7 +100,7 @@ A, confidence 78.
 
 **Why A over B.** A and B carry the same point model. The real trade is between a single source (A) and leaving the part code untouched (B). The parts come in sizes, so B's list must be generated by code that repeats each generator's arithmetic, and two copies of the same arithmetic drift. Under A, the code that cuts a hole is the code that declares it.
 
-**A's risk can be checked.** A's main risk is touching every generator. The pinned tests alone do not guard against it, because they would miss a moved hole. So every refactoring step under A is checked part by part: the shape made before against the shape made after, with zero difference, over every part, pinned or not. The ten old bearing parts get points written by hand, checked by the same scan.
+**A's risk can be checked.** A's main risk is touching every generator. The pinned tests alone do not guard against it, because they would miss a moved hole. So every refactoring step under A is checked part by part: the shape made before against the shape made after, with zero difference, over every part, pinned or not. The ten old bearing parts get points written by hand. The scans check their holes and seats, but five of them are axles, whose ends no scan checks.
 
 **Why not higher than 78.** B's case is real if you would rather the generators stay exactly as they are until the editor exists.
 
