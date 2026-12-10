@@ -22,7 +22,10 @@ import java.util.Set;
  * 5.4 and 7 mm across its flats with a 4 mm slit, clicker base radius 6.5.
  * <p>
  * {@link #scan} runs the hollow probes at every 4 mm lattice point of every face of the part's bounding box,
- * so an undeclared hole or dimple is found too.
+ * so an undeclared hole or dimple is found too. Its limits: it sees only the kinds it is given, and only
+ * features on the faces of the bounding box; a feature of another kind or size, or on an inner or slanted
+ * face, is invisible to it. Enough for the bars (every feature they cut is a hole or dimple on a box face);
+ * extend it as other families declare their points. The turn rule is not probed.
  */
 final class Probes
 {

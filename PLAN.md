@@ -148,8 +148,8 @@ the editor.
   code that cuts the feature). The model is in `base/connection/` (kind, position,
   axis direction, turn rule) and `base/MadePart` (name, shape, points, print turn);
   `BasicBricks.bar` and `Clickers` declare every hole opening, dimple, clicker tip and
-  base. Tests prove each point with probes, a lattice scan finds no undeclared hole or
-  dimple, and the probes are shown to reject moved, turned or wrong-kind points.
+  base. Tests prove each point with probes, a lattice scan of the bars' faces finds no
+  undeclared hole or dimple, and the probes are shown to reject moved, turned or wrong-kind points.
   `baseline/ShapeCheck` made 110 parts before and after: all the same bytes. Pictures
   in `docs/pictures/phase-7/`. Next: the other parts, one family per step.
 

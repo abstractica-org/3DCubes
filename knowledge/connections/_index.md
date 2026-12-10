@@ -18,7 +18,9 @@ bars and the clickers; the other parts follow.
   out. Two points join when they are at the same place and face opposite ways (a clicker's tip
   at its base's top plane meets a bar's hole opening on the bar face).
 - Turn is the feature's own symmetry (round hole FREE, flat-sided clicker HALF); whether a
-  joint turns follows from both sides and its other points — phase 8's rule.
+  joint turns follows from both sides and its other points — phase 8's rule. This refines the
+  record's wording ("whether a joint there may turn"; "balls in dimples lock a joint"); put to
+  Tog in run 8's pull request.
 - `Feature` = shape + points; `transform` moves both. `Features.clickerHole`, `dimple`,
   `baseClickerFeature`, `doubleBaseClickerFeature` return them.
 - `MadePart` = name, shape, points, print turn; `printShape()` is what the STL holds.
@@ -31,7 +33,13 @@ bars and the clickers; the other parts follow.
   `ProbesCanFailTest` shows each declared point rejected when moved 4 mm, turned, or given
   another kind.
 - Lattice scan: the hollow probes at every 4 mm lattice point of every bounding-box face; the
-  set found must equal the declared holes and dimples.
+  set found must equal the declared holes and dimples. Its limits: it sees only the kinds it is
+  given and only faces of the bounding box, so a pocket or axle hole cut into a bar, or a feature
+  on an inner face (bent corner plates) or a 45° face (braces), is invisible to it until the scan
+  is extended — extend it as each family is done.
+- Not tested: the turn rule (it follows from which helper cuts the feature). The tip probe
+  expects a clicker's own flange behind the tip plane; the motor adapters' tips will need their
+  own probe.
 - `baseline/ShapeCheck`: every part (91 + 14 plate instances + the `SimplePlates` demo + 4
   extra bar shapes) saved before and after a step, compared by bytes, else by Manifold's
   symmetric-difference volume, zero tolerance. Run 8's bar and clicker step: all 110 the same

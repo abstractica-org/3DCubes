@@ -42,8 +42,8 @@ import java.util.stream.Stream;
  * </pre>
  *
  * A pair passes when the files are the same bytes, or else when the volume of (A−B)∪(B−A), computed by
- * Manifold in-process, is exactly zero. Anything else, or a file missing on either side, fails, and the
- * command exits 1.
+ * Manifold in-process, is exactly zero. Anything else, a file missing on either side, or a number of
+ * parts other than {@link #entries()} makes, fails, and the command exits 1.
  */
 public final class ShapeCheck
 {
@@ -190,7 +190,13 @@ public final class ShapeCheck
 			}
 		}
 		System.out.println("same bytes " + same + ", zero shape difference " + zero + ", failed " + bad + " (of " + paths.size() + ")");
-		return bad == 0 && !paths.isEmpty();
+		int expected = entries().size();
+		if (paths.size() != expected)
+		{
+			System.out.println("FAILED: compared " + paths.size() + " parts, but there are " + expected + " to check");
+			return false;
+		}
+		return bad == 0;
 	}
 
 	/** Volume of (A−B)∪(B−A), by Manifold in-process (the geometries must come from a Manifold JavaCSG). */
