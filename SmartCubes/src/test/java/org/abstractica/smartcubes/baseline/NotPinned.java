@@ -27,7 +27,8 @@ final class NotPinned
 	private static Map<String, String> parts()
 	{
 		Map<String, String> m = new LinkedHashMap<>();
-		// The inset text needs the Windows font Consolas; the plate bodies are pinned.
+		// The printed text is in Consolas; JavaCSG main makes it in its bundled JetBrains Mono Bold.
+		// Whether to pin the new lettering is the record's question. The plate bodies are pinned.
 		for (int i = 1; i <= 11; i++)
 		{
 			m.put("NamePlates/P1S_" + i + "/TextP1S_" + i + ".stl", FONT);

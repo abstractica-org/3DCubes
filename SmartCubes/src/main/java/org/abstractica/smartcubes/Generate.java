@@ -33,7 +33,7 @@ import java.util.function.Function;
  *
  * <pre>
  * mvn -q -o compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
- *     -Dexec.mainClass=org.abstractica.smartcubes.Generate [-Dexec.args=Cube1x1x1]
+ *     -Dexec.mainClass=org.abstractica.smartcubes.Generate [-Dexec.args="[--backend openscad] [Cube1x1x1]"]
  * </pre>
  *
  * (The pom does not declare the exec plugin, so the short {@code exec:java} cannot
@@ -50,14 +50,34 @@ import java.util.function.Function;
  * the current code cannot make are listed with the reason; see
  * {@code baseline/README.md}.
  * <p>
- * Backend: JavaCSG v1.6.0 through OpenSCAD (the backend that made the printed
- * parts). OpenSCAD is found from the environment variable or system property
+ * Backend (PLAN.md, phase 6): JavaCSG {@code main} with Manifold, in-process, so
+ * nothing needs to be installed. {@code --backend openscad} makes the parts with
+ * JavaCSG's OpenSCAD backend instead (the path that made the printed parts) into
+ * {@code build/parts-openscad/}, for {@code Backends}, which compares the two. That
+ * backend needs OpenSCAD, found from the environment variable or system property
  * {@code OPENSCAD}, else {@code openscad} on PATH, else
  * {@code ~/.local/opt/openscad/openscad}.
  */
 public final class Generate
 {
 	public static final String OUT_DIR = "build/parts";
+	public static final String OPENSCAD_OUT_DIR = "build/parts-openscad";
+
+	/** The two JavaCSG backends: Manifold (the default since phase 6) and OpenSCAD (the one that made the printed parts). */
+	public enum Backend
+	{
+		MANIFOLD, OPENSCAD;
+
+		public JavaCSG create()
+		{
+			return this == MANIFOLD ? JavaCSGFactory.createManifold() : JavaCSGFactory.createOpenSCAD();
+		}
+
+		public String outDir()
+		{
+			return this == MANIFOLD ? OUT_DIR : OPENSCAD_OUT_DIR;
+		}
+	}
 
 	/** One committed part: how to make it, or why it cannot be made. */
 	public record Part(String path, String source, Function<JavaCSG, Geometry3D> make, String cannot)
@@ -243,11 +263,27 @@ public final class Generate
 	{
 		boolean list = false;
 		String filter = null;
-		for (String a : args)
+		Backend backend = Backend.MANIFOLD;
+		for (int i = 0; i < args.length; i++)
 		{
+			String a = args[i];
 			if (a.equals("--list"))
 			{
 				list = true;
+			}
+			else if (a.equals("--backend") && i + 1 < args.length)
+			{
+				String b = args[++i];
+				switch (b)
+				{
+					case "manifold" -> backend = Backend.MANIFOLD;
+					case "openscad" -> backend = Backend.OPENSCAD;
+					default ->
+					{
+						System.err.println("Unknown backend \"" + b + "\": manifold or openscad");
+						System.exit(2);
+					}
+				}
 			}
 			else
 			{
@@ -280,15 +316,19 @@ public final class Generate
 			System.err.println("Run Generate from SmartCubes/ (no baseline/parts.tsv in " + new File("").getAbsolutePath() + ")");
 			System.exit(2);
 		}
-		try
+		if (backend == Backend.OPENSCAD)
 		{
-			setUpOpenSCAD();
+			try
+			{
+				setUpOpenSCAD();
+			}
+			catch (IllegalStateException e)
+			{
+				System.err.println(e.getMessage());
+				System.exit(2);
+			}
 		}
-		catch (IllegalStateException e)
-		{
-			System.err.println(e.getMessage());
-			System.exit(2);
-		}
+		String outDir = backend.outDir();
 		int ok = 0, failed = 0, skipped = 0;
 		for (Part part : selected)
 		{
@@ -301,7 +341,7 @@ public final class Generate
 			long t0 = System.nanoTime();
 			try
 			{
-				make(part, Path.of(OUT_DIR, part.path()));
+				make(part, Path.of(outDir, part.path()), backend);
 				System.out.printf(Locale.ROOT, "OK   %s (%.1f s)%n", part.path(), (System.nanoTime() - t0) / 1e9);
 				ok++;
 			}
@@ -312,7 +352,8 @@ public final class Generate
 			}
 			System.out.flush();
 		}
-		System.out.println("Generated " + ok + ", failed " + failed + ", not generable " + skipped + " (into " + OUT_DIR + "/)");
+		System.out.println("Generated " + ok + ", failed " + failed + ", not generable " + skipped + " (" + backend.name().toLowerCase(Locale.ROOT)
+				+ ", into " + outDir + "/)");
 		if (failed > 0)
 		{
 			System.exit(1);
@@ -322,9 +363,18 @@ public final class Generate
 	/**
 	 * Makes one part and saves it as an STL at {@code out} (the folders are created). A file left from
 	 * an earlier run is deleted first, and on failure, so a stale or half-written file never stays behind.
-	 * Call {@link #setUpOpenSCAD()} once before.
+	 * Uses the Manifold backend, which needs nothing installed.
 	 */
 	public static void make(Part part, Path out) throws Exception
+	{
+		make(part, out, Backend.MANIFOLD);
+	}
+
+	/**
+	 * As {@link #make(Part, Path)}, with the given backend. For {@link Backend#OPENSCAD}, call
+	 * {@link #setUpOpenSCAD()} once before.
+	 */
+	public static void make(Part part, Path out, Backend backend) throws Exception
 	{
 		if (!part.generable())
 		{
@@ -334,7 +384,7 @@ public final class Generate
 		Files.deleteIfExists(out);
 		try
 		{
-			JavaCSG csg = JavaCSGFactory.createDefault();
+			JavaCSG csg = backend.create();
 			Geometry3D g = part.make().apply(csg);
 			csg.saveSTL(out.toString(), g);
 		}
@@ -350,7 +400,7 @@ public final class Generate
 	}
 
 	/**
-	 * Points the CmdLine shadow at an OpenSCAD executable.
+	 * Points the CmdLine shadow at an OpenSCAD executable; only {@link Backend#OPENSCAD} needs one.
 	 *
 	 * @throws IllegalStateException with a message saying what to set, when none is found
 	 */

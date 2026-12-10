@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Each fixed-size plate in {@code plates/instances/} is as many grid cells as its name says (PLAN.md, phase 3:
  * {@code Plate8x1} used to build a 2×1 plate). None of them has a committed STL, so the check is the grid itself:
  * a plate of n×m cells is {@code Plate1x1}'s width plus 16 mm per extra cell along each side, and the same thickness.
- * Needs OpenSCAD, like the pin tests.
+ * Made with the Manifold backend, like the pin tests: nothing needs to be installed.
  */
 class PlateInstancesTest
 {
@@ -36,7 +36,6 @@ class PlateInstancesTest
 	@BeforeAll
 	static void setUp() throws Exception
 	{
-		Generate.setUpOpenSCAD();
 		one = make(new Plate1x1());
 	}
 

@@ -127,3 +127,14 @@ the editor.
   (`decisions/2026-12-10-what-should-happen-to-the-21-bambu.md`) and
   rewriting the history
   (`decisions/2026-12-10-should-the-git-history-be-rewritten-so.md`).
+- 2026-12-10 (run 6, phase 6): SmartCubes on JavaCSG `main` (commit
+  `350693f` through JitPack), Manifold the default backend. All 91 parts
+  made on both backends and compared (`Backends`, csgworkshop's method
+  reproduced here; `baseline/backends.tsv`): all agree, 69 identical,
+  the 22 name-plate parts within 0.09 %. `mvn verify` passes with no
+  OpenSCAD reachable (105 tests; `NoOpenSCADTest`). JavaCSG `main` needs
+  Java 22+ to run (the pom still says 21). The name-plate lettering is now
+  JavaCSG's bundled JetBrains Mono Bold (pictures in
+  `docs/pictures/phase-6/`); the font record was rewritten to ask whether
+  to pin it. The CmdLine copy stays for `Generate --backend openscad`;
+  deleting it is the CmdLine record.

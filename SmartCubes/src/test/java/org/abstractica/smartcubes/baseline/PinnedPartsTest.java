@@ -26,9 +26,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * those (the five bearing parts) are pinned to what today's code makes, not to the committed STL.
  * <p>
  * The numbers come from the table, not from the STL files, so the tests keep working once
- * the STLs leave git (phase 5). Needs OpenSCAD (see {@link Generate#setUpOpenSCAD()}); without
- * it every test fails with the message saying what to set. Runs from {@code SmartCubes/},
- * which is where Maven runs tests.
+ * the STLs leave git (phase 5). The parts are made with the Manifold backend (phase 6), so
+ * nothing needs to be installed; {@code NoOpenSCADTest} proves no test calls OpenSCAD. Runs from
+ * {@code SmartCubes/}, which is where Maven runs tests.
  */
 class PinnedPartsTest
 {
@@ -40,7 +40,6 @@ class PinnedPartsTest
 	{
 		baseline = new HashMap<>(Baseline.readParts(Baseline.PARTS_TSV));
 		baseline.putAll(Baseline.readParts(Baseline.CODE_PINS_TSV));
-		Generate.setUpOpenSCAD();
 	}
 
 	static Stream<Named<Generate.Part>> pinnedParts()

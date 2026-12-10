@@ -1,54 +1,65 @@
 ---
 id: 2026-12-10-the-printer-name-plate-text-comes-out-in
-title: "The printer name-plate text comes out in the wrong font on Linux: how should it be generated and tested?"
+title: "The printer name-plate lettering changes with the Manifold move: pin the new lettering, or leave the text parts unchecked?"
 status: proposed
 stakes: low
 confidence: 80
 opened: 2026-12-10
 repo: 3dcubes
 by: fca99bff-31e2-4051-ba43-2fb18535a2f6
-recommends: leave-the-text-parts-unpinned-until-the-manifold-move
+recommends: pin-the-new-lettering
 ---
 
 ## Problem
 
-The 11 printer name plates (P1S 1 to P1S 11) each have a separate text part, printed in a second colour. JavaCSG v1.6.0, the CSG library the parts are built with, always asks OpenSCAD for the Consolas font. Consolas is a Microsoft font: the committed text files were made on Windows with it. This Linux machine has no Consolas, so the regenerated text comes out in another font and differs by 6.6–15 % in volume. The plates themselves still match, because the text is only a 0.4 mm cut. Phase 2's tests cannot pin the 11 text parts until you choose. The font is hard-coded inside JavaCSG v1.6.0, so SmartCubes cannot choose a font without a change in JavaCSG, another repository. Name plates are labels, not parts that must fit other parts.
+The 11 printer name plates (P1S 1 to P1S 11) each have a separate text part, printed in a second colour and set 0.4 mm into the plate. The printed ones were made on Windows in the Consolas font. This record first asked (phase 2) what to do because Linux has no Consolas; you had not ruled, and it said phase 6 would bring the font back to you. It has.
+
+Phase 6 moved SmartCubes to JavaCSG `main` with the Manifold backend (run 6, 2026-12-10). JavaCSG `main` no longer asks the computer for Consolas: it carries one font of its own, JetBrains Mono Bold (free, SIL Open Font Licence), and uses it on every machine and in both backends. JavaCSG has no option to choose another font, and changing that is another repository. So any name plate made from today's code has JetBrains Mono lettering: a little bolder and wider than the printed Consolas. The plate bodies still match the printed ones within the tolerances and are checked by tests; only the 11 text parts are not, because they differ from the printed files by 23–34 % in volume. Before and after pictures of plate P1S 1 are in `SmartCubes/baseline/README.md` (phase 6 section) and `docs/pictures/phase-6/`.
+
+What is decided: whether the tests should pin the 11 text parts to what the code makes now (as you ruled for the five bearing parts), so the new lettering cannot change unnoticed — or leave them unchecked. Name plates are labels; nothing fits into the lettering.
 
 ## Options
 
-### Leave the text parts unpinned until the Manifold move
+### Pin the new lettering
+
+Measure the 11 text parts as the code makes them now and add them to `baseline/code-pins.tsv`, the table of parts pinned to today's code; take them off the not-pinned list. The printed files' numbers stay in `parts.tsv`, and the comparison keeps saying, truthfully, that the printed text differs.
 
 **Pros:**
-- No font licensing question and no change to any part
-- The plate bodies are still pinned, so the part that clicks onto the frame is protected
-- Phase 6 (JavaCSG main with Manifold) makes text by a different path — csgworkshop's backend comparison already shows text coming out differently there — and a free bundled font can be chosen there with before/after pictures
+- All 91 parts are then checked by a test; nothing changes unnoticed
+- Reproducible on any machine: the font is inside JavaCSG, with no licence question
+- The same shape of ruling you already made for the five bearing parts
 
 **Cons:**
-- Until phase 6, nothing checks the 11 text parts
-- A future name plate made on Linux would have different lettering from the existing ones
+- New name plates will have different lettering from the 11 printed ones (bolder JetBrains Mono, not Consolas), and the tests would then hold that in place
+- If you later want Consolas or another font back, the pins are re-measured (one command)
 
-### Install Consolas on the machines that generate parts
+### Leave the text parts unpinned
+
+Keep them on the not-pinned list, naming this record.
 
 **Pros:**
-- The text should then match the printed files exactly, and everything can be pinned now
+- No commitment to the new lettering
+- Nothing to do
 
 **Cons:**
-- Consolas comes with Windows and Office; copying it onto Linux build machines is a licence grey area
-- Every machine that runs the tests needs it, or the tests fail there
+- 11 parts with no test: a change to the text code or to JavaCSG's font would pass unnoticed
+- New plates still get JetBrains Mono anyway; leaving them unpinned does not bring Consolas back
 
-### Switch the name plates to a free font now
+### Ask JavaCSG for a font option, and use Consolas where it is installed
+
+A change in JavaCSG (another repository) so a part can name its font; SmartCubes would then ask for Consolas.
 
 **Pros:**
-- Reproducible on any machine, and pinned at once
+- New plates could match the printed ones exactly, on a machine with Consolas
 
 **Cons:**
-- Needs a font option in JavaCSG, which is another repository, or the move to JavaCSG main ahead of phase 6
-- Changes the lettering of every future name plate (a part change, with pictures)
+- Work in another repository, and Consolas comes with Windows and Office: copying it to Linux build machines is a licence grey area
+- Tests would depend on a font being installed, which the move to Manifold just removed
 
 ## Recommendation
 
-Leave the text parts unpinned until the Manifold move. The name plates are labels and have all been printed. Their bodies, the part that matters for fit, already match and get pinned. Phase 6 changes text rendering anyway, and that is the natural place to pick a free font and show you the before and after. Installing Consolas raises a licence question and makes every test machine depend on a Windows font. Switching now means changing another repository early.
+Pin the new lettering. It costs nothing and checks the last 11 unchecked parts. The lettering has already changed, whether or not it is pinned. Consolas could only come back through another repository and a font with a licence question. And name plates are labels, where a bolder font is a matter of taste, not fit. If you would rather keep Consolas for new plates, the third option is the way, and the text parts stay unpinned until JavaCSG has a font option.
 
 ## If nothing is decided
 
-The same as the recommendation, in effect. Phase 2 pins the 11 plate bodies and lists the 11 text parts as not pinned, naming this record. Phase 6 brings the font back to you.
+The 11 text parts stay unpinned and new name plates get JetBrains Mono lettering. Everything else is checked by tests.

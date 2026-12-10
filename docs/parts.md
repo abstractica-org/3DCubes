@@ -5,12 +5,13 @@ are the same everywhere. The STL files are not in git (since 2026-12-10).
 Get them one of two ways:
 
 - **Make them:** from `SmartCubes/`, `Generate` writes every part into
-  `SmartCubes/build/parts/<folder>/<file>.stl` (about a minute; it needs
-  OpenSCAD; the command is in
+  `SmartCubes/build/parts/<folder>/<file>.stl` (about a minute, with the
+  Manifold backend: nothing to install but Java 22 or newer; the command is in
   [`SmartCubes/baseline/README.md`](../SmartCubes/baseline/README.md)).
   Generated parts match the printed files within the baseline tolerances (0.5 % volume, 1 % area, 0.01 mm),
   except the five bearing parts Tog ruled to follow today's code and the
-  name-plate texts, which need the Windows font Consolas.
+  name-plate texts: printed in the Windows font Consolas, made today in
+  JavaCSG's bundled JetBrains Mono Bold.
 - **Download the exact printed files:** the zip in the release
   [`printed-baseline-2026-12`](https://github.com/abstractica-org/3DCubes/releases/tag/printed-baseline-2026-12);
   unzipped at the repository root, they land in `SmartCubes/FinalParts/`.

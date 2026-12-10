@@ -41,7 +41,7 @@
         <dependency>
             <groupId>com.github.abstractica-org</groupId>
             <artifactId>JavaCSG</artifactId>
-            <version>v1.6.0</version>
+            <version>350693f</version>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -58,8 +58,11 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
                 <configuration>
-                    <!-- OpenSCAD's log for 75 parts goes to target/surefire-reports/, not the console. -->
+                    <!-- Test output goes to target/surefire-reports/, not the console. -->
                     <redirectTestOutputToFile>true</redirectTestOutputToFile>
+                    <!-- JavaCSG main calls Manifold's bundled native library through Java's FFM API;
+                         this keeps the JVM from warning (and, in a future Java, refusing). -->
+                    <argLine>--enable-native-access=ALL-UNNAMED</argLine>
                 </configuration>
             </plugin>
         </plugins>
