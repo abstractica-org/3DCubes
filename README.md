@@ -15,7 +15,7 @@ Three earlier tries at the idea (FunWithCubes) are kept only in history, at the 
 | <img src="docs/pictures/parts/wheel.png" alt="Wheel" width="360"> | **Wheel and tyre**, 200 mm — `Wheels/` |
 | <img src="docs/pictures/parts/printer-stand-foot.png" alt="Printer stand foot" width="200"> | **Makerlab parts**: printer-stand foot, printer name plates — `BambuLab/`, `NamePlates/` |
 
-Which file to print, with sizes and the ready print projects: [docs/parts.md](docs/parts.md). The exact printed STLs are in the release [printed-baseline-2026-12](https://github.com/abstractica-org/3DCubes/releases/tag/printed-baseline-2026-12).
+Which file to print, with sizes and the ready print projects: [docs/parts.md](docs/parts.md). The exact printed STLs are in the release [printed-baseline-2026-12](https://github.com/abstractica-org/3DCubes/releases/tag/printed-baseline-2026-12). For a small download, clone with `git clone --filter=blob:none`.
 
 ## Status
 
