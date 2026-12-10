@@ -32,8 +32,10 @@ mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
 
 The pom does not declare the exec plugin, so the short `exec:java` cannot
 resolve a version offline; the full coordinates above work (3.5.0 is in
-the local Maven repository). Without Maven:
+the local Maven repository). Without the exec plugin (Maven still builds the classpath):
 `java -cp target/classes:$(mvn -q -o dependency:build-classpath -Dmdep.outputFile=/dev/stdout) org.abstractica.smartcubes.Generate`.
+
+Generate has been run on Linux only. On Windows it is untested: it does not look for `openscad.exe` on PATH, and a quoted `OPENSCAD` path may not survive `cmd.exe /c`.
 
 Generating all 91 parts takes about a minute (the slowest,
 `PlateOfCorners`, 3 s).

@@ -58,7 +58,7 @@ Phase 1 of the plan regenerates every committed part from the code and compares 
 
 ## Recommendation
 
-Pin what the code makes now. The likely reading is that the files were exported and then the code was edited (10 to 10.4 across, 8.2 to 8.3 for the axle hole, 8.3 to 8.4 for the dummy's bore) before the commit, and every edit loosens a fit, which looks like a correction after a test print rather than drift. Git cannot prove the order, though. Pinning today's code changes no part, keeps the printed files' numbers on record, and lets phase 2 proceed. If you remember that the old prints fit better, or want certainty, test-printing first is the safer path, at the cost of a few days. Confidence 75 because only you or a print can say which version fits.
+Pin what the code makes now. The likely reading is that the files were exported and then the code was edited (10 to 10.4 across, 8.2 to 8.3 for the axle hole, 8.3 to 8.4 for the dummy's bore) before the commit, and the two hole edits loosen a fit around an 8 mm axle, which looks like a correction after a test print rather than drift (the spacer's outside growing from 10 to 10.4 mm is not clearly a loosening). Git cannot prove the order, though. Pinning today's code changes no part, keeps the printed files' numbers on record, and lets phase 2 proceed. If you remember that the old prints fit better, or want certainty, test-printing first is the safer path, at the cost of a few days. Confidence 75 because only you or a print can say which version fits.
 
 ## If nothing is decided
 

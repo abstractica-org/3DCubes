@@ -21,7 +21,7 @@ The 11 printer name plates (P1S 1 to P1S 11) each have a separate text part, pri
 **Pros:**
 - No font licensing question and no change to any part
 - The plate bodies are still pinned, so the part that clicks onto the frame is protected
-- Phase 6 (JavaCSG main with Manifold) changes how text is made anyway, and a free bundled font can be chosen there with before/after pictures
+- Phase 6 (JavaCSG main with Manifold) makes text by a different path — csgworkshop's backend comparison already shows text coming out differently there — and a free bundled font can be chosen there with before/after pictures
 
 **Cons:**
 - Until phase 6, nothing checks the 11 text parts
