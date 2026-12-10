@@ -55,10 +55,10 @@ The split snap pins that join parts.
 
 | File | Size | What |
 |---|---|---|
-| `SinglePlate.stl` | 24 × 24 × 6 | one cell (print project `81xSinglePlate`) |
-| `LongPlate2.stl` | 56 × 24 × 6 | two cells in a row (`36xLongPlate2`) |
-| `LongPlate2_el.stl`, `LongPlate3_el.stl`, `LongPlate4_el.stl` | 64 / 96 / 128 × 24 × 6 | 2, 3 and 4 cells, with extra length (`27xLongPlate2_el`) |
-| `SquarePlate.stl` | 56 × 56 × 6 | 2 × 2 cells, four holes (`16xSquarePlate`) |
+| `SinglePlate.stl` | 24 × 24 × 6 | one hole (print project `81xSinglePlate`) |
+| `LongPlate2.stl` | 56 × 24 × 6 | long plate with two holes (`36xLongPlate2`) |
+| `LongPlate2_el.stl`, `LongPlate3_el.stl`, `LongPlate4_el.stl` | 64 / 96 / 128 × 24 × 6 | long plates with two, three and four holes, with extra length (`27xLongPlate2_el`) |
+| `SquarePlate.stl` | 56 × 56 × 6 | square plate with four holes (`16xSquarePlate`) |
 | `SideCornerPlate2x2.stl` | 60 × 60 × 6 | L-shaped flat corner (`16xSideCorner2x2`) |
 | `InsideCornerPlate1x1.stl` | 38 × 38 × 24 | bent bracket for an inside corner (`40xInsideCornerPlate1x1`) |
 | `OutsideCornerPlate2x2.stl` | 64 × 64 × 24 | bent bracket for an outside corner |
@@ -75,9 +75,9 @@ The split snap pins that join parts.
 |---|---|---|
 | `Axle1.stl` … `Axle13.stl` (1, 5, 6, 7, 8, 9, 11, 13) | 9–10 × 25–106 × 7 | slotted 8 mm axles (print project `43xAxle13`) |
 | `SlittedAxle9.stl` | 9.3 × 73.6 × 7 | axle 9 with an extra slit |
-| `AxleLock.stl` | 10.1 × 9.2 × 2 | lock ring for an axle |
+| `AxleLock.stl` | 10.1 × 9.2 × 2 | flat slotted clip that locks onto an axle |
 | `BBPlate.stl`, `BBSimplePlate.stl` | 24 × 24 × 5.4 | one-cell plate with a bearing seat |
-| `BBPlateAxelLock.stl`, `SlittedBBPlateAxelLock.stl`, `BBPlateAxelFree.stl` | 20 × 20 × 4.4 | small bearing plates that lock the axle or let it turn (kit `BBPlate2Kit.3mf`) |
+| `BBPlateAxelLock.stl`, `SlittedBBPlateAxelLock.stl`, `BBPlateAxelFree.stl` | 20 × 20 × 4.3–4.4 | small bearing plates that lock the axle or let it turn (kit `BBPlate2Kit.3mf`) |
 | `BBSingleSupportPlate.stl` | 40 × 24 × 6 | support plate for a bearing extension |
 | `BBExtension.stl` | 24 × 24 × 18 | block that holds a bearing away from the frame |
 | `BBExtensionRingA.stl` … `D.stl` | 16.1 across, 1.4 / 3 / 8 / 9.6 high | spacer rings for the extension |
@@ -102,7 +102,7 @@ The split snap pins that join parts.
 ![Wheel and tyre](pictures/parts/wheel.png)
 
 `Wheel.stl` (184 mm, 8 spokes, brick holes at the hub) and `Tire.stl`
-(200 mm, with an inner locking groove).
+(200 mm, with a ridge inside that seats in the groove of the wheel's rim).
 
 ## Makerlab parts — `BambuLab/`, `NamePlates/`
 

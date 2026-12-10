@@ -9,7 +9,7 @@ Three earlier tries at the idea (FunWithCubes) are kept only in history, at the 
 | <img src="docs/pictures/parts/bars.png" alt="Bars" width="360"> | **Bars**, 1 to 12 cells long — `Cubes/` |
 | <img src="docs/pictures/parts/cross-bricks.png" alt="Diagonal braces" width="360"> | **Diagonal braces**, 2 to 12 — `CrossBricks/` |
 | <img src="docs/pictures/parts/clickers.png" alt="Clickers" width="360"> | **Clickers**, the snap pins that join parts — `Clickers/` |
-| <img src="docs/pictures/parts/plates.png" alt="Plates" width="360"> | **Plates** that stop joints turning: flat, corners, a turn plate — `Plates/` |
+| <img src="docs/pictures/parts/plates.png" alt="Plates" width="360"> | **Plates** that stop joints turning, flat and cornered, and a turn plate that lets one turn — `Plates/` |
 | <img src="docs/pictures/parts/bearings-and-axles.png" alt="Bearings and axles" width="360"> | **Ball-bearing plates and axles** — `BBAndAxles/` |
 | <img src="docs/pictures/parts/motors.png" alt="Motors" width="360"> | **Motor bricks** for a TT gear motor and an MG996R servo — `Motors/` |
 | <img src="docs/pictures/parts/wheel.png" alt="Wheel" width="360"> | **Wheel and tyre**, 200 mm — `Wheels/` |
