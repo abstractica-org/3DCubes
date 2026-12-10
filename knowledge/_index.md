@@ -18,7 +18,7 @@ It belongs to the CSG family in abstractica-org, coordinated by the private proj
   - `FinalParts/` — the committed STLs (91) and Bambu Studio print projects (`.3mf`, 21), by kind.
   - `out/html/` — an old STL viewer page (three.js, MIT-licensed copies in `deps/`).
 - FunWithCubes — three earlier tries at the cube idea (32, 8 and 6 mm units), superseded by SmartCubes on 2023-10-24. No longer a folder: removed from `main` by Tog's ruling (2026-12-10); its last state, which builds against JavaCSG v1.6.0, is the git tag `funwithcubes-final`.
-- `decisions/` — decision records for the owner: the goals (done, carried out as `PLAN.md`), the autopilot delegation (done, in `tools/autopilot/DELEGATION.md`), and two open from phase 1 — the five bearing parts whose printed files the code no longer makes, and the name-plate font.
+- `decisions/` — decision records for the owner: the goals (done, carried out as `PLAN.md`), the autopilot delegation (done, in `tools/autopilot/DELEGATION.md`), and three open from phase 1 — the five bearing parts whose printed files the code no longer makes, the name-plate font, and whether to replace the copied `CmdLine` class with upstream v0.1.1.
 
 ## Shape
 
@@ -27,6 +27,7 @@ Square bars 24 mm thick on a 16 mm grid (an n-long bar is 16·n + 8 mm), with an
 ## Known problems (survey, 2026-12-10)
 
 - `Plate8x1` builds a 2×1 plate.
+- JavaCSG v1.6.0 cannot save STL on Linux as published (CmdLine v0.1.0 splits the OpenSCAD command); SmartCubes carries a fixed copy of `org.abstractica.cmdline.CmdLine` until phase 6. OpenSCAD on this machine is at `~/.local/opt/openscad/openscad`, not on PATH; `Generate` finds it.
 - `axle(1)` throws. The committed `Axle1.stl` is made by `BBAxlesAndPlatesOld.axle(1)` (phase 1 finding).
 - 422 MB of STL and 3MF files in git (very fine resolution; one plate file is 42 MB).
 - `TTMotorBrick.stl` is `TTMotorBrick8x1x1Bolts`, not the plain brick (phase 1 finding).
