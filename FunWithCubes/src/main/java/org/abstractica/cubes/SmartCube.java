@@ -136,7 +136,7 @@ public class SmartCube
 
 	public static void main(String[] args) throws IOException
 	{
-		JavaCSG csg = JavaCSGFactory.createNoCaching();
+		JavaCSG csg = JavaCSGFactory.createDefault();
 		SmartCube sc = new SmartCube(csg, 8, 128);
 		//Geometry3D supportPlate = sc.getSupportPlate();
 		//csg.view(supportPlate);

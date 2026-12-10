@@ -264,7 +264,7 @@ public class SupportPlates
 
 	public static void main(String[] args)
 	{
-		JavaCSG csg = JavaCSGFactory.createNoCaching();
+		JavaCSG csg = JavaCSGFactory.createDefault();
 		SupportPlates sp = new SupportPlates(csg, 1.0, 128);
 		csg.view(sp.insideCorner(1,1));
 	}

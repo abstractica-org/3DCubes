@@ -178,7 +178,7 @@ public class ClickBuildFeatures
 
 	public static void main(String[] args)
 	{
-		JavaCSG csg = JavaCSGFactory.createNoCaching();
+		JavaCSG csg = JavaCSGFactory.createDefault();
 		ClickBuildFeatures cbf = new ClickBuildFeatures(csg, 1.0, 128);
 		//csg.view(cbf.axleCutout(6));
 		//csg.view(csg.rotate3DX(csg.degrees(90)).transform(cbf.flatCylinder(8, 6.4, 32)));
