@@ -27,12 +27,12 @@ Phase 7 of the plan comes after Manifold, which is done. In phase 7 every part s
 
 In these core parts (bars, braces, plates, clickers, bearing plates), every hole, pocket, dimple and ball sits on a 4 mm lattice across the face it is on, and points along one of the six axis directions. That holds for the 45° braces too: their holes stay on the grid. (A ball's height follows its plate: the bearing plates' balls sit 3.4 mm up.) Axles are different: an axle slides in its bearing, and the older axles' lengths (8n + 17.2 mm) are not on the lattice. So an axle is better described as a line with a position along it than as a fixed point.
 
-Three more things are special.
+Four more things are special.
 
 - **The print sheet.** It breaks the lattice and axis rule. `PlateOfCorners` is a print sheet: 32 corner plates turned to many angles so they fit on one print bed. It is better treated as copies of the corner plates than as a part of its own.
 - **The old bearing generator.** It does not break the rule, but it matters for where the points are written. Ten printed bearing parts come from an older generator, `BBAxlesAndPlatesOld`, which the plan has kept unchanged so far. Nine are made by calling it directly. `Axle1` is made through the newer `BBAxlesAndPlates`, which hands it on to the old code.
-- **The parts that hold bought things.** These are the TT motor brick, the servo brick, the printer stand, and the motor adapters (`TTMotorAxle2`, `ServoMotorAdapter`, `ServoMotorClicker`, `ServoBallBearingClicker`). Each joins other SmartCubes parts through grid holes or a clicker end. They also have joins to things SmartCubes does not make. Those sit off the lattice and come in kinds of their own: the motor cavities and shaft holes, the bolt and nut holes (6 mm either side of the TT brick's centre line), the servo brick's 22 mm bearing seat, and the printer foot's recess.
-- **The wheel and its tyre.** Both are printed SmartCubes parts. The tyre fits round the rim, off the lattice. That is a join of its own kind, kept in phase 7. Two of these files, `TTMotorBrick` and `ServoBrick`, hold several pieces laid out side by side for printing. Like the print sheet, they are better treated as several parts with one print layout.
+- **The parts that hold bought things.** These are the TT motor brick, the servo brick, the printer stand, and the motor adapters (`TTMotorAxle2`, `ServoMotorAdapter`, `ServoMotorClicker`, `ServoBallBearingClicker`). Each joins other SmartCubes parts through grid holes or a clicker end. They also have joins to things SmartCubes does not make. Those sit off the lattice and come in kinds of their own: the motor cavities and shaft holes, the bolt and nut holes (6 mm either side of the TT brick's centre line), the servo brick's 22 mm bearing seat, and the printer foot's recess. Two of these files, `TTMotorBrick` and `ServoBrick`, hold several pieces laid out side by side for printing. Like the print sheet, they are better treated as several parts with one print layout.
+- **The wheel and its tyre.** Both are printed SmartCubes parts. The tyre fits round the rim, off the lattice. That is a join of its own kind, kept in phase 7.
 
 **My proposal for these:** phase 7 declares every join between SmartCubes parts, including the grid holes of the motor bricks, the printer stand and the wheel. That includes the wheel and tyre, and the 16 mm ball bearing. The bearing is bought, but it is the system's own bearing (`BBDummy` is a printed stand-in for it), and phase 8's rule "an axle in a bearing" needs its seats. Joins to the motors, the bolts and nuts, the servo brick's 22 mm bearing and the printer stay out of phase 7. Nothing in phases 8–9 needs them, because the editor joins SmartCubes parts to each other. That narrows the plan's "every part declares its connections" to "every join to another SmartCubes part or to the 16 mm bearing", so it is part of what you rule.
 
@@ -78,6 +78,7 @@ You may change this point model in your ruling. The options differ in **where th
 **Cons:**
 - There are two places to keep in step. Change a part and forget its list, and only the tests notice. The probe test catches a wrong kind and the scan catches a missing hole. A wrong turn rule would need a third test (try the probe at each turn). Under A it can hardly happen, because the turn rule follows from which pocket is cut (cross or round). Under B it is typed by hand.
 - Parts that come in sizes need their lists made by code anyway, and that code repeats the generator's arithmetic. In practice, it becomes a second copy of A's work.
+- The plan says each part declares its points "next to its geometry". A separate list departs from that wording.
 
 ### C: no declarations — work the connections out from the shape
 
