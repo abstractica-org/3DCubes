@@ -232,9 +232,9 @@ whose answer is known by hand.
 | agree | 91 |
 | differ | 0 |
 
-- **69 parts are the same solid on both backends**: volume, area and
-  bounding box equal to the last printed digit, and the shape difference
-  exactly 0. Only the triangulation differs (43 of 91 even have the same
+- **69 parts are the same solid on both backends**: volume within
+  0.01 mm³ (59 equal to four decimals), area and bounding box equal, and
+  the shape difference exactly 0. Only the triangulation differs (43 of 91 even have the same
   triangle count). This is expected: JavaCSG builds circles, cylinders and
   spheres as polygons itself before either backend sees them, and both
   use the Manifold kernel for the booleans.
@@ -243,8 +243,11 @@ whose answer is known by hand.
   the text's curves are flattened by each backend's own code. Far inside
   the tolerances.
 - So **`compare.tsv` (Manifold against the printed files) has the same
-  75 agree / 16 differ as before**, with the same numbers to four
-  decimals; only the triangle counts changed. The 80 pin tests pass on
+  75 agree / 16 differ as before**. Its 69 rows that are not name plates
+  moved by at most 0.0064 mm³ in volume (and in triangle count); the 22
+  name-plate rows changed with the font (below): the 11 plate bodies from
+  −0.05…−0.09 % to −0.15…−0.22 % in volume, still inside the 0.5 %
+  tolerance, and the 11 texts as described below. The 80 pin tests pass on
   Manifold unchanged.
 
 **One part looks different from before: the name-plate lettering.**
@@ -253,7 +256,11 @@ font, JetBrains Mono Bold, and uses it in both backends, on any machine.
 So a name plate made today has JetBrains Mono lettering. The printed
 plates have Consolas (before, the code made a substitute font on Linux,
 which matched neither). Before (printed) and after (Manifold), plate
-`P1S 1`, seen from the face that carries the text:
+`P1S 1`, seen from the face that carries the text (rendered with
+OpenSCAD 2026.12.08 from a `.scad` that imports the plate in white and the
+text in black inside `rotate([0,180,0])`, with
+`--imgsize=900,200 --camera=-64,12,0,0,0,0,150 --projection=o --colorscheme=Tomorrow`;
+"before" from the release's files, "after" from `build/parts/`):
 
 ![P1S 1 as printed, Consolas](../../docs/pictures/phase-6/name-plate-before.png)
 ![P1S 1 from JavaCSG main, JetBrains Mono Bold](../../docs/pictures/phase-6/name-plate-after.png)
@@ -262,8 +269,12 @@ The plate bodies still agree with the printed files (the text is a
 0.4 mm cut, a small part of their volume) and stay pinned. The 11 text
 parts now differ from the printed files by +23 % to +34 % in volume
 (they were +6.6 % to +15 % with the substitute font) and stay unpinned;
-whether to pin them to the new lettering is Tog's
+whether to accept the new lettering and pin it is Tog's
 (`decisions/2026-12-10-the-printer-name-plate-text-comes-out-in.md`).
+
+**Java 22.** JavaCSG `main` is compiled for Java 22, so SmartCubes now runs
+only on Java 22 or newer, though the pom still says 21 (the Java version
+is Tog's: `decisions/2026-12-10-smartcubes-now-needs-java-22-to-run.md`).
 
 ## Parts that differ, and why
 

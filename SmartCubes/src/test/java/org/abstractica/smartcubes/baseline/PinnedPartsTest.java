@@ -27,7 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>
  * The numbers come from the table, not from the STL files, so the tests keep working once
  * the STLs leave git (phase 5). The parts are made with the Manifold backend (phase 6), so
- * nothing needs to be installed; {@code NoOpenSCADTest} proves no test calls OpenSCAD. Runs from
+ * nothing needs to be installed ({@code NoOpenSCADTest} checks the default path makes a part with
+ * OpenSCAD hidden; the whole build passed with OpenSCAD removed, run 6). Runs from
  * {@code SmartCubes/}, which is where Maven runs tests.
  */
 class PinnedPartsTest

@@ -271,8 +271,13 @@ public final class Generate
 			{
 				list = true;
 			}
-			else if (a.equals("--backend") && i + 1 < args.length)
+			else if (a.equals("--backend"))
 			{
+				if (i + 1 >= args.length)
+				{
+					System.err.println("--backend needs a value: manifold or openscad");
+					System.exit(2);
+				}
 				String b = args[++i];
 				switch (b)
 				{

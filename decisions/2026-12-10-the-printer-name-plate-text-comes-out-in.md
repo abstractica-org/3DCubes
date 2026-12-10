@@ -1,6 +1,6 @@
 ---
 id: 2026-12-10-the-printer-name-plate-text-comes-out-in
-title: "The printer name-plate lettering changes with the Manifold move: pin the new lettering, or leave the text parts unchecked?"
+title: "New printer name plates now come out in JetBrains Mono instead of Consolas: accept the new lettering and pin it, or work to get Consolas back?"
 status: proposed
 stakes: low
 confidence: 80

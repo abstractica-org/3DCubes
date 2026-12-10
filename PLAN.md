@@ -132,8 +132,9 @@ the editor.
   made on both backends and compared (`Backends`, csgworkshop's method
   reproduced here; `baseline/backends.tsv`): all agree, 69 identical,
   the 22 name-plate parts within 0.09 %. `mvn verify` passes with no
-  OpenSCAD reachable (105 tests; `NoOpenSCADTest`). JavaCSG `main` needs
-  Java 22+ to run (the pom still says 21). The name-plate lettering is now
+  OpenSCAD installed (105 tests; `NoOpenSCADTest`). JavaCSG `main` needs
+  Java 22+ to run; the pom still says 21
+  (`decisions/2026-12-10-smartcubes-now-needs-java-22-to-run.md`). The name-plate lettering is now
   JavaCSG's bundled JetBrains Mono Bold (pictures in
   `docs/pictures/phase-6/`); the font record was rewritten to ask whether
   to pin it. The CmdLine copy stays for `Generate --backend openscad`;
