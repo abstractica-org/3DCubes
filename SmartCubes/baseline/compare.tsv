@@ -1,6 +1,6 @@
 # Tolerances for "agree": volume 0.5 %, bbox 0.01 mm per coordinate, area 1.0 %. Triangle counts are not judged.
 path	verdict	volume_committed	volume_generated	volume_diff_pct	bbox_max_diff_mm	area_committed	area_generated	area_diff_pct	triangles_committed	triangles_generated	generated_closed	source
-BBAndAxles/Axle1.stl	agree	1038.7733	1038.7786	0.001	0.0000	901.3644	901.3663	0.000	2472	2338	true	BBAxlesAndPlatesOld(csg,256).axle(1), rotate3DX(90)
+BBAndAxles/Axle1.stl	agree	1038.7733	1038.7786	0.001	0.0000	901.3644	901.3663	0.000	2472	2338	true	BBAxlesAndPlates(csg,256).axle(1,false)
 BBAndAxles/Axle11.stl	agree	4917.2505	4917.2729	0.000	0.0000	2905.5964	2905.6035	0.000	1280	1210	true	BBAxlesAndPlatesOld(csg,128).axle(11), rotate3DX(90)
 BBAndAxles/Axle13.stl	differ	4763.8964	4730.6751	-0.697	0.4000	2969.9561	3071.8369	3.430	3212	2350	true	BBAxlesAndPlates(csg,256).axle(13,false)
 BBAndAxles/Axle5.stl	differ	1660.2489	1780.6140	7.250	0.4000	1366.3838	1340.2604	-1.912	3212	2350	true	BBAxlesAndPlates(csg,256).axle(5,false)
