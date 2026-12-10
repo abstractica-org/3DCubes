@@ -1,7 +1,7 @@
 ---
 id: 2026-12-10-set-the-goals-for-3dcubes
 title: Set the goals for 3dcubes
-status: ruled
+status: done
 stakes: medium
 confidence: 85
 opened: 2026-12-10
@@ -60,3 +60,7 @@ No run starts in 3dcubes: the shared brief has a run propose goals first and do 
 Tog, 2026-12-10, in conversation with session 86265b00: Baseline first as steps 1-4 (generate and compare, pin, the two bugs, README with pictures), then: remove the STL files from git, move to Manifold, and continue to the editor (the graphical builder) before the system goes online. The goals are the phases of 3dcubes' PLAN.md.
 
 Tog's words: “Lets remove stl files from git. And make a plan. I want the editor before we go online. So make the plan all the way up to the editor. But 1-4 sounds like the first steps of the plan still. And I want to move to manifold.”
+
+## Done
+
+2026-12-10: written as `PLAN.md` (nine phases, baseline to the editor) and `tools/autopilot/GOALS.md`; the delegation draft aligned with it.

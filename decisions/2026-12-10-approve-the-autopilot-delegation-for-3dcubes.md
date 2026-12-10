@@ -44,6 +44,9 @@ people have printed, because new prints would no longer fit old ones.
 - Move demo `main`s that only view a part into the generate command or
   tests, without changing any part.
 - Pictures of parts for the README, rendered from the committed STLs.
+- The phases of `PLAN.md` that Tog has ruled (STL files out of git after
+  the release-asset archive; the move to Manifold), exactly as the plan
+  states them.
 - Carry out a ruling already made, exactly as ruled.
 - Write decision records proposing the next cleanup or design step.
 - Work on a branch, open a pull request, and merge it into `main` once
@@ -52,10 +55,13 @@ people have printed, because new prints would no longer fit old ones.
 ## Always goes to Tog
 
 - Any change to the geometry of a part that has a committed STL or
-  print project, and replacing or deleting any committed STL or 3MF.
-- What to do with the 422 MB of STL and 3MF files in git.
-- The JavaCSG version, the Java version, the group id, any other
-  dependency or build change.
+  print project, and deleting any committed file other than as the
+  plan's phase 5 states.
+- The `.3mf` print projects, and rewriting the git history.
+- The decision records the plan names: the part/connection model, the
+  editor's technology.
+- The Java version, the group id, and any dependency or build change
+  beyond JUnit and the plan's move to JavaCSG `main`.
 - Deleting or weakening a test, or marking one as skipped.
 - FunWithCubes beyond keeping it building.
 - The licence.
