@@ -70,7 +70,8 @@ mvn -o verify      # about a minute; needs OpenSCAD, found as above
   the same rule and tolerances as `compare` (`Baseline.judge`), and that
   the mesh is closed. It reads the numbers from the table, not from the STL
   files, so it keeps working once the STLs leave git (phase 5). Without
-  OpenSCAD it fails with the message saying what to set; it never skips.
+  OpenSCAD its set-up stops with the message saying what to set, and the
+  build fails; it never skips.
 - The **16** parts that differ are left out, each with the decision record
   that says why, in `src/test/java/.../baseline/NotPinned.java`: the five
   bearing parts (`decisions/2026-12-10-five-bearing-parts-should-the-code-be.md`)
@@ -90,8 +91,8 @@ the volume or area formula, the closed check or the ASCII reader in
 `Measure` broken → `MeasureTest` fails; each tolerance widened in
 `Baseline` → `MeasureTest` fails; a wrong path, a missing record or one
 part fewer in `NotPinned`, or a part dropped from `Generate` →
-`PinCoverageTest` fails; `OPENSCAD=/nonexistent` → the pin tests fail with
-that message.
+`PinCoverageTest` fails; `OPENSCAD=/nonexistent` → the build fails: `PinnedPartsTest`'s set-up
+stops with that message (one class-level error, not 75 failures).
 
 ## The files
 
