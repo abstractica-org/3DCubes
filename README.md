@@ -1,8 +1,8 @@
-# 3DCubes
+# SmartCubes
 
 SmartCubes is a 3D-printable construction system: square bars 24 mm thick on a 16 mm grid, with holes along all three axes, joined by split snap pins ("clickers") and locked against turning by thin plates. It has bars of every length from 1 to 12, diagonal braces, plates, ball-bearing axles, bricks that hold a TT gear motor or an MG996R servo, and a 200 mm wheel with tyre. It is used for real builds, such as the printer stands of a makerlab. Every part is generated in Java with [JavaCSG](https://github.com/abstractica-org/JavaCSG); the ready-to-print STL files and Bambu Studio projects are in `SmartCubes/FinalParts/`.
 
-`FunWithCubes/` holds three earlier tries at the idea and is kept only for history.
+Three earlier tries at the idea (FunWithCubes) are kept only in history, at the git tag `funwithcubes-final`.
 
 ## Status
 

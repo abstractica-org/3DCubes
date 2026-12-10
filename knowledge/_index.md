@@ -1,11 +1,11 @@
 ---
 type: project-node
-summary: "SmartCubes: a 3D-printed building system of 24 mm bars on a 16 mm grid, joined by split pins, generated with JavaCSG (plus FunWithCubes, its frozen predecessor)"
+summary: "SmartCubes: a 3D-printed building system of 24 mm bars on a 16 mm grid, joined by split pins, generated with JavaCSG"
 ---
 
 # 3dcubes
 
-SmartCubes: a 3D-printed building system of 24 mm bars on a 16 mm grid, joined by split pins, generated with JavaCSG (plus FunWithCubes, its frozen predecessor)
+SmartCubes: a 3D-printed building system of 24 mm bars on a 16 mm grid, joined by split pins, generated with JavaCSG
 
 It belongs to the CSG family in abstractica-org, coordinated by the private project `csgworkshop` (its `PLAN.md`, phase 3, and `survey/2026-12-10/building.md`, the full catalogue of parts).
 
@@ -17,8 +17,8 @@ It belongs to the CSG family in abstractica-org, coordinated by the private proj
   - `src/main/java/org/abstractica/sourced/` — cut-out models of bought parts (motors, bolts and nuts).
   - `FinalParts/` — the committed STLs (89) and Bambu Studio print projects (`.3mf`, 21), by kind.
   - `out/html/` — an old STL viewer page (three.js, MIT-licensed copies in `deps/`).
-- `FunWithCubes/` — three earlier tries at the cube idea (32, 8 and 6 mm units); frozen, superseded by SmartCubes on 2023-10-24. Builds against JavaCSG v1.6.0.
-- `decisions/` — decision records for the owner (none yet).
+- FunWithCubes — three earlier tries at the cube idea (32, 8 and 6 mm units), superseded by SmartCubes on 2023-10-24. No longer a folder: removed from `main` by Tog's ruling (2026-12-10); its last state, which builds against JavaCSG v1.6.0, is the git tag `funwithcubes-final`.
+- `decisions/` — decision records for the owner: the goals (ruled, carried out as `PLAN.md`) and the autopilot delegation (ruled, in `tools/autopilot/DELEGATION.md`).
 
 ## Shape
 

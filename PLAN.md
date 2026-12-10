@@ -84,3 +84,7 @@ the editor.
 - 2026-12-10 (foundation session 86265b00): onboarded; goals ruled as
   this plan; the cardboard spool adapter removed (#3); licence
   Apache-2.0 (#4).
+- 2026-12-10 (run 1): FunWithCubes removed from `main` and kept at the
+  tag `funwithcubes-final` (Tog's ruling, passed on by the foundation
+  session); wording prepared for the repo's rename to SmartCubes (the
+  rename itself is the foundation's).
