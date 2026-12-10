@@ -72,10 +72,11 @@ the parts list and print files. It runs in the browser (Tog,
 2026-12-10): a Java server owns the parts, the connection points, the
 rules and the geometry (phases 7 and 8, Manifold), and the page is a
 thin 3D view and the clicks, built on the same three.js view as the
-overview page's 3D views. A decision record settles how thin the page
-is and what it is written in, within Tog's Java-only ruling (plain
-JavaScript kept to the view, or Java compiled for the browser). The same
-design is what later goes online. Done: Tog builds the printer stand in
+overview page's 3D views. The page may be plain JavaScript
+(Tog, 2026-12-10: "javascript is ok as long as I do not have to write or
+read it"): kept to the view and the clicks, written and maintained by
+AI, never something Tog has to read; everything that matters lives in
+the Java server. The same design is what later goes online. Done: Tog builds the printer stand in
 the editor.
 
 ## Progress
