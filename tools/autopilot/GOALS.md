@@ -17,7 +17,8 @@ The goals are the phases of `PLAN.md`, in order:
 6. Manifold — JavaCSG main, both backends compared, no OpenSCAD needed.
 7. Parts that declare their connection points (decision record first).
 8. Assemblies and rules, saved as files (the printer stand as the test).
-9. The editor (technology decision record first) — Tog builds the
+9. The editor, in the browser: a Java server with a thin 3D page
+   (decision record on the page's technology first) — Tog builds the
    printer stand in it.
 
 Going online comes after this plan.
