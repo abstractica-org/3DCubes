@@ -1,7 +1,7 @@
 ---
 id: 2026-12-10-approve-the-autopilot-delegation-for-3dcubes
 title: Approve the autopilot delegation for 3dcubes
-status: ruled
+status: done
 stakes: medium
 confidence: 85
 opened: 2026-12-10
@@ -101,3 +101,7 @@ Approve as drafted. Everything it allows either adds safety (the generate comman
 ## Ruling
 
 **Approve as drafted** (`approve-as-drafted`). Tog, 2026-12-10, from the project pages.
+
+## Done
+
+2026-12-10 — carried out: `tools/autopilot/DELEGATION.md` holds the delegation as drafted, and run 1 (the first driven run) started under it.

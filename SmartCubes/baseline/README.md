@@ -1,0 +1,146 @@
+# Baseline: the committed parts, measured and regenerated
+
+The STL files in `FinalParts/` have been printed and are the baseline
+(PLAN.md, phase 1). This folder holds their numbers and a comparison
+with the same parts made again from the code.
+
+## Run it
+
+From `SmartCubes/` (paths in the code are relative to it):
+
+```bash
+mvn -q -o compile
+
+# Make every part into build/parts/<same path as under FinalParts>, never into FinalParts/.
+mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
+    -Dexec.mainClass=org.abstractica.smartcubes.Generate
+
+# One part, or a group: the argument is a substring of the path.
+mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
+    -Dexec.mainClass=org.abstractica.smartcubes.Generate -Dexec.args=Cube1x1x1
+
+# List the parts and the call that makes each, without making them.
+mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
+    -Dexec.mainClass=org.abstractica.smartcubes.Generate -Dexec.args=--list
+
+# Rewrite the two tables.
+mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
+    -Dexec.mainClass=org.abstractica.smartcubes.baseline.Baseline -Dexec.args=parts
+mvn -q -o org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
+    -Dexec.mainClass=org.abstractica.smartcubes.baseline.Baseline -Dexec.args=compare
+```
+
+The pom does not declare the exec plugin, so the short `exec:java` cannot
+resolve a version offline; the full coordinates above work (3.5.0 is in
+the local Maven repository). Without the exec plugin (Maven still builds the classpath):
+`java -cp target/classes:$(mvn -q -o dependency:build-classpath -Dmdep.outputFile=/dev/stdout) org.abstractica.smartcubes.Generate`.
+
+Generate has been run on Linux only. On Windows it is untested: it does not look for `openscad.exe` on PATH, and a quoted `OPENSCAD` path may not survive `cmd.exe /c`.
+
+Generating all 91 parts takes about a minute (the slowest,
+`PlateOfCorners`, 3 s).
+
+**OpenSCAD.** JavaCSG v1.6.0 renders through OpenSCAD
+(`--backend=manifold`). `Generate` uses `$OPENSCAD` if set, else
+`openscad` on PATH, else `~/.local/opt/openscad/openscad`, and stops with
+a message if none is found. The numbers here were made with OpenSCAD
+2026.12.08.
+
+**The CmdLine shadow.** `src/main/java/org/abstractica/cmdline/CmdLine.java`
+replaces CmdLine v0.1.0, whose `Runtime.exec("sh -c " + cmd)` drops every
+argument, so `saveSTL` could not work on Linux (on Windows it runs
+`cmd.exe /c` as v0.1.0 did). It also adds the `OPENSCAD` lookup that
+Generate's fallback uses, and a time limit. Upstream CmdLine
+v0.1.1 fixes the bug but has neither extra; whether to move to it (a
+pom change, Tog's) is in
+`decisions/2026-12-10-should-smartcubes-move-to-cmdline-v0-1-1-the.md`.
+At the latest it goes away with phase 6
+(Manifold, no OpenSCAD). OpenSCAD writes no cache into the tree: the
+`.scad` file beside each STL in `build/parts/` is deleted after export,
+and `build/` is ignored by git.
+
+## The files
+
+- `parts.tsv`: one row per committed STL under `FinalParts/` (91):
+  path, sha256 of the committed file, triangles, volume (mm³), surface
+  area (mm²), bounding box (min x, y, z, max x, y, z; mm) and `closed`
+  (after welding equal vertices, every edge is used once in each
+  direction). All 91 are closed. All are binary STL; the reader takes
+  ASCII as well.
+- `compare.tsv`: one row per committed STL: verdict, volume, bounding box
+  and area of the committed and the generated part and their differences,
+  triangle counts, and the call that made the generated part.
+- The measurement is `org.abstractica.smartcubes.baseline.Measure`, plain
+  Java with no dependency: volume by the divergence theorem, area as the
+  sum of triangle areas.
+
+## Tolerances
+
+A generated part **agrees** with its committed STL when:
+
+- its volume is within **0.5 %**,
+- every bounding-box coordinate is within **0.01 mm**,
+- its surface area is within **1 %**.
+
+Triangle counts are reported, not judged: the committed parts were made
+by older OpenSCAD versions (2023 to 2024, through JavaCSG v0.x), which
+triangulate differently.
+
+## Result (2026-12-10)
+
+| | parts |
+|---|---|
+| committed STLs | 91 |
+| generated | 91 |
+| agree | 75 |
+| differ | 16 |
+| cannot be generated | 0 |
+
+Of the 75 that agree, 64 (every part but the name plates) agree far
+inside the tolerance: volume within 0.034 %, area within 0.018 %, bounding
+box exact to 0.0001 mm. 7 of them even have the same triangle count. The 11 name plates agree
+within 0.1 % volume and 0.2 % area. Their inset text differs; see below.
+
+What it took to match, without changing any part's code:
+
+- **Hand exports turned for printing.** Several mains turn the part
+  before viewing it (`rotate3DX(90)` for clickers and old axles); the
+  same turn is applied in `Generate`, so the bounding boxes compare.
+  `SinglePlate` and `SideCornerPlate2x2` are moved to the committed
+  position (a translation only).
+- **Resolution.** 128 for everything, except the parts committed on
+  2024-01-26 and 2024-05-02 from `BBAxlesAndPlates` (main at 256 then)
+  and `LongPlate2.stl` (`Plates` main at 256 on 2024-01-26).
+- **The 2023-10-25 bearing parts** (`Axle6/7/8/11`, `BBExtension`,
+  `BBSingleSupportPlate`) come from the code now kept as
+  `BBAxlesAndPlatesOld`. So does `BBPlateAxelLock.stl`
+  (`bbPlate2AxleLock()`, before the long slit was added to the axle
+  cutout).
+- **`Axle1.stl` can be made**: it is `BBAxlesAndPlatesOld.axle(1)` at
+  256, turned with `rotate3DX(90)`, and it agrees. `BBAxlesAndPlates.axle(1)`
+  still throws. Phase 3 can use this file as its target.
+- **`TTMotorBrick.stl` is the bolt variant**: `TTMotorBrick8x1x1Bolts`
+  matches it (volume within 0.002 %). The plain `TTMotorBrick8x1x1` has
+  3.7 % more volume. The survey's catalogue maps it to the plain class.
+- **`SideCornerPlate2x2.stl` is `sidePlate(0, 1, 0, 1)`**: an L of three
+  tiles, not `(0, 2, 0, 2)`.
+
+## Parts that differ, and why
+
+None of these is a fault in `Generate` or a change to a part. Each is a
+committed file the current code does not make exactly.
+
+| part | difference | why |
+|---|---|---|
+| `BBAndAxles/Axle5.stl` | volume +7.3 %, bbox 0.4 mm | Exported (2024-01-26) from a state of `axle()` that was never committed: the double-slit end profile (the mesh starts at y = +0.4) with no bottom slit and no long slit. The current `axle(5, false)` is the nearest. |
+| `BBAndAxles/Axle9.stl` | volume +1.4 %, bbox 0.4 mm | Same cause (2024-05-02): double-slit end profile, no bottom slit. `axle(9, true)` makes `SlittedAxle9.stl` exactly; `Axle9` is that minus the bottom slit, a state the code never had. |
+| `BBAndAxles/Axle13.stl` | volume −0.7 %, bbox 0.4 mm | Same as `Axle9`. |
+| `BBAndAxles/BBDummy.stl` | volume −0.9 % | The committed bearing stand-in has a bore of about 8.3 mm; every committed version of the code says 8.4. The STL and that code came in the same commit (a688bcc, 2023-10-25), so git cannot show which came first. |
+| `BBAndAxles/BBSpacer.stl` | volume +19.5 %, bbox 0.2 mm | The committed spacer is 10 mm across, with an 8.2 mm axle hole; every committed version of the code says 10.4 across and an 8.3 mm hole. The STL and that code came in the same commit (a688bcc, 2023-10-25), so git cannot show which came first. |
+| `NamePlates/P1S_*/TextP1S_*.stl` (11) | volume +6.6 % to +15 %, bbox up to 1.4 mm | Font. JavaCSG writes `font = "Consolas:style=Regular"`. Consolas is a Windows font; this Linux machine has no Consolas, so fontconfig puts in "WenQuanYi Zen Hei Mono". The committed text was made with the real Consolas. With Consolas installed, the text should match. The same text is cut 0.4 mm into each name plate, so the plates differ in the same way but stay inside the tolerance (the text is a small part of their volume). |
+
+The text parts can be regenerated faithfully only where Consolas is
+installed. The other five need the code as it was at export time, which
+is not in git. They are recorded here, not "fixed", because the
+printed parts are the baseline. Any change to a part's code goes to Tog
+(DELEGATION.md).
