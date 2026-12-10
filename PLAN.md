@@ -88,3 +88,12 @@ the editor.
   tag `funwithcubes-final` (Tog's ruling, passed on by the foundation
   session); wording prepared for the repo's rename to SmartCubes (the
   rename itself is the foundation's).
+- 2026-12-10 (run 1, phase 1): `Generate` makes all 91 committed STLs
+  into `SmartCubes/build/parts/`; `baseline/parts.tsv` holds their
+  numbers. 75 agree with the committed files within the stated
+  tolerances, 16 differ, each with its reason in
+  `SmartCubes/baseline/README.md`: five bearing parts were exported from
+  code states never committed, and eleven name-plate texts use the
+  Consolas font, which this machine lacks. `Axle1.stl` turns out to be
+  `BBAxlesAndPlatesOld.axle(1)`, and `TTMotorBrick.stl` is the bolt
+  variant.
