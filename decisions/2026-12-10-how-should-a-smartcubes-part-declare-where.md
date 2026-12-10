@@ -20,7 +20,7 @@ Phase 7 of the plan comes after Manifold, which is done. In phase 7 every part s
 **What the parts have today** (read from the code):
 
 - **Bars:** every bar cell has an 11 mm hole along all three axes. The hole is built from 8 mm sections, each with a snap ridge, so a clicker (the split snap pin) can snap in every 8 mm along it.
-- **Dimples:** 4 mm dimples sit on every face at the grid corners: 4 mm in from each edge, then every 16 mm.
+- **Dimples:** on every face of a bar, 4 mm dimples sit at the grid corners: 4 mm in from each edge, then every 16 mm.
 - **Plates:** plates have balls that seat in the dimples, and pockets for a clicker's flat base. Most pockets are a cross of two 7 mm slots, so the clicker sits at any of four quarter turns. The turn plate and the bent corner plates have round pockets, so the clicker can turn freely.
 - **Clickers** are the pins.
 - **Bearing parts** have 16 mm bearing seats, and the axles are 8 mm.
@@ -32,16 +32,16 @@ There are two exceptions.
 - **The print sheet.** `PlateOfCorners` is a print sheet: 32 corner plates turned to many angles so they fit on one print bed. It is better treated as copies of the corner plates than as a part of its own.
 - **The old bearing generator.** Ten printed bearing parts come from an older generator, `BBAxlesAndPlatesOld`, which the plan has kept unchanged so far.
 
-**CSGBlox** is your other repo, and the plan names its Part/Assembly as the first draft. It turns out to hold no connections at all. A Part there is a name with a shape for viewing and a shape for printing, and an Assembly is a tree of parts moved into place. One idea is worth keeping: the position a part is used in is kept apart from the way it is turned for printing (clickers and axles print lying down). SmartCubes already has a small `Part` (a name and a shape) used by the fixed-size plates, so that is the type that would grow.
+**CSGBlox** is your other repo, and the plan names its Part/Assembly as the first draft. It turns out to hold no connections at all. A Part there is a name with a shape for viewing and a shape for printing, and an Assembly is a tree of parts moved into place. One idea is worth keeping: the position a part is used in is kept apart from the way it is turned for printing (clickers and axles print lying down). SmartCubes already has a small `Part` (a name and a shape), used by the fixed-size plates and the motor bricks, so that is the type that would grow.
 
 **The proposed connection point is the same in every option below.** It has four things:
 
 - **a kind:** a hole opening, a clicker-base pocket, a clicker end, a dimple, a ball, a bearing seat or an axle end;
-- **a position:** in mm, in the part's own "as used" position, on the 4 mm lattice;
+- **a position:** in mm, in the part's own "as used" position, on the 4 mm lattice. The plan says "on the 16 mm grid"; the finer lattice is needed because holes sit at 12 + 16i and dimples at 4 + 16i;
 - **a direction:** one of the six axis directions;
 - **a turn rule:** whether a joint there may turn freely, every 90°, every 180°, or not at all. A cross pocket allows quarter turns, a round pocket allows any turn, and balls in dimples lock a joint. The editor needs this, and so do the rules in phase 8.
 
-You may change this point model in your ruling. The options differ in **where the points are written and how they are kept true.** Whatever you choose, no part's shape changes, and the 80 pinned parts are checked on every build to prove it.
+You may change this point model in your ruling. The options differ in **where the points are written and how they are kept true.** Whatever you choose, no part's shape may change.
 
 ## Options
 
@@ -58,9 +58,10 @@ You may change this point model in your ruling. The options differ in **where th
   So "every part declares its connections" is measured.
 
 **Cons:**
-- Every part-making method is touched, including `PlatesOld`, which despite its name makes the 11 committed plates. The shapes must come out identical. The 80 pinned parts prove that for themselves, but the 11 name-plate texts are not pinned (they wait on the font record) and need a separate before/after check.
+- Every part-making method is touched, including `PlatesOld`, which despite its name makes the 11 committed plates. The shapes must come out identical, and **today's tests cannot prove that.** The 80 pinned parts are checked only on volume, area and outer size, so a hole cut 4 mm off its place would pass. Under A the declared point would move with the hole, so the new tests would pass too. Some parts touched have no pin at all: the 11 name-plate texts (they wait on the font record), the 14 fixed-size plates and `SimplePlates`.
+- A therefore needs a check of its own. Every part would be made before the refactor and again after it, and each pair compared by shape: the volume of everything in one but not the other must be zero. That is the comparison `Backends` already makes between the two engines. It covers every part, pinned or not.
 - For the ten parts from `BBAxlesAndPlatesOld` I propose leaving that code alone and writing their points beside it by hand. For those ten the single-source promise does not hold, though the scan test still checks them. Leaving it alone is my proposal, not an earlier ruling.
-- It is the most work of the options: probably two or three runs. The lattice scan adds a few minutes to the tests (my estimate, not measured).
+- It is the most work of the options: probably two or three runs, including the before/after shape check. The lattice scan adds a few minutes to the tests (my estimate, not measured).
 
 ### B: written in a separate list per part
 
@@ -68,11 +69,11 @@ You may change this point model in your ruling. The options differ in **where th
 - No part-making code is touched, so there is no risk to any shape.
 - The list is easy to read on its own: one table of each part's connection points.
 - It carries the same point model, turn rule included, and the same two tests work.
+- It is less work up front, perhaps one or two runs.
 
 **Cons:**
 - There are two places to keep in step. Change a part and forget its list, and only the tests notice. The scan test does catch a missing hole, but not a wrong kind or a wrong turn rule.
 - Parts that come in sizes need their lists made by code anyway, and that code repeats the generator's arithmetic. In practice, it becomes a second copy of A's work.
-- It is less work up front, perhaps one or two runs.
 
 ### C: no declarations — work the connections out from the shape
 
@@ -99,7 +100,7 @@ A, confidence 78.
 
 **Why A over B.** A and B carry the same point model. The real trade is between a single source (A) and leaving the part code untouched (B). The parts come in sizes, so B's list must be generated by code that repeats each generator's arithmetic, and two copies of the same arithmetic drift. Under A, the code that cuts a hole is the code that declares it.
 
-**A's risk is guarded.** A's main risk is touching every generator, and the pinned tests already guard against exactly that: a change to any pinned part's numbers fails the build. The name plates get a before/after picture. The ten old bearing parts get points written by hand, checked by the same scan.
+**A's risk can be checked.** A's main risk is touching every generator. The pinned tests alone do not guard against it, because they would miss a moved hole. So every refactoring step under A is checked part by part: the shape made before against the shape made after, with zero difference, over every part, pinned or not. The ten old bearing parts get points written by hand, checked by the same scan.
 
 **Why not higher than 78.** B's case is real if you would rather the generators stay exactly as they are until the editor exists.
 
@@ -107,7 +108,8 @@ A, confidence 78.
 
 - the Part type;
 - `Features` returning the point and the shape together;
-- both tests.
+- both tests;
+- the before/after shape check, run on every part.
 
 Then it stops at that pull request, so you can see what A looks like before it spreads to every part.
 
