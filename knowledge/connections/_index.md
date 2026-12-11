@@ -20,7 +20,7 @@ bars and the clickers; the other parts follow.
 - Turn is the feature's own symmetry (round hole FREE, flat-sided clicker HALF); whether a
   joint turns follows from both sides and its other points — phase 8's rule. This refines the
   record's wording ("whether a joint there may turn"; "balls in dimples lock a joint"); put to
-  Tog in run 8's pull request.
+  Tog in `decisions/2026-12-11-should-a-connection-point-s-turn-rule-describe.md`.
 - `Feature` = shape + points; `transform` moves both. `Features.clickerHole`, `dimple`,
   `baseClickerFeature`, `doubleBaseClickerFeature` return them.
 - `MadePart` = name, shape, points, print turn; `printShape()` is what the STL holds.
