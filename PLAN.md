@@ -253,3 +253,13 @@ the editor.
   joint rule, come out rigid / turning / rigid. `ShapeCheck`: all 110 parts
   the same bytes. `mvn verify`: 229 tests. Next: the diagonal braces, then
   the bearing parts.
+- 2026-12-11 (run 10, phase 7, diagonal braces): `CrossBricks.crossBrickPart`
+  declares every hole opening and dimple: top and bottom faces, and the four
+  end faces. The end-face holes are blind (they end inside the brace), so only
+  their outer opening is a point. The 45° faces carry no feature. The hole
+  probe now also needs room just beyond the opening, so a blind end is not
+  taken for one. The expected points are written from the grid, not from the
+  code; a full-lattice scan (2×1×1, 2×2×2) finds exactly them, with every kind
+  but the clicker tip (inside a cell its probe fits where no tip is; nothing
+  sticks out of a brace). Scale 0.5 checked. `ShapeCheck`: all 110 parts the
+  same bytes. Next: the bearing parts.

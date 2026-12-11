@@ -8,8 +8,8 @@ verified: 2026-12-11
 
 Tog ruled option A of `decisions/2026-12-10-how-should-a-smartcubes-part-declare-where.md`
 (2026-12-11): each point is written by the code that cuts its feature. Run 8 built it for the
-bars and the clickers, run 9 for the plates; the diagonal braces and the bearing parts follow
-(their facts: `bearings/`).
+bars and the clickers, run 9 for the plates, run 10 for the diagonal braces; the bearing parts
+follow (their facts: `bearings/`).
 
 ## The model (`base/connection/`, `base/MadePart`)
 
@@ -32,7 +32,7 @@ bars and the clickers, run 9 for the plates; the diagonal braces and the bearing
   way it sticks out: it meets a bar's dimple. `Features.crossPocket`, `roundPocket`, `ball`,
   `ballGrid`.
 - `MadePart` = name, shape, points, print turn; `printShape()` is what the STL holds.
-  `BasicBricks.bar`, `Clickers.baseClicker` / `doubleBaseClicker`; the plates' `…Part` methods
+  `BasicBricks.bar`, `CrossBricks.crossBrickPart`, `Clickers.baseClicker` / `doubleBaseClicker`; the plates' `…Part` methods
   (`PlatesOld`, `BasePlates`), `SimplePlates.plate`, each instance's `madePart`. The older
   `Geometry3D` methods return `.shape()`. `PlateOfCorners` declares none: a print layout with
   corners turned 45°. The older `Part` interface (motor bricks; the plate instances keep it as a thin wrapper over `madePart`) grows into this later.
@@ -47,6 +47,14 @@ bars and the clickers, run 9 for the plates; the diagonal braces and the bearing
   directions, all seven kinds, so it sees the corner plates' inner faces; it runs on one plate
   per construction (nine), not all 28, to keep `verify` near 4 minutes. Neither sees a feature
   off the lattice or on a 45° face (braces, `PlateOfCorners`).
+- Braces (`CrossBricks.crossBrickPart`, run 10): every feature is axis-aligned on the lattice; the
+  two 45° faces carry none. The end-face holes run one bar width in and end inside the brace, so
+  only their outer opening is declared (`outerEnd`); the hole probe needs room just beyond an
+  opening, which a blind end lacks. The test writes the expected points from the grid (cells
+  |a − b| ≤ w − 1 for holes, corners |a − b| ≤ w), not from the code. Its full-lattice scan
+  leaves out the clicker tip: inside a cell, where three holes and the centre sphere meet, the tip
+  probe fits where no tip is, so `scanLattice` with tips is only for parts without such cells
+  (plates). Scans run on 2×1×1 and 2×2×2 (about 1.5 minutes for the latter).
 - Scale 0.5: every part's points halve and fit half-size probes, except `SimplePlates.generatePlate`,
   whose cells, offsets and thickness are literal millimetres (left out, stated in the test).
 - `ThreeAssembliesTest` with a test-code `JointRule` (run 9): Tog's three assemblies come out
