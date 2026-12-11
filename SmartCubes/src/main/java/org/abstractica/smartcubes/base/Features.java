@@ -133,9 +133,27 @@ public class Features
 		return makeRow(scale*4, scale*16, xCount, ballAddon());
 	}
 
+	/**
+	 * A ball standing on a face, centred at the origin, with its {@link Kind#BALL} point facing
+	 * {@code outward} (the way it sticks out of the face). The shape is {@link #ballAddon()}.
+	 */
+	public Feature ball(Direction outward)
+	{
+		return new Feature(ballAddon(), List.of(new ConnectionPoint(Kind.BALL, 0, 0, 0, outward, Turn.FREE)));
+	}
+
 	public Geometry3D ballAddonGrid(int xCount, int yCount)
 	{
-		return make2DGrid(scale*4, scale*16, xCount, yCount, ballAddon());
+		return ballGrid(xCount, yCount).shape();
+	}
+
+	/**
+	 * {@link #ballAddonGrid(int, int)} with its points: a ball every 16 mm from (4, 4) in the plane z = 0, each
+	 * facing +z (the plates put the grid on their top face).
+	 */
+	public Feature ballGrid(int xCount, int yCount)
+	{
+		return makeFeatureGrid(scale*4, scale*16, xCount, yCount, ball(Direction.Z_PLUS));
 	}
 
 	//******************************* Clicker Base and Clicker Base cutout ********************************************
@@ -160,6 +178,27 @@ public class Features
 	{
 		Geometry2D profile = clickerBaseProfile(clickerBaseCutoutDiameterAdjust, 0);
 		return csg.cache(csg.rotateExtrude(csg.degrees(360), angularResolution, profile));
+	}
+
+	/**
+	 * The cross pocket a clicker's base sits in, {@link #doubleClickerBaseCutout()}, cut from z = 0 (its wide
+	 * flange end) to z = 4 (its narrow end, where the tip goes on). Its {@link Kind#CROSS_POCKET} point is at the
+	 * origin facing -z, out of the face the flange end opens on; it holds the base's flats at quarter turns.
+	 */
+	public Feature crossPocket()
+	{
+		return new Feature(doubleClickerBaseCutout(),
+				List.of(new ConnectionPoint(Kind.CROSS_POCKET, 0, 0, 0, Direction.Z_MINUS, Turn.QUARTER)));
+	}
+
+	/**
+	 * The round pocket, {@link #roundClickerBaseCutout()}, cut like {@link #crossPocket()}: its
+	 * {@link Kind#ROUND_POCKET} point at the origin facing -z, free to turn.
+	 */
+	public Feature roundPocket()
+	{
+		return new Feature(roundClickerBaseCutout(),
+				List.of(new ConnectionPoint(Kind.ROUND_POCKET, 0, 0, 0, Direction.Z_MINUS, Turn.FREE)));
 	}
 
 	private Geometry3D clickerBase(double extraLength)
@@ -333,6 +372,25 @@ public class Features
 			row.add(g);
 		}
 		return csg.union3D(row);
+	}
+
+	/** {@link #make2DGrid} for a feature: the same shapes in the same order, united, with every copy's points. */
+	private Feature makeFeatureGrid(double offSet, double spacing, int xCount, int yCount, Feature feature)
+	{
+		List<Feature> grid = new ArrayList<>();
+		for(int y = 0; y < yCount; ++y)
+		{
+			for(int x = 0; x < xCount; ++x)
+			{
+				grid.add(feature.transform(csg, csg.translate3D(offSet + spacing*x, offSet + spacing*y, 0)));
+			}
+		}
+		List<Geometry3D> shapes = new ArrayList<>();
+		for(Feature f : grid)
+		{
+			shapes.add(f.shape());
+		}
+		return new Feature(csg.union3D(shapes), Feature.pointsOf(grid));
 	}
 
 	private Geometry3D make2DGrid(double offSet, double spacing, int xCount, int yCount, Geometry3D geometry)
