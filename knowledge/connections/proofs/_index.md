@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open before proving a part's declared points — the probes per kind, the lattice scans and their blind spots (45° faces, the clicker tip inside a cell, the bearing parts' off-lattice heights), the scale 0.5 check, the three assemblies, and the zero-difference ShapeCheck."
+summary: "Open before proving declared points — probes per kind, the lattice scans and their blind spots (45° faces, the clicker tip inside a cell, bearing parts off the lattice in z), the scale 0.5 check, three assemblies, the zero-difference ShapeCheck."
 verified: 2026-12-11
 ---
 
