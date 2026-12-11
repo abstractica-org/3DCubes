@@ -26,7 +26,8 @@ import java.util.Set;
  * flange end (1.5 mm deep) and 5.6 at its narrow end, the cross pocket's slots 7.1 mm wide, plates 4 mm thick,
  * ball radius 2; the bearing joint's (fixed millimetres): the bearing seat radius 8.05 and 2.2 deep, the bearing ring
  * radius 4.2 to 8, the insert pocket's arms 4 mm wide to radius 10 and 1.4 deep, the insert's boss radius 5.4 and
- * 3 long, an axle hole radius 4.5 at most, its wall at least 1.3 mm deep (the thin spacer is 1.4); the axle's shaft radius 4.05, head 5.05, lip 4.65 and its end slit 2.4 wide. All are nominal sizes at {@code scale} 1; a probe made for another scale multiplies every
+ * 3 long, an axle hole radius 4.5 at most, its
+ * wall solid 1 to 1.3 mm in (the thin spacer is 1.4 mm thick); the axle's shaft radius 4.05, head 5.05, lip 4.65 and its end slit 2.4 wide. All are nominal sizes at {@code scale} 1; a probe made for another scale multiplies every
  * size by it, so a point whose feature ignores the scale is rejected.
  * <p>
  * {@link #scan} runs the hollow probes at every 4 mm lattice point of every face of the part's bounding box,

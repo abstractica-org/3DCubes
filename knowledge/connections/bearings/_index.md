@@ -30,7 +30,7 @@ verified: 2026-12-11
   - Turn is the shaft's: FIXED with the long slit (the newer axles), HALF without (the older).
 - The bearing housing (run 13): `housing/`.
 - The thin spacer (run 14): `BBSpacer` (`bbThinSpacer`, old code, points by hand in
-  `bbThinSpacerPart`), a 10.4 mm washer 1.4 mm thick whose hole grips the axle's flats: an
+  `bbThinSpacerPart`), a 10.4 mm washer (the printed file: 10 mm, pinned to the code) 1.4 mm thick whose hole grips the axle's flats: an
   `AXLE_HOLE` at each face, HALF. To fit it, the `AXLE_HOLE` probe's wall band moved from 1–2 mm
   in to 1–1.3 mm in: it cannot start nearer the face, because the inserts' coned top thins the
   wall to nothing at the opening. Every scan finds what it found before, and

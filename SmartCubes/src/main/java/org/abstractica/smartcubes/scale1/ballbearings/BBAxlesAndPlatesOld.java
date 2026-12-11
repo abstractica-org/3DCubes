@@ -185,7 +185,8 @@ public class BBAxlesAndPlatesOld
 	}
 
 	/**
-	 * {@code BBAndAxles/BBSpacer.stl}: {@link #bbThinSpacer()}, a 10.4 mm washer 1.4 mm thick on an axle, with points
+	 * {@code BBAndAxles/BBSpacer.stl}: {@link #bbThinSpacer()}, a 10.4 mm washer 1.4 mm thick on an axle (the printed
+	 * file is 10 mm across; the part is pinned to the code, code-pins.tsv), with points
 	 * written here by hand beside the old code: an {@link Kind#AXLE_HOLE} opening at each face (z = 0 facing -z,
 	 * z = 1.4 facing +z). Its hole grips the axle's two flats, so it turns with the axle at half turns.
 	 */
