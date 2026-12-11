@@ -1,10 +1,11 @@
 # STARTUP — 3dcubes
 
-Handoff from driven run 13 (2026-12-11, session 8941419e): phase 7 for the bearing housing merged. Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0013.md` first.
+Handoff from driven run 14 (2026-12-11, session d0e9420f): phase 7 for the thin spacer merged; Tog's `CLAUDE.md` ruling carried out. Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0014.md` first.
 
 ## Where it stands
 
-- Phases 1–6 done. **Phase 7: bars, clickers (run 8), plates (run 9), diagonal braces (run 10), the bearing joint (run 11), the axles (run 12) and the bearing housing (run 13: `BBExtension`, rings A–D, `BBSingleSupportPlate`) declare their points.**
+- Phases 1–6 done. **Phase 7: bars, clickers (run 8), plates (run 9), diagonal braces (run 10), the bearing joint (run 11), the axles (run 12) the bearing housing (run 13: `BBExtension`, rings A–D, `BBSingleSupportPlate`) and the thin spacer (run 14: `BBSpacer`, two `AXLE_HOLE`s, HALF, by hand in `BBAxlesAndPlatesOld.bbThinSpacerPart`) declare their points.**
+  - Run 14 narrowed the `AXLE_HOLE` probe's wall band to 1–1.3 mm in (was 1–2) so the 1.4 mm spacer fits; it cannot start nearer the face (the inserts' coned top fails). `ProbesCanFailTest.axleHoleProbe_…` proves wrong washers are still rejected.
   - Model: in `base/connection/` (`ConnectionPoint` = `Kind` + position + `Direction` + `Turn`; `Feature` = shape + points) and `base/MadePart`.
   - Sixteen kinds:
     - seven core kinds (`Probes.CORE_KINDS`): hole opening, dimple, clicker tip, clicker base, `CROSS_POCKET`, `ROUND_POCKET`, `BALL`;
@@ -24,10 +25,10 @@ Handoff from driven run 13 (2026-12-11, session 8941419e): phase 7 for the beari
   - A test keeps every kind in one of the two lists.
   - Scale 0.5 for the core parts; the bearing parts take no scale.
   - `ThreeAssembliesTest`.
-  - `ShapeCheck`: 110 parts, zero tolerance. Runs 9–13 all the same bytes.
+  - `ShapeCheck`: 110 parts, zero tolerance. Runs 9–14 all the same bytes.
   - Limits: `knowledge/connections/proofs/`.
 - Turn rule (ruled 2026-12-11): the symmetry of the touching surface. `JointRule` (test code) does not detect locking loops (phase 8).
-- From `SmartCubes/`: `mvn -q -o verify` runs **293 tests in about 10 minutes**, with no OpenSCAD needed.
+- From `SmartCubes/`: `mvn -q -o verify` runs **296 tests in about 10 minutes**, with no OpenSCAD needed.
   - It takes over 10 minutes, so run it with `run_in_background` and a timeout above the 10-minute default.
   - Never `pkill -f` a pattern that is also in your own command line: it kills itself.
 - Generate (Manifold, into `build/parts/`): `mvn -q -o compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java -Dexec.mainClass=org.abstractica.smartcubes.Generate [-Dexec.args="[--backend openscad] [<path substring>|--list]"]`.
@@ -40,15 +41,14 @@ Handoff from driven run 13 (2026-12-11, session 8941419e): phase 7 for the beari
   - `points.py` has no colours for the plates' three kinds or the six bearing kinds: it stops with a KeyError.
   - Both use their own Xvfb on :97; kill it by pid.
 - A 3D page of the bars' and clickers' points: https://claude.ai/artifact/AUvJwhYUkjcJqKQzgREpuP (Tog's, private).
-- README is at the 400-word limit (`kt check` fails at 401). `CLAUDE.md`'s stale baseline rule is now a decision record (below).
+- README is at the 400-word limit (`kt check` fails at 401).
 - Session logs are git-ignored here (public repo); crystallized markers live only on disk.
 
 ## Open decision records (Tog's)
 
 - `decisions/2026-12-11-what-does-the-axle-lock-axlelock-join.md`: what `AxleLock` joins; declare its points from his answer.
-- `decisions/2026-12-11-should-claude-md-s-rule-committed-stls-are-the.md`: reword `CLAUDE.md`'s baseline rule (recommended wording in the record).
 
-Neither blocks the next scope.
+It does not block the next scope.
 
 ## Later questions, Tog's, not yet records
 
@@ -59,9 +59,9 @@ Neither blocks the next scope.
 
 Phase 7 continues, one family per pull request, each with `ShapeCheck` before/after (zero difference) and a fresh-context review:
 
-1. **`BBSpacer`** (`BBAxlesAndPlatesOld.bbThinSpacer`, a 10.4 mm washer 1.4 mm thick gripping the axle's flats): its `AXLE_HOLE` openings fail the probe, whose wall region is 1–2 mm deep. Find a probe change that does not weaken it (e.g. an added alternative proven by `ProbesCanFailTest`), or ask Tog with a record. Run 13 tried and removed it.
-2. Then the wheel and the tyre.
-3. `AxleLock`, once Tog has answered its record.
+1. **The wheel and the tyre** (`scale1/wheels/`): read what they join (the axle? a bar's hole?) from the code; new kinds only if no existing one fits, each in a list of `BearingConnectionsTest`'s kinds test or its own.
+2. `AxleLock`, once Tog has answered its record.
+3. Housekeeping: `knowledge/connections/bearings/_index.md` is 863 words (`kt check` warns past 800): move its plate/bearing facts into a child.
 4. Optional: a `HOLE` probe that checks the click ridge (then the tall rings can be scanned for every kind); colours for the new kinds in `points.py`.
 
 Facts:
