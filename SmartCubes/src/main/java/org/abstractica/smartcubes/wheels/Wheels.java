@@ -4,6 +4,12 @@ import org.abstractica.javacsg.Geometry3D;
 import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.javacsg.JavaCSGFactory;
 import org.abstractica.smartcubes.base.Features;
+import org.abstractica.smartcubes.base.MadePart;
+import org.abstractica.smartcubes.base.connection.ConnectionPoint;
+import org.abstractica.smartcubes.base.connection.Direction;
+import org.abstractica.smartcubes.base.connection.Feature;
+import org.abstractica.smartcubes.base.connection.Kind;
+import org.abstractica.smartcubes.base.connection.Turn;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +25,30 @@ public class Wheels
 		this.angularResolution = angularResolution;
 	}
 
+	/** {@code Wheels/Tire.stl}: {@link #tirePart}'s shape. */
 	public Geometry3D tire(double height, double outerDiameter, double thickness, double slitSize, double slitWidth)
+	{
+		return tirePart(height, outerDiameter, thickness, slitSize, slitWidth).shape();
+	}
+
+	/**
+	 * The tyre, standing on z = 0 about the z axis, printed as it is made. Its points: a {@link Kind#TYRE} on the axis at
+	 * the ridge's mid-plane ({@code height / 2}), one facing each way along the axis (it fits either way up).
+	 */
+	public MadePart tirePart(double height, double outerDiameter, double thickness, double slitSize, double slitWidth)
+	{
+		return new MadePart("Tire", tireShape(height, outerDiameter, thickness, slitSize, slitWidth),
+				midPlanePoints(Kind.TYRE, height), csg.identity3D());
+	}
+
+	/** The two points of a rim or tyre: on the axis at the mid-plane, facing each way along it; round, so free. */
+	private static List<ConnectionPoint> midPlanePoints(Kind kind, double height)
+	{
+		return List.of(new ConnectionPoint(kind, 0, 0, height / 2, Direction.Z_PLUS, Turn.FREE),
+				new ConnectionPoint(kind, 0, 0, height / 2, Direction.Z_MINUS, Turn.FREE));
+	}
+
+	private Geometry3D tireShape(double height, double outerDiameter, double thickness, double slitSize, double slitWidth)
 	{
 		double h = (height - 2*slitSize - slitWidth)/2;
 		double d1 = outerDiameter - 2*thickness;
@@ -45,10 +74,22 @@ public class Wheels
 		return tire;
 	}
 
+	/** {@code Wheels/Wheel.stl}: {@link #wheelPart}'s shape. */
 	public Geometry3D wheel(double height, double outerDiameter, double thickness, double slitSize, double slitWidth)
 	{
+		return wheelPart(height, outerDiameter, thickness, slitSize, slitWidth).shape();
+	}
+
+	/**
+	 * The wheel, standing on z = 0 about the z axis, printed as it is made. Its hub is a one-cell brick (24 mm along z
+	 * whatever the height): a clicker hole along the axis, a {@link Kind#HOLE} at each end (z = 0 facing -z, z = 24
+	 * facing +z), and four dimples in each end face at (±8, ±8). Its rim's groove, where the tyre sits: a {@link Kind#RIM}
+	 * on the axis at the mid-plane ({@code height / 2}), one facing each way along the axis.
+	 */
+	public MadePart wheelPart(double height, double outerDiameter, double thickness, double slitSize, double slitWidth)
+	{
 		List<Geometry3D> cutouts = new ArrayList<>();
-		Geometry3D tire = tire(height, outerDiameter, thickness, slitSize, slitWidth);
+		Geometry3D tire = tireShape(height, outerDiameter, thickness, slitSize, slitWidth);
 		cutouts.add(tire);
 		Geometry3D rimCutout = csg.cylinder3D(outerDiameter-4*thickness, height, angularResolution, false);
 		cutouts.add(rimCutout);
@@ -67,15 +108,16 @@ public class Wheels
 		}
 		Geometry3D wheel = csg.union3D(union);
 		Features features = new Features(csg, 1, angularResolution);
-		List<Geometry3D> featureCutouts = new ArrayList<>();
-		featureCutouts.add(features.brickAxleCutout(3));
+		Feature hole = features.clickerHole(3);
 		Geometry3D sphere = features.brickCenterSphereCutout();
 		sphere = csg.translate3DZ(12).transform(sphere);
-		featureCutouts.add(sphere);
-		featureCutouts.add(csg.translate3D(-12,-12, 0).transform(features.ballCutoutGrid(2,2, 0)));
-		featureCutouts.add(csg.translate3D(-12, -12, 0).transform(features.ballCutoutGrid(2,2, 24)));
+		Feature bottomDimples = features.dimpleGrid(2, 2, 0, Direction.Z_MINUS).transform(csg, csg.translate3D(-12, -12, 0));
+		Feature topDimples = features.dimpleGrid(2, 2, 24, Direction.Z_PLUS).transform(csg, csg.translate3D(-12, -12, 0));
+		List<Geometry3D> featureCutouts = List.of(hole.shape(), sphere, bottomDimples.shape(), topDimples.shape());
 		wheel = csg.difference3D(wheel, featureCutouts);
-		return wheel;
+		List<ConnectionPoint> points = new ArrayList<>(Feature.pointsOf(List.of(hole, bottomDimples, topDimples)));
+		points.addAll(midPlanePoints(Kind.RIM, height));
+		return new MadePart("Wheel", wheel, points, csg.identity3D());
 	}
 
 	public static void main(String[] args)

@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open before declaring a part's connection points (phase 7) — the ruled point model and the Features helpers returning shape and points together. Two children — proofs (probes, scans, ShapeCheck) and bearings (facts for the bearing parts)."
+summary: "Open before declaring a part's connection points (phase 7) — the ruled point model, the Features helpers returning shape and points, the wheel's and tyre's points. Two children — proofs (probes, scans, ShapeCheck) and bearings (the bearing parts' facts)."
 verified: 2026-12-11
 ---
 
@@ -10,8 +10,8 @@ Tog ruled option A of `decisions/2026-12-10-how-should-a-smartcubes-part-declare
 (2026-12-11): each point is written by the code that cuts its feature. Run 8 built it for the
 bars and the clickers, run 9 for the plates, run 10 for the diagonal braces, run 11 for the
 bearing joint's plates, inserts and bearing stand-in, run 12 for the axles, run 13 for the bearing
-housing, its rings and support plate (their facts: `bearings/`), run 14 for the thin spacer, run 15 for the axle lock; the
-wheel and tyre follow.
+housing, its rings and support plate (their facts: `bearings/`), run 14 for the thin spacer, run 15 for the axle lock,
+run 16 for the wheel and tyre (phase 7's last family).
 
 ## The model (`base/connection/`, `base/MadePart`)
 
@@ -34,10 +34,14 @@ wheel and tyre follow.
   way it sticks out: it meets a bar's dimple. `Features.crossPocket`, `roundPocket`, `ball`,
   `ballGrid`.
 - `MadePart` = name, shape, points, print turn; `printShape()` is what the STL holds.
-  `BasicBricks.bar`, `CrossBricks.crossBrickPart`, `Clickers.baseClicker` / `doubleBaseClicker`; the plates' `…Part` methods
+  `BasicBricks.bar`, `CrossBricks.crossBrickPart`, `Wheels.wheelPart` / `tirePart`, `Clickers.baseClicker` / `doubleBaseClicker`; the plates' `…Part` methods
   (`PlatesOld`, `BasePlates`), `SimplePlates.plate`, each instance's `madePart`. The older
   `Geometry3D` methods return `.shape()`. `PlateOfCorners` declares none: a print layout with
-  corners turned 45°. The older `Part` interface (motor bricks; the plate instances keep it as a thin wrapper over `madePart`) grows into this later.
+  corners turned 45°. The wheel (`Wheel`, run 16): its hub is a one-cell brick along z, a clicker hole (`HOLE` at
+  z = 0 and 24) and four dimples per end face at (±8, ±8), from `Features.clickerHole` and `dimpleGrid`; the
+  tyre sits in its rim's groove: `RIM` on the wheel and `TYRE` on the tyre (`Tire`), each on the axis at the
+  mid-plane (z = 12), one facing each way (it fits either way up), free by the turn rule (round; the stretched
+  tyre's friction holds it in practice). The older `Part` interface (motor bricks; the plate instances keep it as a thin wrapper over `madePart`) grows into this later.
 
 ## The proofs
 

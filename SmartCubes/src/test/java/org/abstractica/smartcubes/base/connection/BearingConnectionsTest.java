@@ -47,10 +47,11 @@ class BearingConnectionsTest
 			Kind.INSERT_KEY, Kind.INSERT_BOSS, Kind.AXLE_HOLE, Kind.AXLE_HEAD, Kind.AXLE_SNAP, Kind.RING, Kind.AXLE_LOCK);
 
 	@Test
-	void kinds_areTheCoreSevenAndTheBearingTen()
+	void kinds_areTheCoreSevenTheBearingTenAndTheWheelTwo()
 	{
 		List<Kind> all = new ArrayList<>(Probes.CORE_KINDS);
 		all.addAll(BEARING_KINDS);
+		all.addAll(WheelConnectionsTest.WHEEL_KINDS);
 		assertEquals(List.of(Kind.values()), all, "a new kind must join one list, so some scan looks for it");
 	}
 

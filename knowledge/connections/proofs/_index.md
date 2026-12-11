@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open before proving declared points — probes per kind, the lattice scans and their blind spots (45° faces, the clicker tip inside a cell, bearing parts off the lattice in z), the scale 0.5 check, three assemblies, the zero-difference ShapeCheck."
+summary: "Open before proving declared points — probes per kind, the lattice scans and their blind spots (45° faces, a cell's clicker tip, off-lattice bearing heights, the wheel scanned near its axis), scale 0.5, three assemblies, the zero-difference ShapeCheck."
 verified: 2026-12-11
 ---
 
@@ -32,6 +32,11 @@ verified: 2026-12-11
   from the point, so the scan's cut-out cube grew from 19 to 20 mm. The axle-hole probe needs
   room past the opening out to its wall's radius, or a plane inside the hole passes for one.
   Not checked at scale 0.5: they take no scale.
+- Wheel and tyre (run 16): `RIM` and `TYRE` probes are eight small cylinders round the axis between the
+  spokes: groove (radius 89–91, ±3 mm) empty and rim solid inside and beside it; the tyre the complement.
+  They reach about 97 mm, so scans check them on the whole part. `Probes.scanPlanesNearAxis` scans the 200 mm
+  wheel only near its axis (16 mm for holes and dimples, 8 mm for rim and tyre), heights 0–24; on a bar and
+  a plate the two kinds find nothing.
 - Scale 0.5: every part's points halve and fit half-size probes, except `SimplePlates.generatePlate`,
   whose cells, offsets and thickness are literal millimetres (left out, stated in the test).
 - `ThreeAssembliesTest` with a test-code `JointRule` (run 9): Tog's three assemblies come out
@@ -45,6 +50,6 @@ verified: 2026-12-11
 - `baseline/ShapeCheck`: every part (91 + 14 plate instances + the `SimplePlates` demo + 4
   extra bar shapes) saved before and after a step, compared by bytes, else by Manifold's
   symmetric-difference volume, zero tolerance. Run 8's bar and clicker step, run 9's plates, run 10's braces and
-  run 11's bearing parts: all 110 the same bytes; a 4 mm dimple shift fails it.
+  run 11's bearing parts and run 16's wheel and tyre: all 110 the same bytes; a 4 mm dimple shift fails it.
 - Probe at resolution 32 (points do not depend on resolution; the test checks that): the 12
   catalogue bars at 128 took two minutes, at 32 about 30 s.
