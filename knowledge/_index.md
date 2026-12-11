@@ -21,6 +21,7 @@ It belongs to the CSG family in abstractica-org, coordinated by the private proj
 - FunWithCubes — three earlier tries (32, 8 and 6 mm units), superseded 2023-10-24; removed from `main` by Tog's ruling (2026-12-10), kept at the tag `funwithcubes-final` — an archive only, never moved or deleted (the delegation keeps it for Tog). Its one live trace is `BBPlate`, carried forward from `getThrustBBPlate` (see `connections/`).
 - `decisions/` — decision records for the owner; the open ones are listed in `STARTUP.md`.
 - `connections/` — phase 7's connection points: the model; its children the proofs (probes, scans, the before/after shape check) and the bearing facts.
+- `structures/` — phase 8: the structure model (parts in grid cells, joints), the fixed and plain rotating recipes, the joint rule in main code, the held-still check, and their proofs.
 - `known-problems/` — what the survey of 2026-12-10 and phases 1–6 found wrong or odd, and how each stands.
 
 The design model behind phases 7–9 is in `PLAN.md` ("The model behind phases 7–9"): 16 mm cells, points on a 4 mm lattice, the grid size a parameter; a structure is parts in cells joined by fixed joints (one of four quarter turns) or rotating ones (turn plate or thrust bearing), each taking 8 mm between the bars; recipes turn each joint into real parts, and the joint rule checks every recipe.
