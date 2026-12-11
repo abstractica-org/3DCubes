@@ -92,7 +92,20 @@ public class BBAxlesAndPlates
 		return new MadePart(name, axle, points, csg.rotate3DX(csg.degrees(90)));
 	}
 
+	/** {@code BBAndAxles/AxleLock.stl}: {@link #axleLockPart}'s print shape. */
 	public Geometry3D axleLock()
+	{
+		return axleLockPart().printShape();
+	}
+
+	/**
+	 * The axle lock, standing along +z with its head at the bottom (a 2 mm slice, 0.4 mm thinner than the axle's end
+	 * slit, of a short axle's profile, split by a 4 mm gap from z = 2 into two prongs), turned to lie along -y for
+	 * printing. Its one point (Tog's ruling, 2026-12-11, decisions/2026-12-11-what-does-the-axle-lock-axlelock-join.md):
+	 * an {@link Kind#AXLE_LOCK} at the barbs' shoulder (z = 7, facing -z, towards the head), where they catch the
+	 * hole's inner edge.
+	 */
+	public MadePart axleLockPart()
 	{
 		Geometry2D profile = axleProfile(5, false);
 		Geometry3D lock = csg.rotateExtrude(csg.degrees(360), angularResolution, profile);
@@ -101,8 +114,9 @@ public class BBAxlesAndPlates
 		Geometry3D slit = csg.box3D(4, 16, 15, false);
 		slit = csg.translate3DZ(2).transform(slit);
 		lock = csg.difference3D(lock, slit);
-		lock = csg.rotate3DX(csg.degrees(90)).transform(lock);
-		return lock;
+		return new MadePart("AxleLock", lock,
+				List.of(new ConnectionPoint(Kind.AXLE_LOCK, 0, 0, 7, Direction.Z_MINUS, Turn.HALF)),
+				csg.rotate3DX(csg.degrees(90)));
 	}
 
 	public Geometry3D bbDummy()

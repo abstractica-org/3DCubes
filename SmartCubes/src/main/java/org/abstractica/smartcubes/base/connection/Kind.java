@@ -4,7 +4,7 @@ package org.abstractica.smartcubes.base.connection;
  * What a connection point is. The list grows as more parts declare their points (phase 7 of PLAN.md);
  * the first four are the bars' and the clickers', the next three the plates', the next six the bearing joint's
  * ({@code BBAxlesAndPlates}; their sizes are fixed millimetres, for the bought 16 mm thrust bearing and 8 mm axle), the
- * next two the axle's ends, the last the bearing housing's rings.
+ * next two the axle's ends, then the bearing housing's rings, the last the axle lock's barbs.
  */
 public enum Kind
 {
@@ -86,5 +86,15 @@ public enum Kind
 	 * face or another ring's face; its 11 mm hole clears the axle, so it touches only the bearing's outer part.
 	 * Round: free.
 	 */
-	RING
+	RING,
+	/**
+	 * The axle lock's barbs ({@code AxleLock}: a 2 mm slice of a short axle, its two prongs split by a 4 mm gap, each
+	 * ending in a barb shaped like the axle's lip). Tog (2026-12-11): the lock slides into the slit at an axle's snap
+	 * end, after that end has gone through a hole, to stop the end squeezing; its barbs catch the hole's inner edge.
+	 * The lock is thinner than the slit, so nothing but its barbs sets how deep it goes. The point is where the barbs
+	 * catch: on the lock's axis at their shoulder, where the 9.3 mm barbs meet the prongs, facing along the prongs
+	 * towards the lock's head, as an {@link #AXLE_SNAP} faces. Catches on an {@link #AXLE_HOLE}'s opening, the lock in
+	 * the slit of an axle whose snap end is through that hole. Flat, it fits the slit either way round: half.
+	 */
+	AXLE_LOCK
 }
