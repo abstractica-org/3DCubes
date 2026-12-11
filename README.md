@@ -19,7 +19,7 @@ Which file to print, with sizes and the ready print projects: [docs/parts.md](do
 
 ## Status
 
-**Alive** — the parts are printed and used. Being brought up to date: one command (`Generate`) makes all 91 parts with the Manifold backend, with no OpenSCAD to install, and `mvn verify` checks every one of them against recorded measurements (see [`SmartCubes/baseline/`](SmartCubes/baseline/README.md)). Bars, clickers, plates, diagonal braces, the bearing joint, the axles and the bearing housing declare where they connect; the spacer and the wheel are next, toward structures built from fixed and turning joints ([`PLAN.md`](PLAN.md)). (2026-12-11)
+**Alive** — the parts are printed and used. Being brought up to date: one command (`Generate`) makes all 91 parts with the Manifold backend, with no OpenSCAD to install, and `mvn verify` checks every one of them against recorded measurements (see [`SmartCubes/baseline/`](SmartCubes/baseline/README.md)). Most parts, up to the bearing housing, declare where they connect; the spacer and the wheel are next, toward structures built from fixed and turning joints ([`PLAN.md`](PLAN.md)). (2026-12-11)
 
 ## Documentation
 
