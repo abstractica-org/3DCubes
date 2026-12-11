@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open before declaring a part's connection points (phase 7) — the ruled point model, Features helpers returning shape and points together, the probes and lattice scan that prove them, and the zero-difference ShapeCheck."
+summary: "Open before declaring a part's connection points (phase 7) — the ruled point model and the Features helpers returning shape and points together. Two children — proofs (probes, scans, ShapeCheck) and bearings (facts for the bearing parts)."
 verified: 2026-12-11
 ---
 
@@ -39,35 +39,5 @@ follow (their facts: `bearings/`).
 
 ## The proofs
 
-- Probes (test `Probes`): per kind, regions in the point's frame that must be empty or solid.
-  `ProbesCanFailTest` shows each declared point rejected when moved 4 mm, turned, or given
-  another kind.
-- Lattice scans: the bars keep run 8's scan of the bounding-box faces (holes and dimples only, so a pocket or axle hole cut into a bar is invisible to it). The
-  plates have `Probes.scanLattice`: every 4 mm lattice point inside the bounding box, all six
-  directions, all seven kinds, so it sees the corner plates' inner faces; it runs on one plate
-  per construction (nine), not all 28, to keep `verify` near 4 minutes. Neither sees a feature
-  off the lattice or on a 45° face (braces, `PlateOfCorners`).
-- Braces (`CrossBricks.crossBrickPart`, run 10): every feature is axis-aligned on the lattice; the
-  two 45° faces carry none. The end-face holes run one bar width in and end inside the brace, so
-  only their outer opening is declared (`outerEnd`); the hole probe needs room just beyond an
-  opening, which a blind end lacks. The test writes the expected points from the grid (cells
-  |a − b| ≤ w − 1 for holes, corners |a − b| ≤ w), not from the code. Its full-lattice scan
-  leaves out the clicker tip: inside a cell, where three holes and the centre sphere meet, the tip
-  probe fits where no tip is, so `scanLattice` with tips is only for parts without such cells
-  (plates). Scans run on 2×1×1 and 2×2×2 (about 1.5 minutes for the latter).
-- Scale 0.5: every part's points halve and fit half-size probes, except `SimplePlates.generatePlate`,
-  whose cells, offsets and thickness are literal millimetres (left out, stated in the test).
-- `ThreeAssembliesTest` with a test-code `JointRule` (run 9): Tog's three assemblies come out
-  rigid / the upper bar turns / rigid. To apply the two-part rule to a structure, parts that
-  hold each other merge into rigid bodies and the rule is applied again between bodies. The turn
-  plate comes out a free body (its only contact is the free round pocket; its flat face on the
-  bar is not a declared point): physically a clamped spacer, which changes no answer.
-- Not tested yet: the turn rule itself (it follows from which helper cuts the feature). The tip
-  probe expects a clicker's own flange behind the tip plane; the motor adapters' tips will need
-  their own probe.
-- `baseline/ShapeCheck`: every part (91 + 14 plate instances + the `SimplePlates` demo + 4
-  extra bar shapes) saved before and after a step, compared by bytes, else by Manifold's
-  symmetric-difference volume, zero tolerance. Run 8's bar and clicker step and run 9's plates:
-  all 110 the same bytes; a 4 mm dimple shift fails it.
-- Probe at resolution 32 (points do not depend on resolution; the test checks that): the 12
-  catalogue bars at 128 took two minutes, at 32 about 30 s.
+Probes per kind, lattice scans, the scale 0.5 check, Tog's three assemblies and the
+zero-difference `ShapeCheck`, with each one's limits: `proofs/`.

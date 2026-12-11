@@ -262,4 +262,4 @@ the editor.
   code; a full-lattice scan (2×1×1, 2×2×2) finds exactly them, with every kind
   but the clicker tip (inside a cell its probe fits where no tip is; nothing
   sticks out of a brace). Scale 0.5 checked. `ShapeCheck`: all 110 parts the
-  same bytes. Next: the bearing parts.
+  same bytes. `mvn verify`: 246 tests, about 7 minutes. Next: the bearing parts.

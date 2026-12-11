@@ -10,6 +10,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -17,6 +18,8 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -106,8 +109,8 @@ class CrossBrickConnectionsTest
 		MadePart brace = new CrossBricks(CSG, 1.0, RES).crossBrickPart(3, 2, 1);
 		Probes probes = new Probes(CSG);
 		// the right face is at x = 32 + 40; its hole at y = 32 + 28 runs in to x = 32
-		assertEquals(null, probes.check(brace.shape(), new ConnectionPoint(Kind.HOLE, 72, 60, 12, Direction.X_PLUS, Turn.FREE)));
-		assertTrue(probes.check(brace.shape(), new ConnectionPoint(Kind.HOLE, 32, 60, 12, Direction.X_MINUS, Turn.FREE)) != null);
+		assertNull(probes.check(brace.shape(), new ConnectionPoint(Kind.HOLE, 72, 60, 12, Direction.X_PLUS, Turn.FREE)));
+		assertNotNull(probes.check(brace.shape(), new ConnectionPoint(Kind.HOLE, 32, 60, 12, Direction.X_MINUS, Turn.FREE)));
 	}
 
 	/** The points the grid description gives, at scale 1. */
@@ -178,7 +181,7 @@ class CrossBrickConnectionsTest
 
 	private static void assertScanFindsExactlyTheDeclared(MadePart part, Probes probes)
 	{
-		List<Kind> kinds = new java.util.ArrayList<>(List.of(Kind.values()));
+		List<Kind> kinds = new ArrayList<>(List.of(Kind.values()));
 		kinds.remove(Kind.CLICKER_TIP);
 		Set<ConnectionPoint> found = probes.scanLattice(part, kinds);
 		Set<ConnectionPoint> declared = new HashSet<>(part.points());
