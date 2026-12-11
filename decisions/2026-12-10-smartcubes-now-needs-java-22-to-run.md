@@ -1,10 +1,11 @@
 ---
 id: 2026-12-10-smartcubes-now-needs-java-22-to-run
 title: "SmartCubes now needs Java 22 to run, but its build file still says Java 21: raise it?"
-status: proposed
+status: ruled
 stakes: low
 confidence: 82
 opened: 2026-12-10
+ruled: 2026-12-11
 repo: 3dcubes
 by: 906158e5-5d44-409b-abc4-e41204948d39
 recommends: raise-it-to-22
@@ -54,3 +55,7 @@ Raise it to 22. It is the smallest change that makes the build file tell the tru
 ## If nothing is decided
 
 The build file stays at Java 21. SmartCubes keeps working on Java 22 or newer, as the documentation says, and fails at run time on Java 21.
+
+## Ruling
+
+**Raise it to 22** (`raise-it-to-22`). Tog, 2026-12-11, from the project pages.
