@@ -1,7 +1,7 @@
 ---
 id: 2026-12-11-approve-the-autopilot-delegation-for-3dcubes-reworded
 title: "Approve the autopilot delegation for 3dcubes, reworded for today's repository"
-status: ruled
+status: done
 stakes: low
 confidence: 85
 opened: 2026-12-11
@@ -112,3 +112,7 @@ The file keeps its 2026-12-10 wording. Driven runs keep working from it, reading
 ## Ruling
 
 **Approve as drafted** (`approve-as-drafted`). Tog, 2026-12-11, from the project pages.
+
+## Done
+
+2026-12-11: `tools/autopilot/DELEGATION.md` carries the drafted wording (written with the ruling, commit ac1f221); run 9 confirmed it word for word and closed the record.
