@@ -2,7 +2,8 @@ package org.abstractica.smartcubes.base.connection;
 
 /**
  * What a connection point is. The list grows as more parts declare their points (phase 7 of PLAN.md);
- * the first four are the bars' and the clickers', the last three the plates'.
+ * the first four are the bars' and the clickers', the next three the plates', the last six the bearing joint's
+ * ({@code BBAxlesAndPlates}; their sizes are fixed millimetres, for the bought 16 mm thrust bearing and 8 mm axle).
  */
 public enum Kind
 {
@@ -27,7 +28,42 @@ public enum Kind
 	ROUND_POCKET,
 	/**
 	 * A plate's 4 mm ball ({@code Features.ballAddon}), half of it standing out of the plate's face: its position
-	 * is the ball's centre, on that face, facing the way it sticks out. Sits in a {@link #DIMPLE}.
+	 * is the ball's centre, on that face, facing the way it sticks out. Sits in a {@link #DIMPLE}. The position is
+	 * always on the face, where the plate meets the bar: a bearing plate's balls are set 0.2 mm into its face, so
+	 * their point is on the face, 0.2 mm beyond their centre (the probe fits at either height; the test's drawn list
+	 * of points is what checks it).
 	 */
-	BALL
+	BALL,
+	/**
+	 * A seat for one ring of the 16 mm thrust bearing (a bearing plate's 16.1 mm recess): its position is on the axis
+	 * at the seat's floor, where the ring's face touches, facing out of the face the seat opens on. Meets a
+	 * {@link #BEARING}.
+	 */
+	BEARING_SEAT,
+	/**
+	 * An end face of the 16 mm thrust bearing (bought; {@code BBDummy} is its printed stand-in): on the axis at that
+	 * face, facing out of it. Sits on a {@link #BEARING_SEAT}.
+	 */
+	BEARING,
+	/**
+	 * A bearing plate's cross-shaped insert pocket (two 4 mm arms, 20 mm long, 1.4 mm deep): on the axis at the face
+	 * it opens on, facing out of it. Holds an {@link #INSERT_KEY} at four quarter turns.
+	 */
+	INSERT_POCKET,
+	/**
+	 * An insert's cross key: on the axis at the plane where the key ends and the boss starts, facing the way the key
+	 * sticks out. Sits in an {@link #INSERT_POCKET}.
+	 */
+	INSERT_KEY,
+	/**
+	 * An insert's 10.8 mm round boss: on the axis at the same plane as its key, facing the way the boss sticks out.
+	 * Goes into a {@link #HOLE}.
+	 */
+	INSERT_BOSS,
+	/**
+	 * An opening of a hole the 8 mm axle passes through (an insert, the bearing): on the axis at the face it opens on,
+	 * facing out of it. Its turn says whether the axle spins in it (round: free) or is held (flats: half; flats and a
+	 * ridge in the axle's slit: fixed).
+	 */
+	AXLE_HOLE
 }

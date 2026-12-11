@@ -181,7 +181,7 @@ class CrossBrickConnectionsTest
 
 	private static void assertScanFindsExactlyTheDeclared(MadePart part, Probes probes)
 	{
-		List<Kind> kinds = new ArrayList<>(List.of(Kind.values()));
+		List<Kind> kinds = new ArrayList<>(Probes.CORE_KINDS);
 		kinds.remove(Kind.CLICKER_TIP);
 		Set<ConnectionPoint> found = probes.scanLattice(part, kinds);
 		Set<ConnectionPoint> declared = new HashSet<>(part.points());

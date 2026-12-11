@@ -1,10 +1,29 @@
 ---
 type: project-node
-summary: "Open before declaring the bearing parts' points — what the code says about the plates' features and the bearing joint (BBPlate, inserts, the 8 mm stack, the weak lock), read from the code on 2026-12-11."
+summary: "Open before declaring or joining the bearing parts' points — the six bearing kinds and where their points sit (run 11), and what the code says about the bearing joint (BBPlate, inserts, the 8 mm stack, the weak lock)."
 verified: 2026-12-11
 ---
 
-# Facts for the plates and bearings (session f31c9028, 2026-12-11, read from the code)
+# The bearing joint (phase 7)
+
+## Its points (run 11)
+
+- Six kinds, fixed millimetres (the bought 16 mm thrust bearing, the 8 mm axle):
+  `BEARING_SEAT` (point on the seat's floor, z = 2.2, where the ring touches — not at the
+  opening), `BEARING` (each end face of the bearing; `BBDummy` stands in for it),
+  `INSERT_POCKET` (BBPlate's cross, QUARTER) and the insert's `INSERT_KEY` (QUARTER) and
+  `INSERT_BOSS` (into a bar's `HOLE`), both at z = 1.4, the plate-face plane, and `AXLE_HOLE`
+  (each opening; FREE in the free insert and the bearing, FIXED in the slitted lock — its ridge
+  is on one side — HALF in the old flats-only lock).
+- The bearing plates' balls sit 0.2 mm low (centre z = 3.4, face 3.6). Their `BALL` point is
+  on the face, so a ball joined to a dimple puts the plate against the bar, not into it.
+- `BBDummy` and the old lock insert (`BBPlateAxelLock.stl`) come from `BBAxlesAndPlatesOld`,
+  kept as it is: their points are written by hand beside it (`bbDummyPart`,
+  `bbPlate2AxleLockPart`).
+- Not yet declared: the axles and `AxleLock`, `BBExtension` and its rings A–D, the spacer,
+  `BBSingleSupportPlate`. The axle ends need a kind; the housing's rings stack on a seat floor.
+
+## Facts for the plates and bearings (session f31c9028, 2026-12-11, read from the code)
 
 - Square plates (`squarePlate`, `simplePlate(…, false)`, `tile(false)`): cross pockets
   (`doubleClickerBaseCutout`, two 7 mm slots: QUARTER) on one face, balls (`ballAddonGrid`) on

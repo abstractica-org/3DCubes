@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open before proving a part's declared points — the probes per kind, the two lattice scans and their blind spots (45° faces, the clicker tip inside a cell), the scale 0.5 check, the three assemblies, and the zero-difference ShapeCheck."
+summary: "Open before proving declared points — probes per kind, the lattice scans and their blind spots (45° faces, the clicker tip inside a cell, bearing parts off the lattice in z), the scale 0.5 check, three assemblies, the zero-difference ShapeCheck."
 verified: 2026-12-11
 ---
 
@@ -11,7 +11,7 @@ verified: 2026-12-11
   another kind.
 - Lattice scans: the bars keep run 8's scan of the bounding-box faces (holes and dimples only, so a pocket or axle hole cut into a bar is invisible to it). The
   plates have `Probes.scanLattice`: every 4 mm lattice point inside the bounding box, all six
-  directions, all seven kinds, so it sees the corner plates' inner faces; it runs on one plate
+  directions, the seven core kinds (`Probes.CORE_KINDS`), so it sees the corner plates' inner faces; it runs on one plate
   per construction (nine), not all 28, to keep `verify` short. Neither sees a feature
   off the lattice or on a 45° face (braces, `PlateOfCorners`).
 - Braces (`CrossBricks.crossBrickPart`, run 10): every feature is axis-aligned on the lattice; the
@@ -22,6 +22,16 @@ verified: 2026-12-11
   leaves out the clicker tip: inside a cell, where three holes and the centre sphere meet, the tip
   probe fits where no tip is, so `scanLattice` with tips is only for parts without such cells
   (plates). Scans run on 2×1×1 and 2×2×2 (about 1.5 minutes for the latter).
+- Bearing joint parts (run 11): fixed millimetres, so their faces and seats sit off the lattice
+  in z (2.2, 3.6, 4.4). `Probes.scanPlanes` scans the lattice in x and y at each part's own
+  feature heights, every kind, all six directions; a feature at another height is invisible to
+  it. The test writes the expected points from the drawings, not the code. The six bearing kinds'
+  probes are run over a sample of the others (a bar, a square and a corner plate, a brace) and
+  find nothing; scanning every plate and brace for all thirteen kinds took `verify` from about 7
+  to 12 minutes. A test fails if a new kind joins neither list. Their probes reach 9.6 mm
+  from the point, so the scan's cut-out cube grew from 19 to 20 mm. The axle-hole probe needs
+  room past the opening out to its wall's radius, or a plane inside the hole passes for one.
+  Not checked at scale 0.5: they take no scale.
 - Scale 0.5: every part's points halve and fit half-size probes, except `SimplePlates.generatePlate`,
   whose cells, offsets and thickness are literal millimetres (left out, stated in the test).
 - `ThreeAssembliesTest` with a test-code `JointRule` (run 9): Tog's three assemblies come out
@@ -34,7 +44,7 @@ verified: 2026-12-11
   their own probe.
 - `baseline/ShapeCheck`: every part (91 + 14 plate instances + the `SimplePlates` demo + 4
   extra bar shapes) saved before and after a step, compared by bytes, else by Manifold's
-  symmetric-difference volume, zero tolerance. Run 8's bar and clicker step and run 9's plates:
-  all 110 the same bytes; a 4 mm dimple shift fails it.
+  symmetric-difference volume, zero tolerance. Run 8's bar and clicker step, run 9's plates, run 10's braces and
+  run 11's bearing parts: all 110 the same bytes; a 4 mm dimple shift fails it.
 - Probe at resolution 32 (points do not depend on resolution; the test checks that): the 12
   catalogue bars at 128 took two minutes, at 32 about 30 s.
