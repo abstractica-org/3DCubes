@@ -303,22 +303,22 @@ public class BBAxlesAndPlates
 
 	public Geometry3D bbExtensionRingA()
 	{
-		return bbExtensionRing(1.4);
+		return bbExtensionRingAPart().shape();
 	}
 
 	public Geometry3D bbExtensionRingB()
 	{
-		return bbExtensionRing(3);
+		return bbExtensionRingBPart().shape();
 	}
 
 	public Geometry3D bbExtensionRingC()
 	{
-		return bbExtensionRing(8);
+		return bbExtensionRingCPart().shape();
 	}
 
 	public Geometry3D bbExtensionRingD()
 	{
-		return bbExtensionRing(9.6);
+		return bbExtensionRingDPart().shape();
 	}
 
 	public Geometry3D bbExtension()
@@ -387,6 +387,42 @@ public class BBAxlesAndPlates
 		Geometry3D hole = csg.cylinder3D(11, height, angularResolution, false);
 		ring = csg.difference3D(ring, hole);
 		return ring;
+	}
+
+	/** {@code BBAndAxles/BBExtensionRingA.stl}: {@link #bbExtensionRingPart(String, double) a housing ring} 1.4 mm tall. */
+	public MadePart bbExtensionRingAPart()
+	{
+		return bbExtensionRingPart("BBExtensionRingA", 1.4);
+	}
+
+	/** {@code BBAndAxles/BBExtensionRingB.stl}: a housing ring 3 mm tall. */
+	public MadePart bbExtensionRingBPart()
+	{
+		return bbExtensionRingPart("BBExtensionRingB", 3);
+	}
+
+	/** {@code BBAndAxles/BBExtensionRingC.stl}: a housing ring 8 mm tall. */
+	public MadePart bbExtensionRingCPart()
+	{
+		return bbExtensionRingPart("BBExtensionRingC", 8);
+	}
+
+	/** {@code BBAndAxles/BBExtensionRingD.stl}: a housing ring 9.6 mm tall. */
+	public MadePart bbExtensionRingDPart()
+	{
+		return bbExtensionRingPart("BBExtensionRingD", 9.6);
+	}
+
+	/**
+	 * A housing ring ({@link #bbExtensionRing(double)}: 16.1 mm across with an 11 mm hole, standing on z = 0), which
+	 * stacks with the thrust bearing in the housing's bore ({@code BBAxlesAndPlatesOld.bbExtensionPart()}); its two
+	 * end faces are {@link Kind#RING} points, at z = 0 facing -z and at its height facing +z. Round: free.
+	 */
+	private MadePart bbExtensionRingPart(String name, double height)
+	{
+		return new MadePart(name, bbExtensionRing(height), List.of(
+				new ConnectionPoint(Kind.RING, 0, 0, 0, Direction.Z_MINUS, Turn.FREE),
+				new ConnectionPoint(Kind.RING, 0, 0, height, Direction.Z_PLUS, Turn.FREE)), csg.identity3D());
 	}
 
 	/** An insert's height: the cross key (1.4), the boss (2) and its cone (1). */

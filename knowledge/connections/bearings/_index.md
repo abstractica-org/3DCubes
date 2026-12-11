@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open before declaring or joining the bearing parts' points — the bearing and axle-end kinds and where their points sit (runs 11–12), and what the code says about the bearing joint (BBPlate, inserts, the 8 mm stack, the weak lock)."
+summary: "Open before declaring or joining the bearing parts' points — the bearing, axle-end and housing-ring kinds and where their points sit (runs 11–13), and what the code says about the bearing joint and its housing (BBPlate, inserts, BBExtension, the 8 mm stack, the weak lock)."
 verified: 2026-12-11
 ---
 
@@ -28,9 +28,28 @@ verified: 2026-12-11
     the head-to-shoulder distance is 8n - 2.8 and 8n + 13.2.
   - `SlittedAxle9` (double slit) has a snap end at both ends, no head.
   - Turn is the shaft's: FIXED with the long slit (the newer axles), HALF without (the older).
-- Not yet declared: `AxleLock` (a 2 mm slice of an axle-1 profile, split into two prongs: what
-  it joins is not clear from the code — a question to Tog), `BBExtension` and its rings A–D, the
-  spacer, `BBSingleSupportPlate`. The housing's rings stack on a seat floor.
+- The bearing housing (run 13), all but the spacer:
+  - `BBExtension` (old code, points by hand in `bbExtensionPart`): a 24 × 24 × 16 mm block, its
+    16.2 mm bore open at the top down to a 1.4 mm floor with an 11 mm hole. A `BEARING_SEAT` on
+    that floor (z = 1.4, facing +z, up the bore). Dimples: four in the bottom face, two in each
+    side face at z = 4. Four balls on top (z = 16).
+  - Rings A–D (`BBAxlesAndPlates.bbExtensionRing*Part`: 16.1 mm, 11 mm hole, 1.4 / 3 / 8 / 9.6
+    mm): a new kind, `RING`, on each end face. A ring stacks with the bearing in the bore; its
+    hole clears the axle. The bore's floor to its top is 14.6 mm: the 5 mm bearing plus ring D.
+  - `BBSingleSupportPlate` (old, by hand): 40 × 24 × 4 mm, six balls on top, a cross pocket at
+    (12, 12) opening down. Its four balls around the pocket match the housing's bottom dimples.
+  - The tall rings' 11 mm hole fits the clicker hole's probe (which does not look for the click
+    ridge); their scan leaves `HOLE` out.
+  - The seat probe used to fit any plane inside the deep bore; a region now needs the ledge to
+    reach in past radius 8.1 (the bore's wall).
+- Not yet declared:
+  - `AxleLock`: a 2 mm slice of an axle-1 profile, split into two prongs. What it joins is not
+    clear from the code: a question to Tog.
+  - `BBSpacer` (`bbThinSpacer`): a 10.4 mm washer, 1.4 mm thick, that grips the axle's flats.
+    The axle-hole probe wants its wall 1 to 2 mm deep, and the spacer is only 1.4 mm thick. It
+    needs a probe change, which must not weaken the probe.
+  - Not known from the code: what goes into the housing's 11 mm bottom hole. A clicker's tip
+    from the support plate's pocket could reach it, but this is not declared.
 
 ## Facts for the plates and bearings (session f31c9028, 2026-12-11, read from the code)
 

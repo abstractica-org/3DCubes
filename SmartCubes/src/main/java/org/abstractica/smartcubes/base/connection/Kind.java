@@ -4,7 +4,7 @@ package org.abstractica.smartcubes.base.connection;
  * What a connection point is. The list grows as more parts declare their points (phase 7 of PLAN.md);
  * the first four are the bars' and the clickers', the next three the plates', the next six the bearing joint's
  * ({@code BBAxlesAndPlates}; their sizes are fixed millimetres, for the bought 16 mm thrust bearing and 8 mm axle), the
- * last two the axle's ends.
+ * next two the axle's ends, the last the bearing housing's rings.
  */
 public enum Kind
 {
@@ -36,9 +36,9 @@ public enum Kind
 	 */
 	BALL,
 	/**
-	 * A seat for one ring of the 16 mm thrust bearing (a bearing plate's 16.1 mm recess): its position is on the axis
-	 * at the seat's floor, where the ring's face touches, facing out of the face the seat opens on. Meets a
-	 * {@link #BEARING}.
+	 * A seat for one ring of the 16 mm thrust bearing (a bearing plate's 16.1 mm recess, or the floor of the bearing
+	 * housing's 16.2 mm bore, {@code BBExtension}): its position is on the axis at the seat's floor, where the ring's
+	 * face touches, facing out of the face the seat opens on. Meets a {@link #BEARING}, or a housing {@link #RING}.
 	 */
 	BEARING_SEAT,
 	/**
@@ -78,5 +78,13 @@ public enum Kind
 	 * shaft, facing the way the shaft goes. Catches on the far {@link #AXLE_HOLE}'s opening once pushed through it. Its
 	 * turn is the shaft's, as for {@link #AXLE_HEAD}. A double-slit axle has a snap end at both ends.
 	 */
-	AXLE_SNAP
+	AXLE_SNAP,
+	/**
+	 * An end face of a housing ring ({@code BBExtensionRingA} to {@code D}: 16.1 mm across, an 11 mm hole, 1.4 to 9.6
+	 * mm tall), which stacks with the thrust bearing in the bearing housing's bore ({@code BBExtension}) to set the
+	 * bearing's height: on the axis at that face, facing out of it. Sits on a {@link #BEARING_SEAT}, a {@link #BEARING}
+	 * face or another ring's face; its 11 mm hole clears the axle, so it touches only the bearing's outer part.
+	 * Round: free.
+	 */
+	RING
 }
