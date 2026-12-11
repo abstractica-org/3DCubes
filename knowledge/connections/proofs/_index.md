@@ -12,7 +12,7 @@ verified: 2026-12-11
 - Lattice scans: the bars keep run 8's scan of the bounding-box faces (holes and dimples only, so a pocket or axle hole cut into a bar is invisible to it). The
   plates have `Probes.scanLattice`: every 4 mm lattice point inside the bounding box, all six
   directions, all seven kinds, so it sees the corner plates' inner faces; it runs on one plate
-  per construction (nine), not all 28, to keep `verify` near 4 minutes. Neither sees a feature
+  per construction (nine), not all 28, to keep `verify` short. Neither sees a feature
   off the lattice or on a 45° face (braces, `PlateOfCorners`).
 - Braces (`CrossBricks.crossBrickPart`, run 10): every feature is axis-aligned on the lattice; the
   two 45° faces carry none. The end-face holes run one bar width in and end inside the brace, so
