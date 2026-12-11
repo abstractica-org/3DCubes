@@ -17,10 +17,13 @@ bars and the clickers; the other parts follow.
 - Direction: a hollow feature faces out of its face; a protruding one faces the way it sticks
   out. Two points join when they are at the same place and face opposite ways (a clicker's tip
   at its base's top plane meets a bar's hole opening on the bar face).
-- Turn is the feature's own symmetry (round hole FREE, flat-sided clicker HALF); whether a
-  joint turns follows from both sides and its other points — phase 8's rule. This refines the
-  record's wording ("whether a joint there may turn"; "balls in dimples lock a joint"); put to
-  Tog in `decisions/2026-12-11-should-a-connection-point-s-turn-rule-describe.md`.
+- Turn is the symmetry of the feature's touching surface, not of its whole shape (Tog's ruling,
+  2026-12-11, `decisions/2026-12-11-should-a-connection-point-s-turn-rule-describe.md`): round
+  hole, round pocket and clicker tip FREE (the tip's outside is round), clicker base HALF (its
+  flats), cross pocket QUARTER, dimple and ball FREE about their own axis. The joint rule: two
+  parts turn about an axis only if every contact between them is on that axis and lets it turn;
+  on the axis, a contact lets it turn if either side is FREE; off the axis (a ball in a dimple)
+  it holds. So the plates decide what turns — the model in `PLAN.md` (phases 7–9).
 - `Feature` = shape + points; `transform` moves both. `Features.clickerHole`, `dimple`,
   `baseClickerFeature`, `doubleBaseClickerFeature` return them.
 - `MadePart` = name, shape, points, print turn; `printShape()` is what the STL holds.
