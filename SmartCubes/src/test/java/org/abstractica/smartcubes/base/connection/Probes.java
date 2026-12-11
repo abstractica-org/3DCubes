@@ -26,7 +26,7 @@ import java.util.Set;
  * flange end (1.5 mm deep) and 5.6 at its narrow end, the cross pocket's slots 7.1 mm wide, plates 4 mm thick,
  * ball radius 2; the bearing joint's (fixed millimetres): the bearing seat radius 8.05 and 2.2 deep, the bearing ring
  * radius 4.2 to 8, the insert pocket's arms 4 mm wide to radius 10 and 1.4 deep, the insert's boss radius 5.4 and
- * 3 long, an axle hole radius 4.5 at most. All are nominal sizes at {@code scale} 1; a probe made for another scale multiplies every
+ * 3 long, an axle hole radius 4.5 at most; the axle's shaft radius 4.05, head 5.05, lip 4.65 and its end slit 2.4 wide. All are nominal sizes at {@code scale} 1; a probe made for another scale multiplies every
  * size by it, so a point whose feature ignores the scale is rejected.
  * <p>
  * {@link #scan} runs the hollow probes at every 4 mm lattice point of every face of the part's bounding box,
@@ -48,16 +48,16 @@ final class Probes
 	static final double LATTICE = 4.0;
 	/**
 	 * The kinds a bar, clicker, plate or brace can have: their full-lattice scans look for these. The bearing joint's
-	 * six kinds are scanned on the bearing parts and, to show their probes fit nowhere else, on a sample of the others
+	 * eight kinds (six, and the axle's two ends) are scanned on the bearing parts and axles and, to show their probes fit nowhere else, on a sample of the others
 	 * ({@code BearingConnectionsTest}): scanning every plate and brace for all thirteen kinds nearly doubled verify's time.
 	 */
 	static final List<Kind> CORE_KINDS = List.of(Kind.HOLE, Kind.DIMPLE, Kind.CLICKER_TIP, Kind.CLICKER_BASE,
 			Kind.CROSS_POCKET, Kind.ROUND_POCKET, Kind.BALL);
 	/** The kinds whose probe empties a core of radius at least 1 from 0.2 to 1 mm inside the face. */
 	private static final Set<Kind> HOLLOW = EnumSet.of(Kind.HOLE, Kind.DIMPLE, Kind.CROSS_POCKET, Kind.ROUND_POCKET,
-			Kind.INSERT_POCKET, Kind.AXLE_HOLE);
+			Kind.INSERT_POCKET, Kind.AXLE_HOLE, Kind.AXLE_SNAP);
 	/** The kinds whose probe empties a core of radius at least 1 from 0.2 to 1 mm beyond the point (outward). */
-	private static final Set<Kind> CLEAR_BEYOND = EnumSet.of(Kind.HOLE, Kind.AXLE_HOLE, Kind.BEARING_SEAT, Kind.BEARING);
+	private static final Set<Kind> CLEAR_BEYOND = EnumSet.of(Kind.HOLE, Kind.AXLE_HOLE, Kind.BEARING_SEAT, Kind.BEARING, Kind.AXLE_SNAP);
 	private static final int RES = 32;
 
 	private final JavaCSG csg;
@@ -151,6 +151,16 @@ final class Probes
 			// that wall's radius, so a plane inside the hole is not taken for an opening
 			case AXLE_HOLE -> List.of(empty(cylinder(2.4, -3.5, -0.2)), new Region(annulus(4.6, 5.0, -2.0, -1.0), 0.99),
 					empty(cylinder(5.0, 0.2, 1.0)));
+			// the axle's ends (shaft radius 4.05 with flats 7 mm apart; head radius 5.05, 1.8 thick; lip radius 4.65 for
+			// 1 mm, then a cone to 3.45 at 2.2; a 2.4 mm slit splits the snap end 9 mm deep): +z is along the shaft.
+			// The head is solid behind the plane, core and flange past the shaft's radius, with nothing behind it; the
+			// shaft's core is solid beyond it, and around the shaft is room for the hole's wall
+			case AXLE_HEAD -> List.of(new Region(cylinder(1, -1.6, -0.2), 0.99), new Region(annulus(4.3, 4.9, -1.6, -0.2), 0.4),
+					empty(cylinder(5.5, -3, -2.0)), new Region(cylinder(2, 0.5, 3), 0.9), empty(annulus(4.3, 5.5, 0.2, 2)));
+			// the lip is solid behind the plane past the shaft's radius, its slit empty through the core both ways,
+			// nothing past its tip; the shaft's wall is solid beyond it, and around the shaft is room for the hole's wall
+			case AXLE_SNAP -> List.of(empty(cylinder(1, -2, 3)), new Region(annulus(4.2, 4.5, -0.8, -0.2), 0.4),
+					empty(cylinder(5, -3.5, -2.4)), new Region(annulus(2, 3.5, 0.5, 3), 0.4), empty(annulus(4.3, 5.5, 0.2, 2)));
 		};
 	}
 

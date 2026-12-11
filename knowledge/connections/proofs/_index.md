@@ -23,9 +23,9 @@ verified: 2026-12-11
   probe fits where no tip is, so `scanLattice` with tips is only for parts without such cells
   (plates). Scans run on 2×1×1 and 2×2×2 (about 1.5 minutes for the latter).
 - Bearing joint parts (run 11): fixed millimetres, so their faces and seats sit off the lattice
-  in z (2.2, 3.6, 4.4). `Probes.scanPlanes` scans the lattice in x and y at each part's own
+  in z (2.2, 3.6, 4.4; an axle's ends at 1.8 and its length). `Probes.scanPlanes` scans the lattice in x and y at each part's own
   feature heights, every kind, all six directions; a feature at another height is invisible to
-  it. The test writes the expected points from the drawings, not the code. The six bearing kinds'
+  it. The test writes the expected points from the drawings, not the code. The eight bearing and axle-end kinds'
   probes are run over a sample of the others (a bar, a square and a corner plate, a brace) and
   find nothing; scanning every plate and brace for all thirteen kinds took `verify` from about 7
   to 12 minutes. A test fails if a new kind joins neither list. Their probes reach 9.6 mm

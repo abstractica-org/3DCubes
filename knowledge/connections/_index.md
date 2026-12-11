@@ -9,8 +9,8 @@ verified: 2026-12-11
 Tog ruled option A of `decisions/2026-12-10-how-should-a-smartcubes-part-declare-where.md`
 (2026-12-11): each point is written by the code that cuts its feature. Run 8 built it for the
 bars and the clickers, run 9 for the plates, run 10 for the diagonal braces, run 11 for the
-bearing joint's plates, inserts and bearing stand-in (their facts: `bearings/`); the axles, the
-bearing housing and its rings, the spacers, wheel and tyre follow.
+bearing joint's plates, inserts and bearing stand-in, and the axles (their facts: `bearings/`); the
+axle lock, the bearing housing and its rings, the spacers, wheel and tyre follow.
 
 ## The model (`base/connection/`, `base/MadePart`)
 

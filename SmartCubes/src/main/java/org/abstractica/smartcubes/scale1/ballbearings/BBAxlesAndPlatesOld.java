@@ -42,6 +42,21 @@ public class BBAxlesAndPlatesOld
 		return axle;
 	}
 
+	/**
+	 * {@code BBAndAxles/Axle6.stl} … {@code Axle11.stl} and (through {@code BBAxlesAndPlates.axlePart(1, false)})
+	 * {@code Axle1.stl}: {@link #axle(int)}, standing along +z with its head at the bottom, turned to lie along -y for
+	 * printing, with points written here by hand beside the old code: an {@link Kind#AXLE_HEAD} at the head's top
+	 * (z = 1.8, facing +z) and an {@link Kind#AXLE_SNAP} at the lip's shoulder (z = 15 + 8n, facing -z). This axle has
+	 * flats but no long slit: half turns.
+	 */
+	public MadePart axlePart(int length)
+	{
+		return new MadePart("Axle" + length, axle(length), List.of(
+				new ConnectionPoint(Kind.AXLE_HEAD, 0, 0, 1.8, Direction.Z_PLUS, Turn.HALF),
+				new ConnectionPoint(Kind.AXLE_SNAP, 0, 0, 15 + 8 * length, Direction.Z_MINUS, Turn.HALF)),
+				csg.rotate3DX(csg.degrees(90)));
+	}
+
 	public Geometry3D axleLock()
 	{
 		Geometry2D profile = axleProfile(5);
