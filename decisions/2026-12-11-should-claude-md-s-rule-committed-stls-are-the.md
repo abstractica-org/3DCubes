@@ -1,10 +1,11 @@
 ---
 id: 2026-12-11-should-claude-md-s-rule-committed-stls-are-the
 title: "Should CLAUDE.md's rule \"Committed STLs are the baseline\" be reworded now that the STL files are out of git?"
-status: proposed
+status: ruled
 stakes: low
 confidence: 85
 opened: 2026-12-11
+ruled: 2026-12-11
 repo: 3dcubes
 by: 9a4fe252-355c-43f2-8391-0be06d3080ec
 recommends: reword-it-to-point-at-the-release-and-the-pinned-numbers
@@ -48,3 +49,7 @@ The rule protects what matters most here (new prints must fit old ones), so keep
 ## If nothing is decided
 
 The rule stays as it is, harmless but out of date. Runs stop mentioning it in their reports; this record holds it.
+
+## Ruling
+
+**Reword it to point at the release and the pinned numbers** (`reword-it-to-point-at-the-release-and-the-pinned-numbers`). Tog, 2026-12-11, from the project pages.
