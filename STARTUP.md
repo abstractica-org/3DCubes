@@ -1,6 +1,6 @@
 # STARTUP — 3dcubes
 
-Handoff from driven run 17 (2026-12-11, session 29dbf2da): phase 7 for the printer foot, name plates and motor adapters merged; the two motor bricks wait on Tog. Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0017.md` first.
+Handoff from driven run 18 (2026-12-11, session 0dad3321): phase 8's first step (structures, joints, two recipes) built on branch `autopilot-run-18`, reviewed correct, **not merged**: its pull request waits on Tog's phase-gate record. Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0018.md` first.
 
 ## Where it stands
 
@@ -47,9 +47,20 @@ Handoff from driven run 17 (2026-12-11, session 29dbf2da): phase 7 for the print
 - README is at the 400-word limit (`kt check` fails at 401): trim when you change it.
 - Session logs are git-ignored here (public repo); crystallized markers live only on disk.
 
+## Phase 8, first step (run 18, on branch `autopilot-run-18`, pull request open)
+
+- `SmartCubes/src/main/java/org/abstractica/smartcubes/structure/`: `Vec3i` (cells or quarter cells), `Rotation` (the 24), `Placement` (a part in whole cells, turned about its first cell's centre (12,12,12)·scale), `PlacedPart` (quarter-cell lattice, what recipes place), `Joint(a, b, cell, toward, kind)` (b's cell = cell + 2·toward; b turns), `JointKind`, `JointRecipes` (fixed, plain; bearing throws), `Structure` (`rule()`, `check()`), `JointRule` (moved from test code). Facts: `knowledge/structures/`.
+- The quarter turn is not stored (read from placements) — pending `decisions/2026-12-11-should-a-joint-in-a-saved-structure.md`.
+- Tests: `JointRecipesTest` (192), `StructureCheckTest` (6), `RotationAndPlacementTest` (3). `mvn verify`: 518 tests.
+- The review's nits left: two always-true assertions in `JointRecipesTest` (around 168), recipe part names "joint i: …" could clash with a placement so named.
+- Lesson: `PLAN.md` says a phase waiting on Tog holds back every later phase; a run's own handoff cannot open that gate.
+
 ## Open decision records (Tog's)
 
-- `decisions/2026-12-11-the-two-motor-bricks-are-each-printed.md` — the TT motor brick and the servo brick are each several bolted pieces in one print file: declare their joins as one assembled brick (recommended, 75), as separate pieces, or not yet. If unruled: they declare none, phase 8 goes ahead.
+- `decisions/2026-12-11-phase-8-s-first-step-is-built-while.md` — may run 18's phase 8 step merge now, with the motor bricks still open (recommended yes, 80).
+- `decisions/2026-12-11-should-a-joint-in-a-saved-structure.md` — quarter turn read from placements (recommended, 80), stored in the joint, or both.
+
+- `decisions/2026-12-11-the-two-motor-bricks-are-each-printed.md` — the TT motor brick and the servo brick are each several bolted pieces in one print file: declare their joins as one assembled brick (recommended, 75), as separate pieces, or not yet. Ruling it (any option, once carried out) also opens phase 8's gate.
 
 ## Later questions, Tog's, not yet records
 
@@ -58,8 +69,8 @@ Handoff from driven run 17 (2026-12-11, session 29dbf2da): phase 7 for the print
 
 ## Next run's scope
 
-1. If Tog has ruled the motor-brick record, carry it out (one pull request, `ShapeCheck` zero difference, fresh review). The TT brick's bar joins are all on its bottom piece's two end cells (x = 32 and -80): holes along x, y, z and dimples at (±8, ±8) on every face; the lid joins only the motor and bolts. The servo brick's mount is a 5×3-cell brick of holes and dimples; its four clamp halves join only the servo, its bearing and bolts.
-2. Then phase 7's "done" in `PLAN.md`'s progress (the motor bricks as the stated exception if he chose "not yet" or has not ruled), and **phase 8** starts: read `PLAN.md`'s phase 8 and "The model behind phases 7–9" and plan its first step — structures of parts in cells joined by fixed or turning joints, saved as files, with the printer stand as the test. A decision record first where the plan names one.
+1. If Tog has ruled the phase-gate record yes (or ruled and you carried out the motor-brick record): merge branch `autopilot-run-18`'s pull request (rebase or merge onto main, `mvn -q -o verify` green, tag it), then continue phase 8: the bearing joint's recipe (`BBPlate` + bearing + `BBPlate`, per grid size), the overlap check (Manifold), then saving to a file once the quarter-turn record is ruled, then the printer stand. If he ruled "wait", carry out the motor-brick ruling first.
+2. If nothing is ruled: housekeeping only (the optional items below); end blocked on the records.
 3. If Tog answers either glance (the axle lock's point in run 15's report, the tyre's FREE turn in run 16's), carry it out.
 4. Optional: a `HOLE` probe that checks the click ridge; colours for the new kinds in `points.py`.
 
