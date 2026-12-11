@@ -3,12 +3,21 @@ package org.abstractica.smartcubes.base.plates;
 import org.abstractica.javacsg.Geometry3D;
 import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.javacsg.JavaCSGFactory;
+import org.abstractica.javacsg.Transform3D;
 import org.abstractica.smartcubes.base.Features;
+import org.abstractica.smartcubes.base.MadePart;
+import org.abstractica.smartcubes.base.connection.ConnectionPoint;
+import org.abstractica.smartcubes.base.connection.Feature;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * The flat plates of the fixed-size instances ({@code plates/instances/}). Like {@link PlatesOld}, each is made
+ * as a {@link MadePart} whose pocket and ball points come from the {@link Features} helpers that cut them; the
+ * methods returning {@link Geometry3D} are the same shapes.
+ */
 public class BasePlates
 {
 	private final JavaCSG csg;
@@ -27,12 +36,22 @@ public class BasePlates
 
 	public Geometry3D turnPlate()
 	{
+		return turnPlatePart().shape();
+	}
+
+	/** The same turn plate as {@link PlatesOld#turnPlatePart()}: one round pocket, point at (0, 0, 4) facing +z. */
+	public MadePart turnPlatePart()
+	{
 		Geometry3D plate = csg.cylinder3D(scale*24, scale*4, angularResolution, false);
-		Geometry3D cutOut = features.roundClickerBaseCutout();
-		Geometry3D turnPlate = csg.difference3D(plate, cutOut);
-		turnPlate = csg.rotate3DX(csg.degrees(180)).transform(turnPlate);
-		turnPlate = csg.translate3DZ(scale*4).transform(turnPlate);
-		return turnPlate;
+		Feature cutOut = features.roundPocket();
+		Geometry3D turnPlate = csg.difference3D(plate, cutOut.shape());
+		Transform3D flip = csg.rotate3DX(csg.degrees(180));
+		turnPlate = flip.transform(turnPlate);
+		cutOut = cutOut.transform(csg, flip);
+		Transform3D lift = csg.translate3DZ(scale*4);
+		turnPlate = lift.transform(turnPlate);
+		cutOut = cutOut.transform(csg, lift);
+		return new MadePart("TurnPlate", turnPlate, cutOut.points(), csg.identity3D());
 	}
 
 	public Geometry3D basePlate(int x, int y,
@@ -46,6 +65,21 @@ public class BasePlates
 	                             int extraNorth, int extraSouth, int extraEast, int extraWest,
 	                             boolean roundHoles,
 	                             Set<Vector2i> removeHoles)
+	{
+		return basePlatePart(x, y, extraNorth, extraSouth, extraEast, extraWest, roundHoles, removeHoles,
+				"Plate" + x + "x" + y).shape();
+	}
+
+	/**
+	 * A plate of x by y cells, widened by 4 mm steps on each side: a pocket (cross, or round when
+	 * {@code roundHoles}) at every cell but the removed ones, its point facing -z on the bottom face, and a ball
+	 * at every grid corner on the top face (z = 4), facing +z. Printed as made.
+	 */
+	public MadePart basePlatePart(int x, int y,
+	                              int extraNorth, int extraSouth, int extraEast, int extraWest,
+	                              boolean roundHoles,
+	                              Set<Vector2i> removeHoles,
+	                              String name)
 	{
 		double xSize = scale*(16*x+8);
 		double ySize = scale*(16*y+8);
@@ -66,29 +100,35 @@ public class BasePlates
 
 
 		//Holes
-		Geometry3D hole = roundHoles ? features.roundClickerBaseCutout() : features.doubleClickerBaseCutout();
-		List<Geometry3D> holes = new ArrayList<>();
+		Feature hole = roundHoles ? features.roundPocket() : features.crossPocket();
+		List<Feature> holeFeatures = new ArrayList<>();
 		for(int ix = 0; ix < x; ++ix)
 		{
 			for(int iy = 0; iy < y; ++iy)
 			{
 				if(removeHoles == null || !removeHoles.contains(new Vector2i(ix, iy)))
 				{
-					holes.add(csg.translate3D(scale * (12 + 16 * ix), scale * (12 + 16 * iy), 0).transform(hole));
+					holeFeatures.add(hole.transform(csg, csg.translate3D(scale * (12 + 16 * ix), scale * (12 + 16 * iy), 0)));
 				}
 			}
+		}
+		List<Geometry3D> holes = new ArrayList<>();
+		for(Feature f : holeFeatures)
+		{
+			holes.add(f.shape());
 		}
 		Geometry3D allHoles = csg.union3D(holes);
 		plate = csg.difference3D(plate, allHoles);
 
 
 		//Balls
-		Geometry3D balls = features.ballAddonGrid(x+1, y+1);
-		balls = csg.translate3DZ(scale*4).transform(balls);
-		plate = csg.union3D(plate, balls);
+		Feature balls = features.ballGrid(x+1, y+1);
+		balls = balls.transform(csg, csg.translate3DZ(scale*4));
+		plate = csg.union3D(plate, balls.shape());
 
-
-		return plate;
+		List<ConnectionPoint> points = new ArrayList<>(Feature.pointsOf(holeFeatures));
+		points.addAll(balls.points());
+		return new MadePart(name, plate, points, csg.identity3D());
 	}
 
 	public static void main(String[] args)

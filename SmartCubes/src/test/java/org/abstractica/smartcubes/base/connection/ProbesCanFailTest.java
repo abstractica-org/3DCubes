@@ -6,6 +6,7 @@ import org.abstractica.javacsg.JavaCSGFactory;
 import org.abstractica.smartcubes.base.Clickers;
 import org.abstractica.smartcubes.base.MadePart;
 import org.abstractica.smartcubes.base.bricks.BasicBricks;
+import org.abstractica.smartcubes.base.plates.PlatesOld;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -17,9 +18,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * The probes are shown able to fail: each declared point of a bar and a clicker, moved one lattice step
- * (4 mm) along each axis, turned to face another way, or given another kind, is rejected. Together with the
- * scan this is what makes a wrong declaration visible.
+ * The probes are shown able to fail: each declared point of a bar, a clicker and the plates (cross pocket,
+ * round pocket, ball), moved one lattice step (4 mm) along each axis, turned to face another way, or given
+ * another kind, is rejected; at scale 0.5 the same with a 2 mm step. Together with the scan this is what makes
+ * a wrong declaration visible.
  */
 class ProbesCanFailTest
 {
@@ -38,6 +40,52 @@ class ProbesCanFailTest
 	{
 		assertEveryWrongVersionRejected(new Clickers(CSG, 1.0, 32).doubleBaseClicker(1, 1));
 		assertEveryWrongVersionRejected(new Clickers(CSG, 1.0, 32).baseClicker());
+	}
+
+	@Test
+	void platePoints_movedTurnedOrMiskinded_areRejected()
+	{
+		PlatesOld plates = new PlatesOld(CSG, 1.0, 32);
+		assertEveryWrongVersionRejected(plates.simplePlatePart(1, 1, false, null)); // cross pocket, balls
+		assertEveryWrongVersionRejected(plates.turnPlatePart()); // round pocket
+		assertEveryWrongVersionRejected(plates.insideCornerPart(1, 1)); // round pockets and balls on turned walls
+		assertEveryWrongVersionRejected(plates.outsideCornerPart(1, 1));
+	}
+
+	@Test
+	void platePoints_atHalfScale_movedTurnedOrMiskinded_areRejected()
+	{
+		PlatesOld plates = new PlatesOld(CSG, 0.5, 32);
+		Probes half = new Probes(CSG, 0.5);
+		assertEveryWrongVersionRejected(plates.simplePlatePart(1, 1, false, null), half);
+		assertEveryWrongVersionRejected(plates.turnPlatePart(), half);
+	}
+
+	@Test
+	void plateProbe_atTheWrongScale_rejectsThePoints()
+	{
+		MadePart full = new PlatesOld(CSG, 1.0, 32).simplePlatePart(1, 1, false, null);
+		Probes half = new Probes(CSG, 0.5);
+		for (ConnectionPoint p : full.points())
+		{
+			assertNotNull(half.check(full.shape(), p), "a half-scale probe fits a full-size feature: " + p);
+		}
+	}
+
+	@Test
+	void scan_onAPlateWithABallCutOffAndAPocketFilledIn_findsNeither()
+	{
+		MadePart plate = new PlatesOld(CSG, 1.0, 32).simplePlatePart(1, 1, false, null);
+		ConnectionPoint ball = plate.points().stream().filter(p -> p.kind() == Kind.BALL).findFirst().orElseThrow();
+		ConnectionPoint pocket = plate.points().stream().filter(p -> p.kind() == Kind.CROSS_POCKET).findFirst().orElseThrow();
+		Geometry3D cut = CSG.difference3D(plate.shape(),
+				CSG.translate3D(ball.x(), ball.y(), ball.z()).transform(CSG.box3D(6, 6, 4, false)));
+		Geometry3D filled = CSG.union3D(cut, CSG.translate3D(pocket.x(), pocket.y(), 0).transform(CSG.cylinder3D(14, 4, 32, false)));
+		MadePart broken = new MadePart(plate.name(), filled, plate.points(), plate.printTurn());
+		Set<ConnectionPoint> expected = new HashSet<>(plate.points());
+		expected.remove(ball);
+		expected.remove(pocket);
+		assertEquals(expected, PROBES.scanLattice(broken, List.of(Kind.values())));
 	}
 
 	@Test
@@ -61,17 +109,23 @@ class ProbesCanFailTest
 
 	private static void assertEveryWrongVersionRejected(MadePart part)
 	{
+		assertEveryWrongVersionRejected(part, PROBES);
+	}
+
+	private static void assertEveryWrongVersionRejected(MadePart part, Probes probes)
+	{
+		double l = probes.lattice();
 		for (ConnectionPoint p : part.points())
 		{
-			assertNull(PROBES.check(part.shape(), p), "declared point must fit: " + p);
-			for (double[] step : new double[][]{{4, 0, 0}, {-4, 0, 0}, {0, 4, 0}, {0, -4, 0}, {0, 0, 4}, {0, 0, -4}})
+			assertNull(probes.check(part.shape(), p), "declared point must fit: " + p);
+			for (double[] step : new double[][]{{l, 0, 0}, {-l, 0, 0}, {0, l, 0}, {0, -l, 0}, {0, 0, l}, {0, 0, -l}})
 			{
 				ConnectionPoint moved = new ConnectionPoint(p.kind(), p.x() + step[0], p.y() + step[1], p.z() + step[2], p.direction(), p.turn());
 				if (part.points().contains(moved))
 				{
 					continue; // another declared point
 				}
-				assertNotNull(PROBES.check(part.shape(), moved), part.name() + ": moved point fits: " + moved);
+				assertNotNull(probes.check(part.shape(), moved), part.name() + ": moved point fits: " + moved);
 			}
 			for (Direction d : Direction.values())
 			{
@@ -82,7 +136,7 @@ class ProbesCanFailTest
 					{
 						continue; // another declared point (the double clicker's two bases)
 					}
-					assertNotNull(PROBES.check(part.shape(), turned), part.name() + ": turned point fits: " + turned);
+					assertNotNull(probes.check(part.shape(), turned), part.name() + ": turned point fits: " + turned);
 				}
 			}
 			for (Kind k : Kind.values())
@@ -90,7 +144,7 @@ class ProbesCanFailTest
 				if (k != p.kind())
 				{
 					ConnectionPoint other = new ConnectionPoint(k, p.x(), p.y(), p.z(), p.direction(), p.turn());
-					assertNotNull(PROBES.check(part.shape(), other), part.name() + ": point of another kind fits: " + other);
+					assertNotNull(probes.check(part.shape(), other), part.name() + ": point of another kind fits: " + other);
 				}
 			}
 		}
