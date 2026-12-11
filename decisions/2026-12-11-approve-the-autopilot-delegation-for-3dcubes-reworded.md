@@ -1,10 +1,11 @@
 ---
 id: 2026-12-11-approve-the-autopilot-delegation-for-3dcubes-reworded
 title: "Approve the autopilot delegation for 3dcubes, reworded for today's repository"
-status: proposed
+status: ruled
 stakes: low
 confidence: 85
 opened: 2026-12-11
+ruled: 2026-12-11
 repo: 3dcubes
 by: f31c9028-a9f2-4d52-9856-224967d478b8
 recommends: approve-as-drafted
@@ -107,3 +108,7 @@ Approve as drafted. It costs nothing and closes the one gap that matters: the ru
 ## If nothing is decided
 
 The file keeps its 2026-12-10 wording. Driven runs keep working from it, reading "committed STL" as "printed part".
+
+## Ruling
+
+**Approve as drafted** (`approve-as-drafted`). Tog, 2026-12-11, from the project pages.

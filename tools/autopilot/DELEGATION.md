@@ -1,11 +1,14 @@
 # Delegation — 3dcubes
 
 3DCubes holds SmartCubes, the 3D-printed building system Tog actually
-prints, and FunWithCubes, its frozen predecessor. What is consumed is
-the STL files a slicer reads: the committed parts in
-`SmartCubes/FinalParts/` are printed and fit together today. What is
-expensive to undo here is a silent change to the geometry of a part
-people have printed, because new prints would no longer fit old ones.
+prints. FunWithCubes, its predecessor, is dead: no longer in the tree,
+only archived at the tag `funwithcubes-final`. What is consumed is the STL
+files a slicer reads. The printed parts are kept byte for byte in the
+release `printed-baseline-2026-12`, `Generate` makes them on demand, and
+the Bambu Studio print projects are in `SmartCubes/FinalParts/`; those
+parts are printed and fit together today. What is expensive to undo here
+is a silent change to the geometry of a part people have printed,
+because new prints would no longer fit old ones.
 
 ## A driven run may decide on its own
 
@@ -15,19 +18,20 @@ people have printed, because new prints would no longer fit old ones.
   and nothing else in the build.
 - A generate command that writes every part into a separate output
   folder (never into `FinalParts/`), and a comparison of each generated
-  part with its committed STL (volume, bounding box, area), reported in
+  part with its printed STL (volume, bounding box, area), reported in
   the repo.
 - Tests that pin each part's numbers, each proven able to fail by a
   one-line change.
 - Fix the two named bugs: `Plate8x1` building a 2×1 plate (it has no
-  committed STL), and `axle(1)` throwing — fixed so that it reproduces
-  the committed `Axle1.stl`.
+  printed STL), and `axle(1)` throwing — fixed so that it reproduces
+  the printed `Axle1.stl`.
 - Move demo `main`s that only view a part into the generate command or
   tests, without changing any part.
-- Pictures of parts for the README, rendered from the committed STLs.
+- Pictures of parts for the README, rendered from the printed STLs or
+  from what `Generate` makes.
 - The phases of `PLAN.md` that Tog has ruled (STL files out of git after
-  the release-asset archive; the move to Manifold), exactly as the plan
-  states them.
+  the release-asset archive; the move to Manifold; parts that know their
+  connections), exactly as the plan states them.
 - Carry out a ruling already made, exactly as ruled.
 - Write decision records proposing the next cleanup or design step.
 - Work on a branch, open a pull request, and merge it into `main` once
@@ -35,17 +39,18 @@ people have printed, because new prints would no longer fit old ones.
 
 ## Always goes to Tog
 
-- Any change to the geometry of a part that has a committed STL or
-  print project, and deleting any committed file other than as the
-  plan's phase 5 states.
+- Any change to the geometry of a printed part (one in the release
+  `printed-baseline-2026-12`, or one in a print project), and deleting
+  any committed file other than as the plan's phase 5 states.
 - The `.3mf` print projects, and rewriting the git history.
-- The decision records the plan names: the part/connection model, the
-  editor's technology.
+- The decision records the plan names: the part/connection model (ruled
+  2026-12-11), the editor's technology.
 - The Java version, the group id, and any dependency or build change
   beyond JUnit and the plan's move to JavaCSG `main`.
 - Deleting or weakening a test, or marking one as skipped.
-- FunWithCubes beyond keeping it building.
+- The tag `funwithcubes-final`, the archive of the earlier designs:
+  never moved or deleted.
 - The licence.
 - Anything in another repository.
 
-_Approved by Tog, 2026-12-10, as drafted in decisions/2026-12-10-approve-the-autopilot-delegation-for-3dcubes.md._
+_Approved by Tog, 2026-12-11, as drafted in decisions/2026-12-11-approve-the-autopilot-delegation-for-3dcubes-reworded.md._
