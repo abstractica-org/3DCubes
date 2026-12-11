@@ -1,7 +1,7 @@
 ---
 id: 2026-12-11-what-does-the-axle-lock-axlelock-join
 title: What does the axle lock (AxleLock) join, so its connection points can be declared?
-status: ruled
+status: done
 stakes: low
 confidence: 85
 opened: 2026-12-11
@@ -57,3 +57,7 @@ AxleLock stays without connection points. The other parts go ahead, and phase 7 
 ## Ruling
 
 Tog, 2026-12-11, from the project pages: The axle lock slides into the slit at an axle's end, after that end has gone through a hole, to stop the end squeezing; its barbs catch the hole's inner edge, so its connection points describe that single join.
+
+## Done
+
+2026-12-11, run 15: `AxleLock` now declares one point, of a new kind `AXLE_LOCK`, where its barbs catch the hole's edge (the barbs' shoulder, facing the lock's head, half turns), with a probe that proves it against the shape; the part's shape is unchanged (all 110 parts the same bytes before and after).

@@ -27,7 +27,7 @@ import java.util.Set;
  * ball radius 2; the bearing joint's (fixed millimetres): the bearing seat radius 8.05 and 2.2 deep, the bearing ring
  * radius 4.2 to 8, the insert pocket's arms 4 mm wide to radius 10 and 1.4 deep, the insert's boss radius 5.4 and
  * 3 long, an axle hole radius 4.5 at most, its
- * wall solid 1 to 1.3 mm in (the thin spacer is 1.4 mm thick); the axle's shaft radius 4.05, head 5.05, lip 4.65 and its end slit 2.4 wide. All are nominal sizes at {@code scale} 1; a probe made for another scale multiplies every
+ * wall solid 1 to 1.3 mm in (the thin spacer is 1.4 mm thick); the axle's shaft radius 4.05, head 5.05, lip 4.65 and its end slit 2.4 wide; the axle lock 2 mm thin, its prongs 2 to 4.05 from the axis, barbs 4.65. All are nominal sizes at {@code scale} 1; a probe made for another scale multiplies every
  * size by it, so a point whose feature ignores the scale is rejected.
  * <p>
  * {@link #scan} runs the hollow probes at every 4 mm lattice point of every face of the part's bounding box,
@@ -49,7 +49,7 @@ final class Probes
 	static final double LATTICE = 4.0;
 	/**
 	 * The kinds a bar, clicker, plate or brace can have: their full-lattice scans look for these. The bearing joint's
-	 * nine kinds (six, the axle's two ends and the housing ring) are scanned on the bearing parts, axles and housing parts
+	 * ten kinds (six, the axle's two ends, the housing ring and the axle lock) are scanned on the bearing parts, axles and housing parts
 	 * and, to show their probes fit nowhere else, on a sample of the others ({@code BearingConnectionsTest}): scanning
 	 * every plate and brace for all thirteen kinds (as they were then) nearly doubled verify's time.
 	 */
@@ -171,6 +171,16 @@ final class Probes
 			// there (the bearing's ring, from radius 4.2, is not), and so is the room around it and beyond its face
 			case RING -> List.of(new Region(annulus(6, 7.6, -1.2, -0.2), 0.99), empty(cylinder(5.2, -1.2, -0.2)),
 					empty(annulus(8.4, 9.4, -1.2, -0.2)), empty(cylinder(7.8, 0.2, 1.2)));
+			// the axle lock, 2 mm thin in y, its prongs at x = 2 to 4.05 split by a 4 mm gap, the barbs (radius 4.65,
+			// 1 mm long, then a cone) behind the plane, the head 5.2 to 7 mm beyond it: +z is along the prongs towards
+			// the head. The gap is empty through the barbs and the prongs; the barbs are solid behind the plane past the
+			// prongs' radius, with room there beyond it; the prongs are solid; beside the slice (y = 1.7) is room, so an
+			// axle's round snap end is not taken for a lock; the head is solid
+			case AXLE_LOCK -> List.of(empty(cylinder(1, -2.5, 4.8)), new Region(cylindersAt(new double[][]{{4.35, 0}, {-4.35, 0}}, 0.25, -0.8, -0.2), 0.9),
+					empty(cylindersAt(new double[][]{{4.4, 0}, {-4.4, 0}}, 0.2, 0.2, 2)),
+					new Region(cylindersAt(new double[][]{{3, 0}, {-3, 0}}, 0.5, 0.5, 4.5), 0.99),
+					empty(cylindersAt(new double[][]{{3, 1.7}, {-3, 1.7}, {3, -1.7}, {-3, -1.7}}, 0.4, -0.8, 4.5)),
+					new Region(cylinder(0.8, 5.4, 6.8), 0.99));
 		};
 	}
 
@@ -193,6 +203,17 @@ final class Probes
 		for (double[] xy : new double[][]{{d, d}, {-d, d}, {d, -d}, {-d, -d}})
 		{
 			c.add(csg.translate3D(s * xy[0], s * xy[1], 0).transform(cylinder(0.3, -1.3, -0.2)));
+		}
+		return csg.union3D(c);
+	}
+
+	/** Small cylinders of radius r about z at the given (x, y), from z0 to z1. */
+	private Geometry3D cylindersAt(double[][] xys, double r, double z0, double z1)
+	{
+		List<Geometry3D> c = new ArrayList<>();
+		for (double[] xy : xys)
+		{
+			c.add(csg.translate3D(s * xy[0], s * xy[1], 0).transform(cylinder(r, z0, z1)));
 		}
 		return csg.union3D(c);
 	}

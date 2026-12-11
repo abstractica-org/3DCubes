@@ -25,7 +25,7 @@ verified: 2026-12-11
 - Bearing joint parts (run 11): fixed millimetres, so their faces and seats sit off the lattice
   in z (2.2, 3.6, 4.4; an axle's ends at 1.8 and its length). `Probes.scanPlanes` scans the lattice in x and y at each part's own
   feature heights, every kind, all six directions; a feature at another height is invisible to
-  it. The test writes the expected points from the drawings, not the code. The nine bearing, axle-end and ring kinds'
+  it. The test writes the expected points from the drawings, not the code. The ten bearing, axle-end, ring and axle-lock kinds'
   probes are run over a sample of the others (a bar, a square and a corner plate, a brace) and
   find nothing; scanning every plate and brace for all thirteen kinds took `verify` from about 7
   to 12 minutes. A test fails if a new kind joins neither list. Their probes reach 9.6 mm

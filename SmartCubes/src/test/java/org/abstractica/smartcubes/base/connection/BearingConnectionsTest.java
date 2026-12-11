@@ -25,8 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The bearing joint's parts declare their connection points (phase 7, the bearing family; the joint is in PLAN.md,
  * recipes): the two bearing plates ({@code BBPlate}, {@code BBSimplePlate}), the free and the two lock inserts, and
- * {@code BBDummy}, the printed stand-in for the bought thrust bearing, the thin spacer ({@code BBSpacer}), and the
- * axles (their head and snap ends; the older axles, 1 and 6 to 11, are made by {@code BBAxlesAndPlatesOld} too, their
+ * {@code BBDummy}, the printed stand-in for the bought thrust bearing, the thin spacer ({@code BBSpacer}), the
+ * axle lock (its barbs) and the axles (their head and snap ends; the older axles, 1 and 6 to 11, are made by {@code BBAxlesAndPlatesOld} too, their
  * points written by hand beside it). The old lock insert, the dummy and the spacer are made by {@code BBAxlesAndPlatesOld}, which is kept as it is; their points are written by hand beside it.
  * <p>
  * The expected points here are written from the parts' drawings, not from the code: every declared point must be on
@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * in z ({@link Probes#scanPlanes}), every kind, facing every way. A feature at another height would not be seen.
  * They are not checked at {@code scale} 0.5: they take no scale.
  * <p>
- * The eight bearing and axle kinds' probes are also run over a bar, a square plate, an inside corner plate and a brace, where they
+ * The ten bearing, axle and lock kinds' probes are also run over a bar, a square plate, an inside corner plate and a brace, where they
  * must find nothing (the other families' scans look only for their own kinds, {@link Probes#CORE_KINDS}).
  */
 class BearingConnectionsTest
@@ -44,10 +44,10 @@ class BearingConnectionsTest
 	private static final JavaCSG CSG = JavaCSGFactory.createManifold();
 	private static final int RES = 32;
 	private static final List<Kind> BEARING_KINDS = List.of(Kind.BEARING_SEAT, Kind.BEARING, Kind.INSERT_POCKET,
-			Kind.INSERT_KEY, Kind.INSERT_BOSS, Kind.AXLE_HOLE, Kind.AXLE_HEAD, Kind.AXLE_SNAP, Kind.RING);
+			Kind.INSERT_KEY, Kind.INSERT_BOSS, Kind.AXLE_HOLE, Kind.AXLE_HEAD, Kind.AXLE_SNAP, Kind.RING, Kind.AXLE_LOCK);
 
 	@Test
-	void kinds_areTheCoreSevenAndTheBearingNine()
+	void kinds_areTheCoreSevenAndTheBearingTen()
 	{
 		List<Kind> all = new ArrayList<>(Probes.CORE_KINDS);
 		all.addAll(BEARING_KINDS);
@@ -132,6 +132,9 @@ class BearingConnectionsTest
 				axle("Axle7 (old)", r -> new BBAxlesAndPlatesOld(CSG, r).axlePart(7), Kind.AXLE_HEAD, 71, Turn.HALF),
 				axle("Axle8 (old)", r -> new BBAxlesAndPlatesOld(CSG, r).axlePart(8), Kind.AXLE_HEAD, 79, Turn.HALF),
 				axle("Axle11 (old)", r -> new BBAxlesAndPlatesOld(CSG, r).axlePart(11), Kind.AXLE_HEAD, 103, Turn.HALF),
+				// the axle lock, standing along +z, head down: its barbs' shoulder at z = 7, facing the head (Tog's ruling)
+				new Case("AxleLock", r -> new BBAxlesAndPlates(CSG, r).axleLockPart(), List.of(
+						p(Kind.AXLE_LOCK, 0, 0, 7, Direction.Z_MINUS, Turn.HALF)), new double[]{7}),
 				// the bearing housing: the block, its four rings and the support plate
 				new Case("BBExtension (old)", r -> new BBAxlesAndPlatesOld(CSG, r).bbExtensionPart(), housing(), new double[]{0, 1.4, 4, 16}),
 				ring("BBExtensionRingA", r -> new BBAxlesAndPlates(CSG, r).bbExtensionRingAPart(), 1.4),
