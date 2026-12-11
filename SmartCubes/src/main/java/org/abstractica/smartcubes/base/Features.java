@@ -122,6 +122,17 @@ public class Features
 		return csg.translate3DZ(height).transform(grid);
 	}
 
+	/**
+	 * {@link #ballCutoutGrid(int, int, double)} with its points: a dimple every 16 mm from (4, 4) in the plane
+	 * z = {@code height}, each facing {@code outward} (the outward normal of the face the grid is cut into). The
+	 * shape is made by the same steps as {@code ballCutoutGrid}'s.
+	 */
+	public Feature dimpleGrid(int xCount, int yCount, double height, Direction outward)
+	{
+		return makeFeatureGrid(scale*4, scale*16, xCount, yCount, dimple(outward))
+				.transform(csg, csg.translate3DZ(height));
+	}
+
 	public Geometry3D ballAddon()
 	{
 		Geometry3D res = csg.sphere3D(scale*4, angularResolution/2, true);

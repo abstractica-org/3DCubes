@@ -4,7 +4,8 @@ package org.abstractica.smartcubes.base.connection;
  * What a connection point is. The list grows as more parts declare their points (phase 7 of PLAN.md);
  * the first four are the bars' and the clickers', the next three the plates', the next six the bearing joint's
  * ({@code BBAxlesAndPlates}; their sizes are fixed millimetres, for the bought 16 mm thrust bearing and 8 mm axle), the
- * next two the axle's ends, then the bearing housing's rings, the last the axle lock's barbs.
+ * next two the axle's ends, then the bearing housing's rings and the axle lock's barbs, the last two the wheel's rim and
+ * the tyre's ridge ({@code Wheels}; fixed millimetres too).
  */
 public enum Kind
 {
@@ -96,5 +97,21 @@ public enum Kind
 	 * towards the lock's head, as an {@link #AXLE_SNAP} faces. Catches on an {@link #AXLE_HOLE}'s opening, the lock in
 	 * the slit of an axle whose snap end is through that hole. Flat, it fits the slit either way round: half.
 	 */
-	AXLE_LOCK
+	AXLE_LOCK,
+	/**
+	 * The wheel's rim ({@code Wheel}): the groove round its outside that the tyre's ridge sits in (the 200 mm wheel:
+	 * the rim is radius 92 at its two edges and 88 in the groove's floor, the groove 8 mm wide with 4 mm cones either
+	 * side, the exact complement of the tyre's inside). On the wheel's axis at the groove's mid-plane, facing along the
+	 * axis; the wheel has two, one facing each way, as the tyre fits either way up (as a {@link #RING} has a point per
+	 * end face). Meets a {@link #TYRE}. The touching surface is round, so by the turn rule it is free; in practice the
+	 * stretched tyre's friction on the rim holds it, which the model does not describe.
+	 */
+	RIM,
+	/**
+	 * The tyre's ridge ({@code Tire}): the inside of the tyre, radius 92 at its two edges and 88 along the ridge in the
+	 * middle, which sits in a wheel's {@link #RIM} groove. On the tyre's axis at the ridge's mid-plane, facing along
+	 * the axis; one point facing each way, as for the rim. Free, as the rim (the stretched tyre's friction holds it in
+	 * practice).
+	 */
+	TYRE
 }

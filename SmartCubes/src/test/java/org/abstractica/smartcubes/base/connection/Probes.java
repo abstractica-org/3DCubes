@@ -27,7 +27,8 @@ import java.util.Set;
  * ball radius 2; the bearing joint's (fixed millimetres): the bearing seat radius 8.05 and 2.2 deep, the bearing ring
  * radius 4.2 to 8, the insert pocket's arms 4 mm wide to radius 10 and 1.4 deep, the insert's boss radius 5.4 and
  * 3 long, an axle hole radius 4.5 at most, its
- * wall solid 1 to 1.3 mm in (the thin spacer is 1.4 mm thick); the axle's shaft radius 4.05, head 5.05, lip 4.65 and its end slit 2.4 wide; the axle lock 2 mm thin, its prongs 2 to 4.05 from the axis, barbs 4.65. All are nominal sizes at {@code scale} 1; a probe made for another scale multiplies every
+ * wall solid 1 to 1.3 mm in (the thin spacer is 1.4 mm thick); the axle's shaft radius 4.05, head 5.05, lip 4.65 and its end slit 2.4 wide; the axle lock 2 mm thin, its prongs 2 to 4.05 from the axis, barbs 4.65; the 200 mm wheel's rim radius 84 to 88 along the
+ * groove (8 mm wide) and to 92 at its 4 mm edges, the tyre its complement out to 100, the wheel's spokes every 45° from the x axis. All are nominal sizes at {@code scale} 1; a probe made for another scale multiplies every
  * size by it, so a point whose feature ignores the scale is rejected.
  * <p>
  * {@link #scan} runs the hollow probes at every 4 mm lattice point of every face of the part's bounding box,
@@ -60,6 +61,11 @@ final class Probes
 			Kind.INSERT_POCKET, Kind.AXLE_HOLE, Kind.AXLE_SNAP, Kind.RING);
 	/** The kinds whose probe empties a core of radius at least 1 from 0.2 to 1 mm beyond the point (outward). */
 	private static final Set<Kind> CLEAR_BEYOND = EnumSet.of(Kind.HOLE, Kind.AXLE_HOLE, Kind.BEARING_SEAT, Kind.BEARING, Kind.AXLE_SNAP, Kind.RING);
+	/**
+	 * The kinds whose probe reaches far from its point (the wheel's rim and the tyre: about 97 mm): the scans check them
+	 * on the whole part, not on the 20 mm cube cut out around the lattice point.
+	 */
+	private static final Set<Kind> WIDE = EnumSet.of(Kind.RIM, Kind.TYRE);
 	private static final int RES = 32;
 
 	private final JavaCSG csg;
@@ -181,7 +187,32 @@ final class Probes
 					new Region(cylindersAt(new double[][]{{3, 0}, {-3, 0}}, 0.5, 0.5, 4.5), 0.99),
 					empty(cylindersAt(new double[][]{{3, 1.7}, {-3, 1.7}, {3, -1.7}, {-3, -1.7}}, 0.4, -0.8, 4.5)),
 					new Region(cylinder(0.8, 5.4, 6.8), 0.99));
+			// the wheel's rim and the tyre (fixed millimetres, the 200 mm wheel), the point on the axis at the groove's
+			// mid-plane: each region is eight small cylinders round the axis, between the wheel's spokes, and the same
+			// both ways along the axis, so either point direction fits. The rim is solid at radius 86 beside the groove,
+			// the groove (radius 89 to 91, 3 mm either side of the mid-plane) is empty, the rim's edges at radius 90,
+			// 8.5 to 11.5 mm either side, are solid, and out at radius 96 is room for the tyre
+			case RIM -> List.of(new Region(aroundAxis(86, 0.8, -3, 3), 0.99), empty(aroundAxis(90, 1, -3, 3)),
+					new Region(aroundAxis(90, 1, -11.5, -8.5), 0.99), new Region(aroundAxis(90, 1, 8.5, 11.5), 0.99),
+					empty(aroundAxis(96, 1, -11, 11)));
+			// the tyre is its complement: the ridge (radius 89 to 91, 3 mm either side) is solid, inside it is room for
+			// the rim, beside the ridge at radius 90 is room for the rim's edges, and the tyre's body at radius 96 is solid
+			case TYRE -> List.of(new Region(aroundAxis(90, 1, -3, 3), 0.99), empty(aroundAxis(86, 0.8, -3, 3)),
+					empty(aroundAxis(90, 1, -11.5, -8.5)), empty(aroundAxis(90, 1, 8.5, 11.5)),
+					new Region(aroundAxis(96, 1, -11, 11), 0.99));
 		};
+	}
+
+	/** Eight small cylinders of radius r about z at distance d from the axis, at 22.5° + k · 45° (between a wheel's spokes), from z0 to z1. */
+	private Geometry3D aroundAxis(double d, double r, double z0, double z1)
+	{
+		double[][] xys = new double[8][];
+		for (int k = 0; k < 8; k++)
+		{
+			double a = Math.toRadians(22.5 + 45 * k);
+			xys[k] = new double[]{d * Math.cos(a), d * Math.sin(a)};
+		}
+		return cylindersAt(xys, r, z0, z1);
 	}
 
 	/** Four small cylinders at the pocket's slot ends (radius 6 on the x and y axes), in its flange end. */
@@ -359,7 +390,8 @@ final class Probes
 	 * Every point of the given kinds that the probes find at any 4 mm lattice point inside the part's bounding
 	 * box (faces included), facing any of the six ways: unlike {@link #scan}, it also sees features on inner
 	 * faces and features whose point lies inside the box (a ball's centre). To keep it quick, each lattice point
-	 * is first cut out of the part with a cube that holds every probe (20 mm across); where that is empty or all solid no probe
+	 * is first cut out of the part with a cube that holds every probe but the wide ones (20 mm across; the wheel's rim
+	 * and the tyre are checked on the whole part); where that is empty or all solid no probe
 	 * can fit, and the probes run on the cut piece, which gives the same volumes. Turn rules as in {@link #scan}.
 	 */
 	Set<ConnectionPoint> scanLattice(MadePart part, List<Kind> kinds)
@@ -387,19 +419,51 @@ final class Probes
 		return scanAt(part, kinds, list);
 	}
 
+	/**
+	 * {@link #scanPlanes}, but only at lattice points with x and y within {@code halfWidth} of the axis: for the wheel
+	 * (200 mm across), whose hub and rim points are on its axis.
+	 */
+	Set<ConnectionPoint> scanPlanesNearAxis(MadePart part, List<Kind> kinds, double halfWidth, double... zs)
+	{
+		List<Double> list = new ArrayList<>();
+		for (double z : zs)
+		{
+			list.add(z);
+		}
+		return scanAt(part, kinds, list, halfWidth);
+	}
+
 	private Set<ConnectionPoint> scanAt(MadePart part, List<Kind> kinds, List<Double> zs)
 	{
+		return scanAt(part, kinds, zs, Double.POSITIVE_INFINITY);
+	}
+
+	private Set<ConnectionPoint> scanAt(MadePart part, List<Kind> kinds, List<Double> zs, double halfWidth)
+	{
 		Geometry3D g = part.shape();
-		double half = s * 10; // every probe lies within 9.6 mm (nominal) of its point
+		double half = s * 10; // every probe but the wide ones lies within 9.6 mm (nominal) of its point
 		Geometry3D cube = csg.box3D(2 * half, 2 * half, 2 * half, true);
 		double cubeVolume = volume(cube);
+		List<Kind> wide = kinds.stream().filter(WIDE::contains).toList();
 		Set<ConnectionPoint> found = new LinkedHashSet<>();
-		for (double x = latticeUp(g.getMin().x()); x <= g.getMax().x() + 1e-9; x += lattice())
+		for (double x = latticeUp(Math.max(g.getMin().x(), -halfWidth)); x <= Math.min(g.getMax().x(), halfWidth) + 1e-9; x += lattice())
 		{
-			for (double y = latticeUp(g.getMin().y()); y <= g.getMax().y() + 1e-9; y += lattice())
+			for (double y = latticeUp(Math.max(g.getMin().y(), -halfWidth)); y <= Math.min(g.getMax().y(), halfWidth) + 1e-9; y += lattice())
 			{
 				for (double z : zs)
 				{
+					// the wide kinds reach past the cube: they are checked on the whole part, at every point
+					for (Kind k : wide)
+					{
+						for (Direction d : Direction.values())
+						{
+							ConnectionPoint candidate = new ConnectionPoint(k, x, y, z, d, Turn.FREE);
+							if (check(g, candidate) == null)
+							{
+								found.add(withDeclaredTurn(part, candidate));
+							}
+						}
+					}
 					Geometry3D local = csg.intersection3D(g, csg.translate3D(x, y, z).transform(cube));
 					double v = volume(local);
 					if (v <= EMPTY_MM3 || v >= cubeVolume - EMPTY_MM3)
@@ -416,7 +480,7 @@ final class Probes
 								csg.translate3D(x, y, z).transform(turn(d).transform(cylinder(1, 0.2, 1))))) <= EMPTY_MM3;
 						for (Kind k : kinds)
 						{
-							if ((HOLLOW.contains(k) && !hollowCoreEmpty) || (CLEAR_BEYOND.contains(k) && !beyondCoreEmpty))
+							if (WIDE.contains(k) || (HOLLOW.contains(k) && !hollowCoreEmpty) || (CLEAR_BEYOND.contains(k) && !beyondCoreEmpty))
 							{
 								continue;
 							}

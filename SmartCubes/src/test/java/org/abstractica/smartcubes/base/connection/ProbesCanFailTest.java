@@ -10,6 +10,7 @@ import org.abstractica.smartcubes.base.bricks.CrossBricks;
 import org.abstractica.smartcubes.base.plates.PlatesOld;
 import org.abstractica.smartcubes.scale1.ballbearings.BBAxlesAndPlates;
 import org.abstractica.smartcubes.scale1.ballbearings.BBAxlesAndPlatesOld;
+import org.abstractica.smartcubes.wheels.Wheels;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -23,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 /**
  * The probes are shown able to fail: each declared point of a bar, a diagonal brace, a clicker, the plates (cross pocket,
  * round pocket, ball) and the bearing joint's parts (seat, bearing, insert pocket, key and boss, axle hole, the axle's ends) and the bearing
- * housing's (the seat on its bore's floor, a ring's faces), moved one lattice step (4 mm) along each axis, turned to face another way, or given
+ * housing's (the seat on its bore's floor, a ring's faces), the wheel's (hub holes and dimples, the rim) and the tyre's, moved one lattice step (4 mm) along each axis, turned to face another way, or given
  * another kind, is rejected; at scale 0.5 the same with a 2 mm step. Together with the scan this is what makes
  * a wrong declaration visible.
  */
@@ -93,6 +94,34 @@ class ProbesCanFailTest
 		assertEveryWrongVersionRejected(bb.bbExtensionRingCPart(), PROBES, Set.of(Kind.HOLE));
 		assertEveryWrongVersionRejected(bb.bbExtensionRingDPart(), PROBES, Set.of(Kind.HOLE));
 		assertEveryWrongVersionRejected(old.bbExtensionSingleSupportPlatePart());
+	}
+
+	@Test
+	void wheelAndTirePoints_movedTurnedOrMiskinded_areRejected()
+	{
+		assertEveryWrongVersionRejected(new Wheels(CSG, 32).wheelPart(24, 200, 8, 4, 8)); // hub holes and dimples, the rim
+		assertEveryWrongVersionRejected(new Wheels(CSG, 32).tirePart(24, 200, 8, 4, 8)); // the tyre's ridge
+	}
+
+	/**
+	 * The rim's probe needs the groove: a wheel whose groove is filled in (its rim a plain cylinder to radius 92) is
+	 * rejected. The tyre's needs the ridge: a plain tube (radius 92 to 100, no ridge) is rejected, and so is a tyre
+	 * whose ridge is too shallow (radius 90.5 inside, half the 4 mm ridge).
+	 */
+	@Test
+	void rimAndTyreProbes_withoutTheGrooveOrTheRidge_rejectThePart()
+	{
+		MadePart wheel = new Wheels(CSG, 32).wheelPart(24, 200, 8, 4, 8);
+		ConnectionPoint rim = wheel.points().stream().filter(p -> p.kind() == Kind.RIM).findFirst().orElseThrow();
+		Geometry3D band = CSG.difference3D(CSG.cylinder3D(184, 24, 32, false), CSG.cylinder3D(168, 24, 32, false));
+		assertNotNull(PROBES.check(CSG.union3D(wheel.shape(), band), rim), "a wheel without its groove must not fit");
+		MadePart tire = new Wheels(CSG, 32).tirePart(24, 200, 8, 4, 8);
+		ConnectionPoint ridge = tire.points().getFirst();
+		assertNull(PROBES.check(tire.shape(), ridge), "the tyre itself fits");
+		Geometry3D tube = CSG.difference3D(CSG.cylinder3D(200, 24, 32, false), CSG.cylinder3D(184, 24, 32, false));
+		assertNotNull(PROBES.check(tube, ridge), "a tube without the ridge must not fit");
+		Geometry3D shallow = CSG.difference3D(CSG.cylinder3D(200, 24, 32, false), CSG.cylinder3D(181, 24, 32, false));
+		assertNotNull(PROBES.check(shallow, ridge), "a ridge too shallow must not fit");
 	}
 
 	/**
