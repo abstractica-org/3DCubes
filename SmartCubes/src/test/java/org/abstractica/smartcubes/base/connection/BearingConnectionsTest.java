@@ -1,0 +1,146 @@
+package org.abstractica.smartcubes.base.connection;
+
+import org.abstractica.javacsg.JavaCSG;
+import org.abstractica.javacsg.JavaCSGFactory;
+import org.abstractica.smartcubes.base.MadePart;
+import org.abstractica.smartcubes.base.bricks.BasicBricks;
+import org.abstractica.smartcubes.base.plates.PlatesOld;
+import org.abstractica.smartcubes.scale1.ballbearings.BBAxlesAndPlates;
+import org.abstractica.smartcubes.scale1.ballbearings.BBAxlesAndPlatesOld;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.IntFunction;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The bearing joint's parts declare their connection points (phase 7, the bearing family; the joint is in PLAN.md,
+ * recipes): the two bearing plates ({@code BBPlate}, {@code BBSimplePlate}), the free and the two lock inserts, and
+ * {@code BBDummy}, the printed stand-in for the bought thrust bearing. The old lock insert and the dummy are made by
+ * {@code BBAxlesAndPlatesOld}, which is kept as it is; their points are written by hand beside it.
+ * <p>
+ * The expected points here are written from the parts' drawings, not from the code: every declared point must be on
+ * the list and the list complete. Every declared point fits its probe, and a scan finds exactly the declared points.
+ * These parts are fixed millimetres (the bearing and the axle are bought sizes), so their faces and seats are off the
+ * 4 mm lattice in z (z = 2.2, 3.6, 4.4): the scan runs at the lattice in x and y and at each part's own feature planes
+ * in z ({@link Probes#scanPlanes}), every kind, facing every way. A feature at another height would not be seen.
+ * They are not checked at {@code scale} 0.5: they take no scale.
+ * <p>
+ * The six new kinds' probes are also run over a bar and a square plate, where they must find nothing.
+ */
+class BearingConnectionsTest
+{
+	private static final JavaCSG CSG = JavaCSGFactory.createManifold();
+	private static final int RES = 32;
+	private static final List<Kind> BEARING_KINDS = List.of(Kind.BEARING_SEAT, Kind.BEARING, Kind.INSERT_POCKET,
+			Kind.INSERT_KEY, Kind.INSERT_BOSS, Kind.AXLE_HOLE);
+
+	/** A bearing part made at a resolution, the points it must declare, and the heights its features are at. */
+	record Case(String name, IntFunction<MadePart> make, List<ConnectionPoint> expected, double[] planes)
+	{
+		@Override
+		public String toString()
+		{
+			return name;
+		}
+	}
+
+	private static ConnectionPoint p(Kind k, double x, double y, double z, Direction d, Turn t)
+	{
+		return new ConnectionPoint(k, x, y, z, d, t);
+	}
+
+	/** The four balls of a bearing plate, on its top face (z = 3.6) at the corners of a 16 mm square around the axis. */
+	private static List<ConnectionPoint> plateBalls()
+	{
+		List<ConnectionPoint> balls = new ArrayList<>();
+		for (double x : new double[]{-8, 8})
+		{
+			for (double y : new double[]{-8, 8})
+			{
+				balls.add(p(Kind.BALL, x, y, 3.6, Direction.Z_PLUS, Turn.FREE));
+			}
+		}
+		return balls;
+	}
+
+	/** An insert: key and boss at the plate-face plane (z = 1.4), axle-hole openings at z = 0 and 4.4. */
+	private static List<ConnectionPoint> insert(Turn axle)
+	{
+		return List.of(p(Kind.INSERT_KEY, 0, 0, 1.4, Direction.Z_MINUS, Turn.QUARTER),
+				p(Kind.INSERT_BOSS, 0, 0, 1.4, Direction.Z_PLUS, Turn.FREE),
+				p(Kind.AXLE_HOLE, 0, 0, 0, Direction.Z_MINUS, axle),
+				p(Kind.AXLE_HOLE, 0, 0, 4.4, Direction.Z_PLUS, axle));
+	}
+
+	static List<Case> cases()
+	{
+		ConnectionPoint seat = p(Kind.BEARING_SEAT, 0, 0, 2.2, Direction.Z_MINUS, Turn.FREE);
+		List<ConnectionPoint> bbPlate = new ArrayList<>(List.of(seat, p(Kind.INSERT_POCKET, 0, 0, 3.6, Direction.Z_PLUS, Turn.QUARTER)));
+		bbPlate.addAll(plateBalls());
+		List<ConnectionPoint> simple = new ArrayList<>(List.of(seat));
+		simple.addAll(plateBalls());
+		double[] platePlanes = {0, 2.2, 3.6};
+		double[] insertPlanes = {0, 1.4, 4.4};
+		return List.of(
+				new Case("BBPlate", r -> new BBAxlesAndPlates(CSG, r).bbPlatePart(), bbPlate, platePlanes),
+				new Case("BBSimplePlate", r -> new BBAxlesAndPlates(CSG, r).bbSimplePlatePart(), simple, platePlanes),
+				new Case("BBPlateAxelFree", r -> new BBAxlesAndPlates(CSG, r).bbPlateAxleFreePart(), insert(Turn.FREE), insertPlanes),
+				new Case("SlittedBBPlateAxelLock", r -> new BBAxlesAndPlates(CSG, r).bbPlateAxleLockPart(), insert(Turn.FIXED), insertPlanes),
+				new Case("BBPlateAxelLock (old)", r -> new BBAxlesAndPlatesOld(CSG, r).bbPlate2AxleLockPart(), insert(Turn.HALF), insertPlanes),
+				new Case("BBDummy (old)", r -> new BBAxlesAndPlatesOld(CSG, r).bbDummyPart(), List.of(
+						p(Kind.BEARING, 0, 0, 0, Direction.Z_MINUS, Turn.FREE),
+						p(Kind.BEARING, 0, 0, 5, Direction.Z_PLUS, Turn.FREE),
+						p(Kind.AXLE_HOLE, 0, 0, 0, Direction.Z_MINUS, Turn.FREE),
+						p(Kind.AXLE_HOLE, 0, 0, 5, Direction.Z_PLUS, Turn.FREE)), new double[]{0, 5}));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("cases")
+	@Timeout(120)
+	void part_declaresExactlyItsDrawnPoints_andEachFits(Case c)
+	{
+		MadePart part = c.make().apply(RES);
+		assertEquals(new HashSet<>(c.expected()), new HashSet<>(part.points()), c + ": the declared points");
+		assertEquals(part.points().size(), new HashSet<>(part.points()).size(), c + ": no point twice");
+		assertEquals(c.make().apply(128).points(), part.points(), "the points do not depend on the resolution");
+		List<String> failures = new Probes(CSG).checkAll(part);
+		assertTrue(failures.isEmpty(), String.join("\n", failures));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("cases")
+	@Timeout(300)
+	void part_scanAtItsPlanes_findsExactlyTheDeclaredPoints(Case c)
+	{
+		MadePart part = c.make().apply(RES);
+		assertScanFindsExactly(part.points(), new Probes(CSG).scanPlanes(part, List.of(Kind.values()), c.planes()), part.name());
+	}
+
+	@Test
+	@Timeout(300)
+	void bearingKinds_findNothingOnABarOrASquarePlate()
+	{
+		Probes probes = new Probes(CSG);
+		assertScanFindsExactly(List.of(), probes.scanLattice(new BasicBricks(CSG, 1.0, RES).bar(1, 1, 1), BEARING_KINDS), "bar 1x1x1");
+		assertScanFindsExactly(List.of(), probes.scanLattice(new PlatesOld(CSG, 1.0, RES).squarePlatePart(), BEARING_KINDS), "SquarePlate");
+	}
+
+	private static void assertScanFindsExactly(List<ConnectionPoint> declared, Set<ConnectionPoint> found, String name)
+	{
+		Set<ConnectionPoint> undeclared = new HashSet<>(found);
+		undeclared.removeAll(declared);
+		Set<ConnectionPoint> notFound = new HashSet<>(declared);
+		notFound.removeAll(found);
+		assertTrue(undeclared.isEmpty() && notFound.isEmpty(),
+				name + ": found but not declared: " + undeclared + "\ndeclared but not found: " + notFound);
+	}
+}

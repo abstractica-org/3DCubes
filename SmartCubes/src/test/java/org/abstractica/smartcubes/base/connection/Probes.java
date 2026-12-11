@@ -109,6 +109,35 @@ final class Probes
 			// under the face around it is plate
 			case BALL -> List.of(new Region(cylinder(1, 0.2, 1.2), 0.9), empty(annulus(2.3, 3.2, 0.2, 1.5)),
 					empty(cylinder(1.5, 2.2, 3.5)), new Region(annulus(2.4, 3.4, -1, -0.2), 0.99));
+			// the bearing joint's kinds (fixed millimetres: the bought 16 mm thrust bearing and 8 mm axle)
+			// the seat's point is on its floor and outward (+z) is toward its opening: the 16.1 mm seat (radius 8.05)
+			// is empty for its 2.2 mm depth and walled around; under the floor the cone (radius 7.85 or less) leaves a
+			// ledge the ring rests on (an insert pocket's arms cut about 30 % of it); past the opening is room
+			case BEARING_SEAT -> List.of(empty(cylinder(7.8, 0.2, 2.0)), new Region(annulus(8.4, 9.4, 0.2, 2.0), 0.99),
+					new Region(annulus(7.9, 8.4, -1.2, -0.2), 0.5), empty(cylinder(7.8, 2.4, 3.2)));
+			// the bearing's ring (radius 4.2 to 8) is part behind its face; around it is room for the seat's wall,
+			// and beyond its face is room
+			case BEARING -> List.of(new Region(annulus(5, 7.5, -2, -0.2), 0.99), empty(annulus(8.2, 9, -2, -0.2)),
+					empty(cylinder(7.5, 0.2, 1.2)));
+			// inward is -z: the pocket's four arms (to radius 10) are empty at their ends and its middle (the bearing
+			// seat's 13.3 mm opening) is empty; between the arms (45°, radius 8) is plate, and so is the floor under
+			// the arm ends, 1.4 mm down
+			case INSERT_POCKET -> List.of(empty(axisCylinders(9, 0.4, -1.2, -0.2)), empty(cylinder(6.4, -1.2, -0.2)),
+					new Region(diagonalCylinders(8, 0.5, -1.2, -0.2), 0.9), new Region(axisCylinders(9.2, 0.4, -2.2, -1.6), 0.9));
+			// the key's arm ends stick out along +z for 1.4 mm; between them (45°, radius 8) and past the key is room
+			// for the plate; behind the plane is the insert's boss (radius 5.4) around its axle hole
+			case INSERT_KEY -> List.of(new Region(axisCylinders(9, 0.4, 0.2, 1.2), 0.9),
+					empty(diagonalCylinders(8, 0.5, 0.2, 1.2)), empty(cylinder(9.5, 1.6, 2.4)),
+					new Region(annulus(4.8, 5.2, -1.2, -0.2), 0.9));
+			// the boss (radius 5.4, 3 mm) sticks out along +z around its axle hole (radius 4.5 at most); around it
+			// and past its end is room for the bar's hole; behind the plane is the insert's 13.1 mm disc
+			case INSERT_BOSS -> List.of(new Region(annulus(4.7, 5.2, 0.2, 1.8), 0.9), empty(annulus(5.6, 6.5, 0.2, 2.8)),
+					empty(cylinder(5.6, 3.2, 4)), new Region(annulus(6.0, 6.4, -1.2, -0.2), 0.9));
+			// inward is -z: the axle's core is empty (a lock's ridge reaches in to 2.6 mm from the axis); 1 to 2 mm in,
+			// the wall at radius 4.6 to 5 is solid (a clicker hole is 5.5 wide there); past the opening is room out to
+			// that wall's radius, so a plane inside the hole is not taken for an opening
+			case AXLE_HOLE -> List.of(empty(cylinder(2.4, -3.5, -0.2)), new Region(annulus(4.6, 5.0, -2.0, -1.0), 0.99),
+					empty(cylinder(5.0, 0.2, 1.0)));
 		};
 	}
 
@@ -133,6 +162,23 @@ final class Probes
 			c.add(csg.translate3D(s * xy[0], s * xy[1], 0).transform(cylinder(0.3, -1.3, -0.2)));
 		}
 		return csg.union3D(c);
+	}
+
+	/** Four small cylinders of radius r on the x and y axes at distance d from the axis, from z0 to z1. */
+	private Geometry3D axisCylinders(double d, double r, double z0, double z1)
+	{
+		List<Geometry3D> c = new ArrayList<>();
+		for (double[] xy : new double[][]{{d, 0}, {-d, 0}, {0, d}, {0, -d}})
+		{
+			c.add(csg.translate3D(s * xy[0], s * xy[1], 0).transform(cylinder(r, z0, z1)));
+		}
+		return csg.union3D(c);
+	}
+
+	/** Four small cylinders of radius r at 45° between the axes, at distance d from the axis, from z0 to z1. */
+	private Geometry3D diagonalCylinders(double d, double r, double z0, double z1)
+	{
+		return csg.rotate3DZ(csg.degrees(45)).transform(axisCylinders(d, r, z0, z1));
 	}
 
 	private static Region empty(Geometry3D shape)
@@ -259,13 +305,38 @@ final class Probes
 	 * Every point of the given kinds that the probes find at any 4 mm lattice point inside the part's bounding
 	 * box (faces included), facing any of the six ways: unlike {@link #scan}, it also sees features on inner
 	 * faces and features whose point lies inside the box (a ball's centre). To keep it quick, each lattice point
-	 * is first cut out of the part with a cube that holds every probe (19 mm across); where that is empty or all solid no probe
+	 * is first cut out of the part with a cube that holds every probe (20 mm across); where that is empty or all solid no probe
 	 * can fit, and the probes run on the cut piece, which gives the same volumes. Turn rules as in {@link #scan}.
 	 */
 	Set<ConnectionPoint> scanLattice(MadePart part, List<Kind> kinds)
 	{
 		Geometry3D g = part.shape();
-		double half = s * 9.5; // every probe lies within 9 mm (nominal) of its point
+		List<Double> zs = new ArrayList<>();
+		for (double z = latticeUp(g.getMin().z()); z <= g.getMax().z() + 1e-9; z += lattice())
+		{
+			zs.add(z);
+		}
+		return scanAt(part, kinds, zs);
+	}
+
+	/**
+	 * {@link #scanLattice} at the 4 mm lattice in x and y but at the given heights in z: for the bearing parts, whose
+	 * faces and seats (z = 2.2, 3.6, …) are off the lattice in z while their features are on it in x and y.
+	 */
+	Set<ConnectionPoint> scanPlanes(MadePart part, List<Kind> kinds, double... zs)
+	{
+		List<Double> list = new ArrayList<>();
+		for (double z : zs)
+		{
+			list.add(z);
+		}
+		return scanAt(part, kinds, list);
+	}
+
+	private Set<ConnectionPoint> scanAt(MadePart part, List<Kind> kinds, List<Double> zs)
+	{
+		Geometry3D g = part.shape();
+		double half = s * 10; // every probe lies within 9.6 mm (nominal) of its point
 		Geometry3D cube = csg.box3D(2 * half, 2 * half, 2 * half, true);
 		double cubeVolume = volume(cube);
 		Set<ConnectionPoint> found = new LinkedHashSet<>();
@@ -273,7 +344,7 @@ final class Probes
 		{
 			for (double y = latticeUp(g.getMin().y()); y <= g.getMax().y() + 1e-9; y += lattice())
 			{
-				for (double z = latticeUp(g.getMin().z()); z <= g.getMax().z() + 1e-9; z += lattice())
+				for (double z : zs)
 				{
 					Geometry3D local = csg.intersection3D(g, csg.translate3D(x, y, z).transform(cube));
 					double v = volume(local);

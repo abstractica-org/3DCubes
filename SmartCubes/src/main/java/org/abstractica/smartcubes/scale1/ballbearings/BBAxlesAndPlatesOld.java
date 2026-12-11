@@ -2,6 +2,11 @@ package org.abstractica.smartcubes.scale1.ballbearings;
 
 import org.abstractica.javacsg.*;
 import org.abstractica.smartcubes.base.Features;
+import org.abstractica.smartcubes.base.MadePart;
+import org.abstractica.smartcubes.base.connection.ConnectionPoint;
+import org.abstractica.smartcubes.base.connection.Direction;
+import org.abstractica.smartcubes.base.connection.Kind;
+import org.abstractica.smartcubes.base.connection.Turn;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,6 +60,20 @@ public class BBAxlesAndPlatesOld
 		profile = csg.difference2D(profile, csg.circle2D(8.4, angularResolution));
 		Geometry3D bb = csg.linearExtrude(5, false, profile);
 		return bb;
+	}
+
+	/**
+	 * {@code BBAndAxles/BBDummy.stl}, the printed stand-in for the bought 16 mm thrust bearing: {@link #bbDummy()} with
+	 * points written here by hand, beside the old code (which is kept as it is, decisions/2026-12-10-how-should-a-smartcubes-part-declare-where.md):
+	 * a {@link Kind#BEARING} face and a round {@link Kind#AXLE_HOLE} opening at each end (z = 0 facing -z, z = 5 facing +z).
+	 */
+	public MadePart bbDummyPart()
+	{
+		return new MadePart("BBDummy", bbDummy(), List.of(
+				new ConnectionPoint(Kind.BEARING, 0, 0, 0, Direction.Z_MINUS, Turn.FREE),
+				new ConnectionPoint(Kind.BEARING, 0, 0, 5, Direction.Z_PLUS, Turn.FREE),
+				new ConnectionPoint(Kind.AXLE_HOLE, 0, 0, 0, Direction.Z_MINUS, Turn.FREE),
+				new ConnectionPoint(Kind.AXLE_HOLE, 0, 0, 5, Direction.Z_PLUS, Turn.FREE)), csg.identity3D());
 	}
 
 	public Geometry2D axleProfile(double length)
@@ -120,6 +139,21 @@ public class BBAxlesAndPlatesOld
 		Geometry3D cutout = axleCutout(5);
 		plate = csg.difference3D(plate, cutout);
 		return plate;
+	}
+
+	/**
+	 * {@code BBAndAxles/BBPlateAxelLock.stl}, the older lock insert (before the axle had its long slit):
+	 * {@link #bbPlate2AxleLock()} with points written here by hand, beside the old code. Its key and boss are the
+	 * insert's ({@code BBAxlesAndPlates.bbPlateAxleFreePart}); its axle hole grips only the axle's two flats, so its
+	 * {@link Kind#AXLE_HOLE} openings hold the axle at half turns.
+	 */
+	public MadePart bbPlate2AxleLockPart()
+	{
+		return new MadePart("BBPlateAxelLock", bbPlate2AxleLock(), List.of(
+				new ConnectionPoint(Kind.INSERT_KEY, 0, 0, 1.4, Direction.Z_MINUS, Turn.QUARTER),
+				new ConnectionPoint(Kind.INSERT_BOSS, 0, 0, 1.4, Direction.Z_PLUS, Turn.FREE),
+				new ConnectionPoint(Kind.AXLE_HOLE, 0, 0, 0, Direction.Z_MINUS, Turn.HALF),
+				new ConnectionPoint(Kind.AXLE_HOLE, 0, 0, 4.4, Direction.Z_PLUS, Turn.HALF)), csg.identity3D());
 	}
 
 	public Geometry3D bbPlate2AxleFree()

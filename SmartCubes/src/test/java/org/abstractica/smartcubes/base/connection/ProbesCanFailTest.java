@@ -8,6 +8,8 @@ import org.abstractica.smartcubes.base.MadePart;
 import org.abstractica.smartcubes.base.bricks.BasicBricks;
 import org.abstractica.smartcubes.base.bricks.CrossBricks;
 import org.abstractica.smartcubes.base.plates.PlatesOld;
+import org.abstractica.smartcubes.scale1.ballbearings.BBAxlesAndPlates;
+import org.abstractica.smartcubes.scale1.ballbearings.BBAxlesAndPlatesOld;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -19,8 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * The probes are shown able to fail: each declared point of a bar, a diagonal brace, a clicker and the plates (cross pocket,
- * round pocket, ball), moved one lattice step (4 mm) along each axis, turned to face another way, or given
+ * The probes are shown able to fail: each declared point of a bar, a diagonal brace, a clicker, the plates (cross pocket,
+ * round pocket, ball) and the bearing joint's parts (seat, bearing, insert pocket, key and boss, axle hole), moved one lattice step (4 mm) along each axis, turned to face another way, or given
  * another kind, is rejected; at scale 0.5 the same with a 2 mm step. Together with the scan this is what makes
  * a wrong declaration visible.
  */
@@ -57,6 +59,33 @@ class ProbesCanFailTest
 		assertEveryWrongVersionRejected(plates.turnPlatePart()); // round pocket
 		assertEveryWrongVersionRejected(plates.insideCornerPart(1, 1)); // round pockets and balls on turned walls
 		assertEveryWrongVersionRejected(plates.outsideCornerPart(1, 1));
+	}
+
+	@Test
+	void bearingJointPoints_movedTurnedOrMiskinded_areRejected()
+	{
+		BBAxlesAndPlates bb = new BBAxlesAndPlates(CSG, 32);
+		BBAxlesAndPlatesOld old = new BBAxlesAndPlatesOld(CSG, 32);
+		assertEveryWrongVersionRejected(bb.bbPlatePart()); // bearing seat, insert pocket, balls on the face
+		assertEveryWrongVersionRejected(bb.bbSimplePlatePart());
+		assertEveryWrongVersionRejected(bb.bbPlateAxleFreePart()); // insert key and boss, axle hole
+		assertEveryWrongVersionRejected(bb.bbPlateAxleLockPart());
+		assertEveryWrongVersionRejected(old.bbPlate2AxleLockPart());
+		assertEveryWrongVersionRejected(old.bbDummyPart()); // bearing faces
+	}
+
+	@Test
+	void scanPlanes_onABearingPlateWithItsInsertPocketFilledIn_doesNotFindThePocket()
+	{
+		MadePart plate = new BBAxlesAndPlates(CSG, 32).bbPlatePart();
+		ConnectionPoint pocket = plate.points().stream().filter(p -> p.kind() == Kind.INSERT_POCKET).findFirst().orElseThrow();
+		Geometry3D ring = CSG.difference3D(CSG.translate3DZ(2.2).transform(CSG.box3D(22, 22, 1.4, false)),
+				CSG.cylinder3D(16.1, 4, 32, false));
+		MadePart broken = new MadePart(plate.name(), CSG.union3D(plate.shape(), ring), plate.points(), plate.printTurn());
+		assertNotNull(PROBES.check(broken.shape(), pocket), "the filled pocket must not fit");
+		Set<ConnectionPoint> expected = new HashSet<>(plate.points());
+		expected.remove(pocket);
+		assertEquals(expected, PROBES.scanPlanes(broken, List.of(Kind.values()), 0, 2.2, 3.6));
 	}
 
 	@Test
@@ -151,6 +180,10 @@ class ProbesCanFailTest
 				if (k != p.kind())
 				{
 					ConnectionPoint other = new ConnectionPoint(k, p.x(), p.y(), p.z(), p.direction(), p.turn());
+					if (part.points().contains(other))
+					{
+						continue; // another declared point (the bearing's face and its axle hole's opening)
+					}
 					assertNotNull(probes.check(part.shape(), other), part.name() + ": point of another kind fits: " + other);
 				}
 			}

@@ -2,6 +2,12 @@ package org.abstractica.smartcubes.scale1.ballbearings;
 
 import org.abstractica.javacsg.*;
 import org.abstractica.smartcubes.base.Features;
+import org.abstractica.smartcubes.base.MadePart;
+import org.abstractica.smartcubes.base.connection.ConnectionPoint;
+import org.abstractica.smartcubes.base.connection.Direction;
+import org.abstractica.smartcubes.base.connection.Feature;
+import org.abstractica.smartcubes.base.connection.Kind;
+import org.abstractica.smartcubes.base.connection.Turn;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -120,60 +126,137 @@ public class BBAxlesAndPlates
 
 	public Geometry3D bbSimplePlate()
 	{
+		return bbSimplePlatePart().shape();
+	}
+
+	/**
+	 * {@code BBAndAxles/BBSimplePlate.stl}: a 24 by 24 by 3.6 mm plate with a {@link #bearingSeat() bearing seat}
+	 * opening on its bottom face and four {@link #bearingPlateBalls balls} on its top face, which goes against a
+	 * bar. No insert pocket: nothing holds an axle in it.
+	 */
+	public MadePart bbSimplePlatePart()
+	{
 		Geometry3D plate = csg.box3D(24, 24, 3.6, false);
-		Geometry3D bbCutout = csg.cylinder3D(16.1, 2.2, angularResolution, false);
-		Geometry3D bbLock = csg.cone3D(16.1, 13.3, 1.4, angularResolution, false);
-		bbLock = csg.translate3DZ(2.2).transform(bbLock);
-		bbCutout = csg.union3D(bbCutout, bbLock);
-		plate = csg.difference3D(plate, bbCutout);
-		Geometry3D ball = features.ballAddon();
-		List<Geometry3D> union = new ArrayList<>();
-		union.add(plate);
-		union.add(csg.translate3D(8, 8, 3.4).transform(ball));
-		union.add(csg.translate3D(-8, 8, 3.4).transform(ball));
-		union.add(csg.translate3D(8, -8, 3.4).transform(ball));
-		union.add(csg.translate3D(-8, -8, 3.4).transform(ball));
-		plate = csg.union3D(union);
-		return plate;
+		Feature seat = bearingSeat();
+		plate = csg.difference3D(plate, seat.shape());
+		List<ConnectionPoint> points = new ArrayList<>(seat.points());
+		plate = bearingPlateBalls(plate, points);
+		return new MadePart("BBSimplePlate", plate, points, csg.identity3D());
 	}
 
 	public Geometry3D bbPlate()
 	{
+		return bbPlatePart().shape();
+	}
+
+	/**
+	 * {@code BBAndAxles/BBPlate.stl}, one side of the bearing joint (PLAN.md, recipes): {@link #bbSimplePlatePart()}
+	 * with the {@link #insertPocket() insert pocket} cut into its top face, where a free or a lock insert sits with
+	 * its boss in the bar's hole.
+	 */
+	public MadePart bbPlatePart()
+	{
 		Geometry3D plate = csg.box3D(24, 24, 3.6, false);
-		/*Geometry3D bbCutout = csg.cylinder3D(16.1, 3.6, angularResolution, false);*/
-		Geometry3D cross = csg.linearExtrude(1.4, false, roundCross(0.1));
+		Feature seat = bearingSeat();
+		Feature pocket = insertPocket();
+		Geometry3D bbCutout = csg.union3D(seat.shape(), pocket.shape());
+		plate = csg.difference3D(plate, bbCutout);
+		List<ConnectionPoint> points = new ArrayList<>(seat.points());
+		points.addAll(pocket.points());
+		plate = bearingPlateBalls(plate, points);
+		return new MadePart("BBPlate", plate, points, csg.identity3D());
+	}
+
+	/**
+	 * The seat for one ring of the bought 16 mm thrust bearing, cut from z = 0: 16.1 mm across and 2.2 mm deep,
+	 * then a cone narrowing to 13.3 mm at z = 3.6, which the ring rests on. Its {@link Kind#BEARING_SEAT} point is on
+	 * the axis at the seat's floor (z = 2.2, where the ring's face touches), facing -z, out of the face it opens on;
+	 * round, so free.
+	 */
+	private Feature bearingSeat()
+	{
 		Geometry3D bbCutout = csg.cylinder3D(16.1, 2.2, angularResolution, false);
 		Geometry3D bbLock = csg.cone3D(16.1, 13.3, 1.4, angularResolution, false);
 		bbLock = csg.translate3DZ(2.2).transform(bbLock);
 		bbCutout = csg.union3D(bbCutout, bbLock);
+		return new Feature(bbCutout, List.of(new ConnectionPoint(Kind.BEARING_SEAT, 0, 0, 2.2, Direction.Z_MINUS, Turn.FREE)));
+	}
+
+	/**
+	 * The cross-shaped pocket an insert's key sits in ({@link #bbPlateAxleFreePart()}, {@link #bbPlateAxleLockPart()}):
+	 * two 4 mm wide, 20 mm long arms crossed, 1.4 mm deep, cut down from the plate's top face (z = 3.6). Its
+	 * {@link Kind#INSERT_POCKET} point is on the axis at that face, facing +z; the cross holds the key at quarter turns.
+	 */
+	private Feature insertPocket()
+	{
+		Geometry3D cross = csg.linearExtrude(1.4, false, roundCross(0.1));
 		cross = csg.translate3DZ(2.2).transform(cross);
-		bbCutout = csg.union3D(bbCutout, cross);
-		plate = csg.difference3D(plate, bbCutout);
+		return new Feature(cross, List.of(new ConnectionPoint(Kind.INSERT_POCKET, 0, 0, 3.6, Direction.Z_PLUS, Turn.QUARTER)));
+	}
+
+	/**
+	 * The four balls of a bearing plate's top face (z = 3.6), 16 mm apart around the axis, added to the plate; their
+	 * {@link Kind#BALL} points go into {@code points}. These balls stand 0.2 mm lower than a plain plate's: their centre is
+	 * at z = 3.4, under the face. The point is on the face (z = 3.6), where the plate meets the bar whose dimples they
+	 * sit in, so a ball joined to a dimple puts the plate against the bar, not 0.2 mm into it.
+	 */
+	private Geometry3D bearingPlateBalls(Geometry3D plate, List<ConnectionPoint> points)
+	{
 		Geometry3D ball = features.ballAddon();
 		List<Geometry3D> union = new ArrayList<>();
 		union.add(plate);
-		union.add(csg.translate3D(8, 8, 3.4).transform(ball));
-		union.add(csg.translate3D(-8, 8, 3.4).transform(ball));
-		union.add(csg.translate3D(8, -8, 3.4).transform(ball));
-		union.add(csg.translate3D(-8, -8, 3.4).transform(ball));
-		plate = csg.union3D(union);
-		return plate;
+		double[][] corners = {{8, 8}, {-8, 8}, {8, -8}, {-8, -8}};
+		for (double[] c : corners)
+		{
+			union.add(csg.translate3D(c[0], c[1], 3.4).transform(ball));
+			points.add(new ConnectionPoint(Kind.BALL, c[0], c[1], 3.6, Direction.Z_PLUS, Turn.FREE));
+		}
+		return csg.union3D(union);
 	}
 
 	public Geometry3D bbPlateAxleLock()
 	{
-		Geometry3D plate = bbPlate2Extension();
-		Geometry3D cutout = axleCutout(5);
-		plate = csg.difference3D(plate, cutout);
-		return plate;
+		return bbPlateAxleLockPart().shape();
+	}
+
+	/**
+	 * {@code BBAndAxles/SlittedBBPlateAxelLock.stl}: the lock insert, which grips the axle's flats and, by a ridge, its
+	 * long slit, so the axle turns with the plate. Its {@link Kind#AXLE_HOLE} points have no symmetry (the ridge is on
+	 * one side): fixed.
+	 */
+	public MadePart bbPlateAxleLockPart()
+	{
+		Feature insert = bbPlate2Extension();
+		Geometry3D plate = csg.difference3D(insert.shape(), axleCutout(5));
+		List<ConnectionPoint> points = new ArrayList<>(insert.points());
+		points.addAll(axleHoleOpenings(Turn.FIXED));
+		return new MadePart("SlittedBBPlateAxelLock", plate, points, csg.identity3D());
 	}
 
 	public Geometry3D bbPlateAxleFree()
 	{
-		Geometry3D plate = bbPlate2Extension();
+		return bbPlateAxleFreePart().shape();
+	}
+
+	/**
+	 * {@code BBAndAxles/BBPlateAxelFree.stl}: the free insert, a round 9 mm hole the axle spins in. Its
+	 * {@link Kind#AXLE_HOLE} points are free.
+	 */
+	public MadePart bbPlateAxleFreePart()
+	{
+		Feature insert = bbPlate2Extension();
 		Geometry3D cutout = csg.cylinder3D(9, 5, angularResolution, false);
-		plate = csg.difference3D(plate, cutout);
-		return plate;
+		Geometry3D plate = csg.difference3D(insert.shape(), cutout);
+		List<ConnectionPoint> points = new ArrayList<>(insert.points());
+		points.addAll(axleHoleOpenings(Turn.FREE));
+		return new MadePart("BBPlateAxelFree", plate, points, csg.identity3D());
+	}
+
+	/** An insert's two axle-hole openings: its bottom face (z = 0, facing -z) and the top of its boss (z = 4.4, facing +z). */
+	private static List<ConnectionPoint> axleHoleOpenings(Turn turn)
+	{
+		return List.of(new ConnectionPoint(Kind.AXLE_HOLE, 0, 0, 0, Direction.Z_MINUS, turn),
+				new ConnectionPoint(Kind.AXLE_HOLE, 0, 0, INSERT_HEIGHT, Direction.Z_PLUS, turn));
 	}
 
 	public Geometry3D bbThinSpacer()
@@ -291,7 +374,17 @@ public class BBAxlesAndPlates
 		return ring;
 	}
 
-	private Geometry3D bbPlate2Extension()
+	/** An insert's height: the cross key (1.4), the boss (2) and its cone (1). */
+	private static final double INSERT_HEIGHT = 4.4;
+
+	/**
+	 * An insert without its axle hole: a cross key (z = 0 to 1.4) on a 13.1 mm disc, which sits in a
+	 * {@link #bbPlatePart() BBPlate}'s insert pocket, and a 10.8 mm boss (z = 1.4 to 4.4) that goes into the bar's
+	 * 11 mm hole. Both points are on the axis at z = 1.4, the plane of the plate's top face: the
+	 * {@link Kind#INSERT_KEY} facing -z (the cross holds it at quarter turns) and the {@link Kind#INSERT_BOSS} facing +z
+	 * (round: free).
+	 */
+	private Feature bbPlate2Extension()
 	{
 		List<Geometry3D> union = new ArrayList<>();
 		Geometry3D cross = csg.linearExtrude(1.4, false, roundCross(0.0));
@@ -303,7 +396,9 @@ public class BBAxlesAndPlates
 		Geometry3D cone = csg.cone3D(10.8, 8.8, 1, angularResolution, false);
 		union.add(csg.translate3DZ(3.4).transform(cone));
 		Geometry3D plate = csg.union3D(union);
-		return plate;
+		return new Feature(plate, List.of(
+				new ConnectionPoint(Kind.INSERT_KEY, 0, 0, 1.4, Direction.Z_MINUS, Turn.QUARTER),
+				new ConnectionPoint(Kind.INSERT_BOSS, 0, 0, 1.4, Direction.Z_PLUS, Turn.FREE)));
 	}
 
 	private Geometry2D roundCross(double diameterAdjust)
