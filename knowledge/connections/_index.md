@@ -35,14 +35,14 @@ bars and the clickers, run 9 for the plates; the diagonal braces and the bearing
   `BasicBricks.bar`, `Clickers.baseClicker` / `doubleBaseClicker`; the plates' `…Part` methods
   (`PlatesOld`, `BasePlates`), `SimplePlates.plate`, each instance's `madePart`. The older
   `Geometry3D` methods return `.shape()`. `PlateOfCorners` declares none: a print layout with
-  corners turned 45°. The older `Part` interface (motor bricks) grows into this later.
+  corners turned 45°. The older `Part` interface (motor bricks; the plate instances keep it as a thin wrapper over `madePart`) grows into this later.
 
 ## The proofs
 
 - Probes (test `Probes`): per kind, regions in the point's frame that must be empty or solid.
   `ProbesCanFailTest` shows each declared point rejected when moved 4 mm, turned, or given
   another kind.
-- Lattice scans: the bars keep run 8's scan of the bounding-box faces (holes and dimples). The
+- Lattice scans: the bars keep run 8's scan of the bounding-box faces (holes and dimples only, so a pocket or axle hole cut into a bar is invisible to it). The
   plates have `Probes.scanLattice`: every 4 mm lattice point inside the bounding box, all six
   directions, all seven kinds, so it sees the corner plates' inner faces; it runs on one plate
   per construction (nine), not all 28, to keep `verify` near 4 minutes. Neither sees a feature
