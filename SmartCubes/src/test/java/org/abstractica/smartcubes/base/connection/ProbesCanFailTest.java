@@ -72,6 +72,9 @@ class ProbesCanFailTest
 		assertEveryWrongVersionRejected(bb.bbPlateAxleLockPart());
 		assertEveryWrongVersionRejected(old.bbPlate2AxleLockPart());
 		assertEveryWrongVersionRejected(old.bbDummyPart()); // bearing faces
+		assertEveryWrongVersionRejected(bb.axlePart(5, false)); // axle head and snap end
+		assertEveryWrongVersionRejected(bb.axlePart(9, true)); // a snap end at both ends
+		assertEveryWrongVersionRejected(bb.axlePart(1, false)); // the older axle's shape
 	}
 
 	@Test

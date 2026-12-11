@@ -2,8 +2,9 @@ package org.abstractica.smartcubes.base.connection;
 
 /**
  * What a connection point is. The list grows as more parts declare their points (phase 7 of PLAN.md);
- * the first four are the bars' and the clickers', the next three the plates', the last six the bearing joint's
- * ({@code BBAxlesAndPlates}; their sizes are fixed millimetres, for the bought 16 mm thrust bearing and 8 mm axle).
+ * the first four are the bars' and the clickers', the next three the plates', the next six the bearing joint's
+ * ({@code BBAxlesAndPlates}; their sizes are fixed millimetres, for the bought 16 mm thrust bearing and 8 mm axle), the
+ * last two the axle's ends.
  */
 public enum Kind
 {
@@ -65,5 +66,17 @@ public enum Kind
 	 * facing out of it. Its turn says whether the axle spins in it (round: free) or is held (flats: half; flats and a
 	 * ridge in the axle's slit: fixed).
 	 */
-	AXLE_HOLE
+	AXLE_HOLE,
+	/**
+	 * An axle's head: on the axis at the plane where its 10.1 mm head flange meets the 8.1 mm shaft, facing the way the
+	 * shaft goes. Sits on an {@link #AXLE_HOLE}'s opening, the shaft through it. Its turn is the shaft's: flats and the
+	 * long slit on one side, fixed; flats only (the older axles), half.
+	 */
+	AXLE_HEAD,
+	/**
+	 * An axle's snap end (the split end with its lip): on the axis at the lip's shoulder, where the 9.3 mm lip meets the
+	 * shaft, facing the way the shaft goes. Catches on the far {@link #AXLE_HOLE}'s opening once pushed through it. Its
+	 * turn is the shaft's, as for {@link #AXLE_HEAD}. A double-slit axle has a snap end at both ends.
+	 */
+	AXLE_SNAP
 }

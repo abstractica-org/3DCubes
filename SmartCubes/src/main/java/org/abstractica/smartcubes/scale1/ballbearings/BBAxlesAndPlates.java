@@ -31,17 +31,29 @@ public class BBAxlesAndPlates
 	}
 
 	/**
-	 * An axle {@code length} units long, turned to lie along -y. Length 1 is the printed {@code Axle1.stl}: it
-	 * keeps the shape of the older axle ({@link BBAxlesAndPlatesOld#axle(int)}: plain end profile, no long slit,
-	 * 25.2 mm long — longer than length 2 here, because the older axle counted its length differently), and has
-	 * no double-slit form.
+	 * An axle {@code length} units long, turned to lie along -y: {@link #axlePart}'s print shape.
 	 */
 	public Geometry3D axle(int length, boolean doubleSlit)
 	{
+		return axlePart(length, doubleSlit).printShape();
+	}
+
+	/**
+	 * An axle {@code length} units long, standing along +z with its head (or, double-slit, a snap end) at the bottom,
+	 * and turned to lie along -y for printing. Length 1 is the printed {@code Axle1.stl}: it keeps the shape of the older
+	 * axle ({@link BBAxlesAndPlatesOld#axlePart(int)}: plain end profile, no long slit, 25.2 mm long — longer than
+	 * length 2 here, because the older axle counted its length differently), and has no double-slit form.
+	 * <p>
+	 * Its points: an {@link Kind#AXLE_HEAD} at the head's top (z = 1.8, facing +z) — a double-slit axle has a second
+	 * {@link Kind#AXLE_SNAP} there instead, its lip's shoulder — and an {@link Kind#AXLE_SNAP} at the top lip's shoulder
+	 * (z = l + 2, facing -z). The flats and the long slit on one side make both fixed.
+	 */
+	public MadePart axlePart(int length, boolean doubleSlit)
+	{
 		if(length == 1 && !doubleSlit)
 		{
-			Geometry3D axle1 = new BBAxlesAndPlatesOld(csg, angularResolution).axle(1);
-			return csg.rotate3DX(csg.degrees(90)).transform(axle1);
+			MadePart axle1 = new BBAxlesAndPlatesOld(csg, angularResolution).axlePart(1);
+			return new MadePart("Axle1", axle1.shape(), axle1.points(), axle1.printTurn());
 		}
 		if(length < 2) throw new IllegalArgumentException("Axle length must be at least 2 (or 1 without double slit)");
 		if(doubleSlit && length < 3) throw new IllegalArgumentException("Axle length must be at least 3 for double slit");
@@ -73,8 +85,11 @@ public class BBAxlesAndPlates
 		slit = csg.translate3DZ(l+2-9).transform(slit);
 		cutOut.add(slit);
 		axle = csg.difference3D(axle, cutOut);
-		axle = csg.rotate3DX(csg.degrees(90)).transform(axle);
-		return axle;
+		List<ConnectionPoint> points = List.of(
+				new ConnectionPoint(doubleSlit ? Kind.AXLE_SNAP : Kind.AXLE_HEAD, 0, 0, 1.8, Direction.Z_PLUS, Turn.FIXED),
+				new ConnectionPoint(Kind.AXLE_SNAP, 0, 0, l + 2, Direction.Z_MINUS, Turn.FIXED));
+		String name = (doubleSlit ? "SlittedAxle" : "Axle") + length;
+		return new MadePart(name, axle, points, csg.rotate3DX(csg.degrees(90)));
 	}
 
 	public Geometry3D axleLock()
