@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open before declaring a part's connection points (phase 7) — the ruled point model, the Features helpers returning shape and points, the wheel's and tyre's points. Two children — proofs (probes, scans, ShapeCheck) and bearings (the bearing parts' facts)."
+summary: "Open before declaring a part's connection points (phase 7) — the ruled point model, the Features helpers returning shape and points, the wheel's and tyre's points, the motor adapters', printer stand's and name plates'. Two children — proofs (probes, scans, ShapeCheck) and bearings (the bearing parts' facts)."
 verified: 2026-12-11
 ---
 
@@ -11,7 +11,8 @@ Tog ruled option A of `decisions/2026-12-10-how-should-a-smartcubes-part-declare
 bars and the clickers, run 9 for the plates, run 10 for the diagonal braces, run 11 for the
 bearing joint's plates, inserts and bearing stand-in, run 12 for the axles, run 13 for the bearing
 housing, its rings and support plate (their facts: `bearings/`), run 14 for the thin spacer, run 15 for the axle lock,
-run 16 for the wheel and tyre (phase 7's last family).
+run 16 for the wheel and tyre (phase 7's last family), run 17 for the single-piece motor adapters, the printer stand
+and the name plates.
 
 ## The model (`base/connection/`, `base/MadePart`)
 
@@ -41,7 +42,15 @@ run 16 for the wheel and tyre (phase 7's last family).
   z = 0 and 24) and four dimples per end face at (±8, ±8), from `Features.clickerHole` and `dimpleGrid`; the
   tyre sits in its rim's groove: `RIM` on the wheel and `TYRE` on the tyre (`Tire`), each on the axis at the
   mid-plane (z = 12), one facing each way (it fits either way up), free by the turn rule (round; the stretched
-  tyre's friction holds it in practice). The older `Part` interface (motor bricks; the plate instances keep it as a thin wrapper over `madePart`) grows into this later.
+  tyre's friction holds it in practice).
+- Run 17: the motor adapters in `Features` (`…Part` methods; the old `get…` return `printShape()`), as used before
+  their print turn: `TTMotorAxle2` a clicker whose base runs on 21.2 mm below its flange (`CLICKER_BASE` z = 21.2,
+  `CLICKER_TIP` 25.2, +z); `ServoMotorClicker` base and tip at 0 and 4 plus `CLICKER_TAIL` at the 4 mm tail's end
+  (z = -4, -z, half), which goes into `ServoMotorAdapter`'s `TAIL_SLOT` (its floor, z = 5.6, +z, half; the clicker's
+  base plane then meets the adapter's top, 9.6); `ServoBallBearingClicker` base and tip facing -z at -9 and -13. All but
+  the adapter print turned 90° about x. Where a part meets a bought one (D shaft, spline, 22 mm bearing, the printer's
+  foot): no point. `PrinterStand`: four blind `HOLE`s and 16 `DIMPLE`s on its bottom face; `NamePlateP1S_n`: two rows
+  of `BALL`s on top and two `CROSS_POCKET`s, as a plate; the `TextP1S_n` inlays declare none (fused in the print). The older `Part` interface (motor bricks; the plate instances keep it as a thin wrapper over `madePart`) grows into this later.
 
 ## The proofs
 
