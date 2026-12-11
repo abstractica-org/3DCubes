@@ -24,7 +24,7 @@ class ClickerConnectionsTest
 		MadePart c = CLICKERS.baseClicker();
 		assertEquals(List.of(
 				new ConnectionPoint(Kind.CLICKER_BASE, 0, 0, 0, Direction.Z_PLUS, Turn.HALF),
-				new ConnectionPoint(Kind.CLICKER_TIP, 0, 0, 4, Direction.Z_PLUS, Turn.HALF)), c.points());
+				new ConnectionPoint(Kind.CLICKER_TIP, 0, 0, 4, Direction.Z_PLUS, Turn.FREE)), c.points());
 		assertFits(c);
 	}
 
@@ -35,9 +35,9 @@ class ClickerConnectionsTest
 		{
 			assertEquals(List.of(
 					new ConnectionPoint(Kind.CLICKER_BASE, 0, 0, 0, Direction.Z_PLUS, Turn.HALF),
-					new ConnectionPoint(Kind.CLICKER_TIP, 0, 0, 4, Direction.Z_PLUS, Turn.HALF),
+					new ConnectionPoint(Kind.CLICKER_TIP, 0, 0, 4, Direction.Z_PLUS, Turn.FREE),
 					new ConnectionPoint(Kind.CLICKER_BASE, 0, 0, 0, Direction.Z_MINUS, Turn.HALF),
-					new ConnectionPoint(Kind.CLICKER_TIP, 0, 0, -4, Direction.Z_MINUS, Turn.HALF)), c.points(), c.name());
+					new ConnectionPoint(Kind.CLICKER_TIP, 0, 0, -4, Direction.Z_MINUS, Turn.FREE)), c.points(), c.name());
 			assertFits(c);
 		}
 	}

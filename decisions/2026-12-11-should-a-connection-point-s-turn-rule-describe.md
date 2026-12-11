@@ -1,7 +1,7 @@
 ---
 id: 2026-12-11-should-a-connection-point-s-turn-rule-describe
 title: "Should a connection point's turn rule describe the feature itself, or the whole joint?"
-status: ruled
+status: done
 stakes: low
 confidence: 85
 opened: 2026-12-11
@@ -61,3 +61,7 @@ The code keeps the symmetry meaning (built in run 8), and the next runs use it f
 Tog's words: “The thing is that the plates decides what can turn and what cannot. A typical assembly would be a double clicker with two square plates attached between two bars. If a bar needs to turn, then one square plate (towards the turning bar) is replaced by a round turn plate. — for a non-turning assembly we use plates around the joint to stiffen and strengthen the joint. — yes, write the ruling into the record”
 
 What it means, as the session reads it (not Tog's words): The chosen option, sharpened in the conversation. (1) A point's turn rule is the turns about the point's own direction under which its touching surface still fits its partner the same way — the symmetry of the contact, not of the whole shape: hole free, clicker tip free (its outside is round; the code's HALF is to be changed, no shape changes), clicker base half (round with two flats), cross pocket quarter, round pocket free, dimple and ball free about their own axis. (2) The joint rule is stated now, not left to phase 8: two parts can turn relative to each other about an axis only if every contact between them lies on that axis and lets it turn; an on-axis contact lets it turn if either side is free; a contact off the axis (a ball in a dimple) holds it. (3) Worked examples, from Tog: bar | square plate | double clicker | square plate | bar is rigid (balls hold each plate to its bar off the axis; cross pockets hold the flats); swapping the plate toward one bar for the turn plate (round pocket, no balls) lets that bar turn; plates around a joint (corner and side plates, round pockets) hold it rigid because their balls sit in two bars. (4) When plates get points, a test builds these three assemblies from the points and checks rigid / turns / rigid. A non-free point does not yet record which way its flats lie; nothing needs it while every such point is axis-aligned and the single-slot pocket is unused alone.
+
+## Done
+
+2026-12-11: the clicker tip's turn rule is free (`Features.baseClickerFeature`; `Turn`'s description and `knowledge/connections/` say what the turn rule means and give the joint rule); no shape changes, `mvn -o verify` passes 150 tests. The joint rule and the three assemblies are in `PLAN.md` ("The model behind phases 7–9", #19). The test that builds the three assemblies from the points comes with the plates, when they get their points (phase 7).

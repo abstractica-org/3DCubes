@@ -233,15 +233,17 @@ public class Features
 	/**
 	 * A clicker standing along +z: its flat-sided base from z = 0 to 4, its tip of {@code length} 8 mm
 	 * sections above. Points: the {@link Kind#CLICKER_BASE} at the flange plane z = 0 and the
-	 * {@link Kind#CLICKER_TIP} at z = 4, both facing +z (the way they stick out) with half-turn symmetry
-	 * (the flats). The shape is {@link #baseClicker(int)}.
+	 * {@link Kind#CLICKER_TIP} at z = 4, both facing +z (the way they stick out). The base turns by half
+	 * turns (its flats sit in a plate's pocket); the tip is free (its outside, what touches the hole, is
+	 * round), by Tog's ruling in decisions/2026-12-11-should-a-connection-point-s-turn-rule-describe.md.
+	 * The shape is {@link #baseClicker(int)}.
 	 */
 	public Feature baseClickerFeature(int length)
 	{
 		Geometry3D shape = baseClicker(length, 0);
 		return new Feature(shape, List.of(
 				new ConnectionPoint(Kind.CLICKER_BASE, 0, 0, 0, Direction.Z_PLUS, Turn.HALF),
-				new ConnectionPoint(Kind.CLICKER_TIP, 0, 0, scale * 4, Direction.Z_PLUS, Turn.HALF)));
+				new ConnectionPoint(Kind.CLICKER_TIP, 0, 0, scale * 4, Direction.Z_PLUS, Turn.FREE)));
 	}
 
 	public Geometry3D doubleBaseClicker(int lengthA, int lengthB)
