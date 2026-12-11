@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open before declaring a part's connection points (phase 7) — the ruled point model, the Features helpers returning shape and points, the wheel's and tyre's points, the motor adapters', printer stand's and name plates'. Two children — proofs (probes, scans, ShapeCheck) and bearings (the bearing parts' facts)."
+summary: "Open before declaring a part's connection points (phase 7) — the ruled point model, the Features helpers returning shape and points, the wheel, tyre, motor adapters, printer stand and name plates. Two children — proofs and bearings."
 verified: 2026-12-11
 ---
 
