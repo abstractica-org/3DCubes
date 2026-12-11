@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open before declaring or joining the bearing parts' points — the six bearing kinds and the axle ends, and where their points sit (runs 11–12), and what the code says about the bearing joint (BBPlate, inserts, the 8 mm stack, the weak lock)."
+summary: "Open before declaring or joining the bearing parts' points — the bearing and axle-end kinds and where their points sit (runs 11–12), and what the code says about the bearing joint (BBPlate, inserts, the 8 mm stack, the weak lock)."
 verified: 2026-12-11
 ---
 
