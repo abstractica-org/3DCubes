@@ -1,10 +1,11 @@
 ---
 id: 2026-12-10-what-should-happen-to-the-21-bambu
 title: What should happen to the 21 Bambu Studio print projects now that the STL files have left git?
-status: proposed
+status: ruled
 stakes: low
 confidence: 82
 opened: 2026-12-10
+ruled: 2026-12-11
 repo: 3dcubes
 by: e96ebd7c-9de1-4f63-90e5-fec0e647c668
 recommends: keep-them-in-git-as-they-are
@@ -55,3 +56,7 @@ Keep them. They are hand-made, small, and what you actually print from; the reas
 ## If nothing is decided
 
 The 21 print projects stay in git exactly as now, which is the same as the recommended option; nothing waits on this.
+
+## Ruling
+
+**Keep them in git, as they are** (`keep-them-in-git-as-they-are`). Tog, 2026-12-11, from the project pages.
