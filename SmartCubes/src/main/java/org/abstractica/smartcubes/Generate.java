@@ -5,6 +5,7 @@ import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.javacsg.JavaCSGFactory;
 import org.abstractica.smartcubes.bambustuff.NamePlate;
 import org.abstractica.smartcubes.bambustuff.PrinterStand;
+import org.abstractica.smartcubes.base.Clickers;
 import org.abstractica.smartcubes.base.Features;
 import org.abstractica.smartcubes.base.bricks.BasicBricks;
 import org.abstractica.smartcubes.base.bricks.CrossBricks;
@@ -174,13 +175,13 @@ public final class Generate
 		p.add(part("BambuLab/PrinterStand.stl", "PrinterStand(csg,1,128).printerStand()",
 				csg -> new PrinterStand(csg, 1, 128).printerStand()));
 
-		// --- Clickers (a688bcc, Features main at 128, turned with rotate3DX(90)) ------------------------------
-		p.add(part("Clickers/BaseClicker.stl", "Features(csg,1,128).baseClicker(1), rotate3DX(90)",
-				csg -> rotX90(csg, new Features(csg, 1, 128).baseClicker(1))));
-		p.add(part("Clickers/DoubleBaseClicker.stl", "Features(csg,1,128).doubleBaseClicker(1,1), rotate3DX(90)",
-				csg -> rotX90(csg, new Features(csg, 1, 128).doubleBaseClicker(1, 1))));
-		p.add(part("Clickers/DoubleBaseClicker3x3.stl", "Features(csg,1,128).doubleBaseClicker(3,3), rotate3DX(90)",
-				csg -> rotX90(csg, new Features(csg, 1, 128).doubleBaseClicker(3, 3))));
+		// --- Clickers (a688bcc, Features main at 128, turned with rotate3DX(90): the print turn of Clickers) ---
+		p.add(part("Clickers/BaseClicker.stl", "Clickers(csg,1,128).baseClicker().printShape()",
+				csg -> new Clickers(csg, 1, 128).baseClicker().printShape()));
+		p.add(part("Clickers/DoubleBaseClicker.stl", "Clickers(csg,1,128).doubleBaseClicker(1,1).printShape()",
+				csg -> new Clickers(csg, 1, 128).doubleBaseClicker(1, 1).printShape()));
+		p.add(part("Clickers/DoubleBaseClicker3x3.stl", "Clickers(csg,1,128).doubleBaseClicker(3,3).printShape()",
+				csg -> new Clickers(csg, 1, 128).doubleBaseClicker(3, 3).printShape()));
 
 		// --- CrossBricks (CrossBricks main: 128) --------------------------------------------------------------
 		for (int i = 2; i <= 12; i++)
@@ -194,8 +195,8 @@ public final class Generate
 		for (int i = 1; i <= 12; i++)
 		{
 			int n = i;
-			p.add(part("Cubes/Cube" + n + "x1x1.stl", "BasicBricks(csg,1,128).basicBrick(" + n + ",1,1)",
-					csg -> new BasicBricks(csg, 1.0, 128).basicBrick(n, 1, 1)));
+			p.add(part("Cubes/Cube" + n + "x1x1.stl", "BasicBricks(csg,1,128).bar(" + n + ",1,1).printShape()",
+					csg -> new BasicBricks(csg, 1.0, 128).bar(n, 1, 1).printShape()));
 		}
 
 		// --- Motors -------------------------------------------------------------------------------------------

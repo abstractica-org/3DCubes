@@ -144,3 +144,12 @@ the editor.
   recommended: points with kind, position, direction and turn rule,
   declared by the code that cuts the feature). CSGBlox's draft holds no
   connections. Phase 7 waits on the ruling.
+- 2026-12-11 (run 8, phase 7, bars and clickers): Tog ruled A (points written by the
+  code that cuts the feature). The model is in `base/connection/` (kind, position,
+  axis direction, turn rule) and `base/MadePart` (name, shape, points, print turn);
+  `BasicBricks.bar` and `Clickers` declare every hole opening, dimple, clicker tip and
+  base. Tests prove each point with probes, a lattice scan of the bars' faces finds no
+  undeclared hole or dimple, and the probes are shown to reject moved, turned or wrong-kind points.
+  `baseline/ShapeCheck` made 110 parts before and after: all the same bytes. Pictures
+  in `docs/pictures/phase-7/`. Next: the other parts, one family per step.
+
