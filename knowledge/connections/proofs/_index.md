@@ -49,7 +49,7 @@ verified: 2026-12-11
 - Scale 0.5: every part's points halve and fit half-size probes, except `SimplePlates.generatePlate`,
   whose cells, offsets and thickness are literal millimetres (left out, stated in the test), and run 17's parts
   (the motor adapters fit bought motors; the stand's foot hole and the name plate's 48 mm are literal millimetres).
-- `ThreeAssembliesTest` with a test-code `JointRule` (run 9): Tog's three assemblies come out
+- `ThreeAssembliesTest` with `JointRule` (run 9; test code then, main code in `structure/` since phase 8): Tog's three assemblies come out
   rigid / the upper bar turns / rigid. To apply the two-part rule to a structure, parts that
   hold each other merge into rigid bodies and the rule is applied again between bodies. The turn
   plate comes out a free body (its only contact is the free round pocket; its flat face on the
