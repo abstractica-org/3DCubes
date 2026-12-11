@@ -1,10 +1,11 @@
 ---
 id: 2026-12-10-should-smartcubes-move-to-cmdline-v0-1-1-the
 title: Now that SmartCubes runs without OpenSCAD, should its own copy of the CmdLine class be deleted?
-status: proposed
+status: ruled
 stakes: low
 confidence: 80
 opened: 2026-12-10
+ruled: 2026-12-11
 repo: 3dcubes
 by: fca99bff-31e2-4051-ba43-2fb18535a2f6
 recommends: delete-the-copy
@@ -51,3 +52,7 @@ Delete the copy. Its reason, the Linux bug, is fixed upstream and already in the
 ## If nothing is decided
 
 The copy stays and serves only `Generate --backend openscad`. Everything works as it does now.
+
+## Ruling
+
+**Delete the copy** (`delete-the-copy`). Tog, 2026-12-11, from the project pages.
