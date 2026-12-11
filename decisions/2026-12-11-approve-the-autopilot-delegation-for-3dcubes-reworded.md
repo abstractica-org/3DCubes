@@ -12,7 +12,7 @@ recommends: approve-as-drafted
 
 ## Problem
 
-The delegation file (`tools/autopilot/DELEGATION.md`) says what a driven run may do here without you. You approved it on 2026-12-10, but its wording describes the repository as it was that morning: it says FunWithCubes is in the tree and talks about "committed STL" files. Since then FunWithCubes moved to the tag `funwithcubes-final` (your ruling) and the printed STL files left git for the release `printed-baseline-2026-12` (phase 5). The rules still work, because a reader can tell what was meant, but a driven run reads this file literally at the start of every run, and "a part that has a committed STL" now matches no part at all. The redraft below changes wording only: every permission and every item that goes to you stays the same. It names the printed parts by where they now live, says FunWithCubes is at its tag, and marks the connection model as ruled. Nothing waits on this; it is worth fixing before the project is driven again.
+The delegation file (`tools/autopilot/DELEGATION.md`) says what a driven run may do here without you. You approved it on 2026-12-10, but its wording describes the repository as it was that morning: it says FunWithCubes is in the tree and talks about "committed STL" files. Since then FunWithCubes moved to the tag `funwithcubes-final` (your ruling) and the printed STL files left git for the release `printed-baseline-2026-12` (phase 5). The rules still work, because a reader can tell what was meant, but a driven run reads this file literally at the start of every run, and "a part that has a committed STL" now matches no part at all. The redraft below changes wording only: every permission and every item that goes to you stays the same. It names the printed parts by where they now live, says FunWithCubes is dead and only archived at its tag (so the one thing kept for you is that tag, never moved or deleted), and marks the connection model as ruled. Nothing waits on this; it is worth fixing before the project is driven again.
 
 ### The draft
 
@@ -20,8 +20,8 @@ The delegation file (`tools/autopilot/DELEGATION.md`) says what a driven run may
 # Delegation — 3dcubes
 
 3DCubes holds SmartCubes, the 3D-printed building system Tog actually
-prints. FunWithCubes, its frozen predecessor, is no longer in the tree:
-it is kept at the tag `funwithcubes-final`. What is consumed is the STL
+prints. FunWithCubes, its predecessor, is dead: no longer in the tree,
+only archived at the tag `funwithcubes-final`. What is consumed is the STL
 files a slicer reads. The printed parts are kept byte for byte in the
 release `printed-baseline-2026-12`, `Generate` makes them on demand, and
 the Bambu Studio print projects are in `SmartCubes/FinalParts/`; those
@@ -67,7 +67,8 @@ because new prints would no longer fit old ones.
 - The Java version, the group id, and any dependency or build change
   beyond JUnit and the plan's move to JavaCSG `main`.
 - Deleting or weakening a test, or marking one as skipped.
-- FunWithCubes (kept at the tag `funwithcubes-final`).
+- The tag `funwithcubes-final`, the archive of the earlier designs:
+  never moved or deleted.
 - The licence.
 - Anything in another repository.
 ```
