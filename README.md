@@ -19,7 +19,7 @@ Which file to print, with sizes and the ready print projects: [docs/parts.md](do
 
 ## Status
 
-**Alive** — the parts are printed and used. Being brought up to date: one command (`Generate`) makes all 91 parts with the Manifold backend, with no OpenSCAD to install, and `mvn verify` checks 80 of them against recorded measurements (the 11 name-plate texts are not checked; see [`SmartCubes/baseline/`](SmartCubes/baseline/README.md)). The printed STL files are kept in a release archive. Next: parts that declare their connection points. (2026-12-10)
+**Alive** — the parts are printed and used. Being brought up to date: one command (`Generate`) makes all 91 parts with the Manifold backend, with no OpenSCAD to install, and `mvn verify` checks 80 of them against recorded measurements (the 11 name-plate texts are not checked; see [`SmartCubes/baseline/`](SmartCubes/baseline/README.md)). The printed STL files are kept in a release archive. In review: bars and clickers that declare where they connect. (2026-12-11)
 
 ## Documentation
 
