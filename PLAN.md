@@ -242,3 +242,14 @@ the editor.
   parameter. A 3D page shows the bars' and clickers' points and a
   clicker joined into a bar, built from the declared points alone.
 
+- 2026-12-11 (run 9, phase 7, plates): every plate declares its points — new
+  kinds cross pocket (QUARTER), round pocket (FREE) and ball (FREE); the
+  turn plate has one round pocket and no balls; `PlateOfCorners` (a print
+  layout, corners at 45°) declares none. Probes for the new kinds, shown to
+  reject moved, turned and wrong-kind points; a full-lattice scan of one
+  plate per construction (corner plates' inner faces included); every
+  part's points checked at `scale` 0.5 (only `SimplePlates.generatePlate`
+  ignores scale); Tog's three assemblies, built from the points with the
+  joint rule, come out rigid / turning / rigid. `ShapeCheck`: all 110 parts
+  the same bytes. `mvn verify`: 229 tests. Next: the diagonal braces, then
+  the bearing parts.

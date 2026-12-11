@@ -23,6 +23,9 @@ import java.util.Set;
  * Applied to a structure: parts that hold each other are one rigid body, and a rigid body acts as one part, so
  * the rule is applied again between bodies (their contacts together) until no two bodies hold each other. Two
  * parts in the same body are rigid; two bodies that touch turn about the axis their contacts share.
+ * <p>
+ * It does not find a loop of rotating joints that locks, or a joint another join holds still through a third
+ * body; that is the structure check of phase 8.
  */
 final class JointRule
 {
