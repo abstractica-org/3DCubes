@@ -335,8 +335,8 @@ public class Features
 	 * end (it joins the bought motor: no point). Printed lying down, turned 90° about x. Points: the
 	 * {@link Kind#CLICKER_BASE} at the flange plane, z = 5.2 + 8 · {@code length}, and the {@link Kind#CLICKER_TIP} 4 mm
 	 * above it, both facing +z, as {@link #baseClickerFeature(int)}'s: a plate's cross pocket holds the base's flats, the
-	 * tail standing out of the pocket's flange face. Fixed millimetres (the bought motor's shaft): the tail and the
-	 * shaft hole take no scale.
+	 * tail standing out of the pocket's flange face. Mixed scale (only 1.0 is printed): the tail's length scales, but
+	 * the lift and the shaft hole (the bought motor's) do not, so at another scale the tail no longer reaches z = 0.
 	 */
 	public MadePart ttMotorAxleAdapterPart(int length)
 	{
@@ -382,7 +382,8 @@ public class Features
 	 * The MG996R servo's adapter: a 15 mm disc, z = 0 to 9.6, printed as it is made. Its 5.8 mm hole at the bottom
 	 * takes the servo's splined shaft (the bought servo: no point). From z = 5.6 up is the slot for the servo clicker's
 	 * tail, the clicker base's 13 mm diameter clipped to 7 mm wide: a {@link Kind#TAIL_SLOT} on the axis at its floor,
-	 * z = 5.6, facing +z (out of the top face it opens on), half (it holds the tail's flats). Fixed millimetres.
+	 * z = 5.6, facing +z (out of the top face it opens on), half (it holds the tail's flats). Mixed scale (only 1.0 is
+	 * printed): the slot's width and diameter scale, the disc, the spline hole and the heights do not.
 	 */
 	public MadePart servoMotorAxleMountPart()
 	{
