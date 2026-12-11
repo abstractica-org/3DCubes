@@ -172,7 +172,7 @@ class ProbesCanFailTest
 		assertEveryWrongVersionRejected(part, probes, Set.of());
 	}
 
-	/** As above, but a point given one of the {@code fitting} kinds is not checked: that kind's probe is known to fit there too. */
+	/** As above, but re-kinding a point to one of the {@code fitting} kinds is not checked: that kind's probe is known to fit there too. */
 	private static void assertEveryWrongVersionRejected(MadePart part, Probes probes, Set<Kind> fitting)
 	{
 		double l = probes.lattice();
