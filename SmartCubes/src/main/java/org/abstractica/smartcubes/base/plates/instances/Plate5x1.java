@@ -4,6 +4,7 @@ import org.abstractica.javacsg.Geometry3D;
 import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.javacsg.JavaCSGFactory;
 import org.abstractica.smartcubes.base.plates.BasePlates;
+import org.abstractica.smartcubes.base.MadePart;
 import org.abstractica.smartcubes.base.Part;
 
 public class Plate5x1 implements Part
@@ -11,8 +12,14 @@ public class Plate5x1 implements Part
 	@Override
 	public Geometry3D getGeometry(JavaCSG csg, double scale, int angularResolution)
 	{
+		return madePart(csg, scale, angularResolution).shape();
+	}
+
+	/** The plate with its pocket and ball points (phase 7); {@link #getGeometry} is its shape. */
+	public MadePart madePart(JavaCSG csg, double scale, int angularResolution)
+	{
 		BasePlates bp = new BasePlates(csg, scale, angularResolution);
-		return bp.basePlate(5, 1, 0, 0, 0, 0, false);
+		return bp.basePlatePart(5, 1, 0, 0, 0, 0, false, null, getName());
 	}
 
 	public static void main(String[] args)

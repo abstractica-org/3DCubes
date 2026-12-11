@@ -43,6 +43,21 @@ class ClickerConnectionsTest
 	}
 
 	@Test
+	void clickers_atHalfScale_pointsAreHalved_andFitTheHalfSizeShape()
+	{
+		Clickers half = new Clickers(CSG, 0.5, 128);
+		Probes probes = new Probes(CSG, 0.5);
+		for (MadePart[] c : List.of(new MadePart[]{CLICKERS.baseClicker(), half.baseClicker()},
+				new MadePart[]{CLICKERS.doubleBaseClicker(1, 1), half.doubleBaseClicker(1, 1)},
+				new MadePart[]{CLICKERS.doubleBaseClicker(3, 3), half.doubleBaseClicker(3, 3)}))
+		{
+			assertEquals(BarConnectionsTest.halved(c[0].points()), c[1].points(), c[1].name() + ": the points scale with the shape");
+			List<String> failures = probes.checkAll(c[1]);
+			assertTrue(failures.isEmpty(), String.join("\n", failures));
+		}
+	}
+
+	@Test
 	void clickers_haveTheCatalogueNames()
 	{
 		assertEquals("BaseClicker", CLICKERS.baseClicker().name());

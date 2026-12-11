@@ -78,6 +78,40 @@ class BarConnectionsTest
 				"found but not declared: " + undeclared + "\ndeclared but not found: " + notFound);
 	}
 
+	/**
+	 * At {@code scale} 0.5 (PLAN.md, phase 7: any dimension that ignores the grid size must show up): the points are
+	 * the scale-1 points halved, they fit the half-size shape with probes made for that scale, and the scan on the
+	 * 2 mm lattice finds exactly them.
+	 */
+	@ParameterizedTest(name = "Cube{0}x{1}x{2}")
+	@MethodSource("halfScaleSizes")
+	@Timeout(120)
+	void bar_atHalfScale_pointsAreHalved_fit_andAreFoundByTheScan(int x, int y, int z)
+	{
+		MadePart full = new BasicBricks(CSG, 1.0, 32).bar(x, y, z);
+		MadePart half = new BasicBricks(CSG, 0.5, 32).bar(x, y, z);
+		assertEquals(halved(full.points()), half.points(), "the points scale with the shape");
+		Probes probes = new Probes(CSG, 0.5);
+		List<String> failures = probes.checkAll(half);
+		assertTrue(failures.isEmpty(), String.join("\n", failures));
+		assertEquals(new HashSet<>(half.points()), probes.scan(half, List.of(Kind.HOLE, Kind.DIMPLE)));
+	}
+
+	static Stream<Arguments> halfScaleSizes()
+	{
+		return Stream.of(Arguments.of(2, 1, 1), Arguments.of(1, 2, 3));
+	}
+
+	static List<ConnectionPoint> halved(List<ConnectionPoint> points)
+	{
+		List<ConnectionPoint> h = new java.util.ArrayList<>();
+		for (ConnectionPoint p : points)
+		{
+			h.add(new ConnectionPoint(p.kind(), p.x() / 2, p.y() / 2, p.z() / 2, p.direction(), p.turn()));
+		}
+		return h;
+	}
+
 	/** Holes: two openings per cell row along each axis; dimples: (a+1)(b+1) on each face of a by b cells. */
 	private static void assertPointsFollowSize(MadePart bar, int x, int y, int z)
 	{

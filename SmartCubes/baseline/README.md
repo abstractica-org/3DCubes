@@ -309,6 +309,9 @@ Run 8 (bars and clickers): all 110 the same bytes before and after. Shown able t
 front-face dimples moved 4 mm along x, the 16 bars failed (shape difference 135 to 982 mm³) and the
 command exited 1.
 
+Run 9 (plates: `PlatesOld`, `BasePlates`, `SimplePlates` and the 14 instances): saved before any code
+was changed and again after; `same bytes 110, zero shape difference 0, failed 0 (of 110)`.
+
 ## Parts that differ, and why
 
 None of these is a fault in `Generate` or a change to a part. Each is a
