@@ -25,8 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The bearing joint's parts declare their connection points (phase 7, the bearing family; the joint is in PLAN.md,
  * recipes): the two bearing plates ({@code BBPlate}, {@code BBSimplePlate}), the free and the two lock inserts, and
- * {@code BBDummy}, the printed stand-in for the bought thrust bearing, the thin spacer ({@code BBSpacer}), and the
- * axle lock (its barbs), the axles (their head and snap ends; the older axles, 1 and 6 to 11, are made by {@code BBAxlesAndPlatesOld} too, their
+ * {@code BBDummy}, the printed stand-in for the bought thrust bearing, the thin spacer ({@code BBSpacer}), the
+ * axle lock (its barbs) and the axles (their head and snap ends; the older axles, 1 and 6 to 11, are made by {@code BBAxlesAndPlatesOld} too, their
  * points written by hand beside it). The old lock insert, the dummy and the spacer are made by {@code BBAxlesAndPlatesOld}, which is kept as it is; their points are written by hand beside it.
  * <p>
  * The expected points here are written from the parts' drawings, not from the code: every declared point must be on
