@@ -4,8 +4,9 @@ package org.abstractica.smartcubes.base.connection;
  * What a connection point is. The list grows as more parts declare their points (phase 7 of PLAN.md);
  * the first four are the bars' and the clickers', the next three the plates', the next six the bearing joint's
  * ({@code BBAxlesAndPlates}; their sizes are fixed millimetres, for the bought 16 mm thrust bearing and 8 mm axle), the
- * next two the axle's ends, then the bearing housing's rings and the axle lock's barbs, the last two the wheel's rim and
- * the tyre's ridge ({@code Wheels}; fixed millimetres too).
+ * next two the axle's ends, then the bearing housing's rings and the axle lock's barbs, the next two the wheel's rim and
+ * the tyre's ridge ({@code Wheels}; fixed millimetres too), the last two the servo motor's clicker tail and its adapter's
+ * slot ({@code Features}' motor adapters).
  */
 public enum Kind
 {
@@ -113,5 +114,18 @@ public enum Kind
 	 * the axis; one point facing each way, as for the rim. Free, as the rim (the stretched tyre's friction holds it in
 	 * practice).
 	 */
-	TYRE
+	TYRE,
+	/**
+	 * The end of a clicker's tail ({@code ServoMotorClicker}: {@code Features.baseClicker(1, 4)}, its base's 12.8 mm
+	 * diameter with 7 mm flats carried on 4 mm below the flange plane): on the axis at the tail's end face, facing the
+	 * way the tail sticks out. The tail goes into a {@link #TAIL_SLOT} and its end bottoms on the slot's floor. Its
+	 * flats are held by the slot's: half.
+	 */
+	CLICKER_TAIL,
+	/**
+	 * The servo adapter's slot ({@code ServoMotorAdapter}: 13 mm across clipped to 7 mm wide, 4 mm deep from the top
+	 * face) that a {@link #CLICKER_TAIL} goes into: on the axis at the slot's floor, where the tail's end rests, facing
+	 * out of the face the slot opens on (as a {@link #BEARING_SEAT} is on its floor). Holds the tail's flats: half.
+	 */
+	TAIL_SLOT
 }

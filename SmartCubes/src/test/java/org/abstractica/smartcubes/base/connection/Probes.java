@@ -29,7 +29,9 @@ import java.util.Set;
  * 3 long, an axle hole radius 4.5 at most, its wall solid 1 to 1.3 mm in (the thin spacer is 1.4 mm thick); the
  * axle's shaft radius 4.05, head 5.05, lip 4.65 and its end slit 2.4 wide; the axle lock 2 mm thin, its prongs 2 to
  * 4.05 from the axis, barbs 4.65; the 200 mm wheel's rim radius 84 to 88 along the groove (8 mm wide) and to 92 at its
- * 4 mm edges, the tyre its complement out to 100, the wheel's spokes every 45° from the x axis. All are nominal sizes
+ * 4 mm edges, the tyre its complement out to 100, the wheel's spokes every 45° from the x axis; the servo clicker's tail
+ * radius 6.4 with flats 7 mm apart across y and 4 mm long, its adapter's slot radius 6.5, 7 mm wide across y and 4 mm
+ * deep (both drawn with their flats across y, as {@code Features} makes them). All are nominal sizes
  * at {@code scale} 1; a probe made for another scale multiplies every size by it, so a point whose feature ignores
  * the scale is rejected.
  * <p>
@@ -62,7 +64,8 @@ final class Probes
 	private static final Set<Kind> HOLLOW = EnumSet.of(Kind.HOLE, Kind.DIMPLE, Kind.CROSS_POCKET, Kind.ROUND_POCKET,
 			Kind.INSERT_POCKET, Kind.AXLE_HOLE, Kind.AXLE_SNAP, Kind.RING);
 	/** The kinds whose probe empties a core of radius at least 1 from 0.2 to 1 mm beyond the point (outward). */
-	private static final Set<Kind> CLEAR_BEYOND = EnumSet.of(Kind.HOLE, Kind.AXLE_HOLE, Kind.BEARING_SEAT, Kind.BEARING, Kind.AXLE_SNAP, Kind.RING);
+	private static final Set<Kind> CLEAR_BEYOND = EnumSet.of(Kind.HOLE, Kind.AXLE_HOLE, Kind.BEARING_SEAT, Kind.BEARING, Kind.AXLE_SNAP, Kind.RING,
+			Kind.CLICKER_TAIL, Kind.TAIL_SLOT);
 	/**
 	 * The kinds whose probe reaches far from its point (the wheel's rim and the tyre: about 97 mm): the scans check them
 	 * on the whole part, not on the 20 mm cube cut out around the lattice point.
@@ -104,16 +107,20 @@ final class Probes
 			// inward is -z: the hole's first click section is empty past its 4.5 mm ridge; around it, beyond the
 			// dimples (2.1 mm deep) and before the perpendicular holes (6.5 mm deep), is wall, and so is the face
 			// right around the opening (the dimples are farther out); and just beyond the opening is room, so the
-			// blind inner end of a hole (a brace's end-face holes end inside it) is not taken for an opening
+			// blind inner end of a hole (a brace's end-face holes end inside it) is not taken for an opening; that room
+			// reaches 2 mm out, so the 45° cone closing a blind hole (the printer stand's, singleClickHole(true): still
+			// 4.5 mm in radius 1 mm past its last section) is not taken for room either
 			case HOLE -> List.of(empty(cylinder(4.3, -7.8, -0.2)), new Region(annulus(6, 7, -6, -5), 0.99),
-					new Region(annulus(6, 7, -1, -0.2), 0.99), empty(cylinder(4.3, 0.2, 1)));
+					new Region(annulus(6, 7, -1, -0.2), 0.99), empty(cylinder(4.3, 0.2, 2)));
 			// the dimple's sphere (radius 2.1) is empty; a ring just outside it, just under the face, is solid
 			case DIMPLE -> List.of(empty(csg.sphere3D(s * 2 * 1.8, RES, true)), new Region(annulus(2.6, 3.4, -1, -0.2), 0.99));
 			// the tip sticks out along +z: its core is part (flats and slit leave about 40 % of a 4.2 disc);
 			// beyond radius 5.8 is the room for the hole's wall; behind the plane, at radius 5.8 to 6.3, is the
-			// flange of the clicker's own base (a tip's plane is where its base ends)
+			// flange of the clicker's own base (a tip's plane is where its base ends), and just behind the plane, at the
+			// same radius, is the room around the base's 1.5 mm neck (radius 5.4), so a plane inside the neck of a
+			// clicker whose base goes on below its flange (the TT motor adapter's long tail) is not taken for the tip's
 			case CLICKER_TIP -> List.of(empty(annulus(5.8, 7, 0.5, 6.5)), new Region(cylinder(4.2, 0.5, 6.5), 0.3),
-					new Region(annulus(5.8, 6.3, -3.7, -2.8), 0.3));
+					new Region(annulus(5.8, 6.3, -3.7, -2.8), 0.3), empty(annulus(5.8, 6.3, -1.3, -0.2)));
 			// the base fills a 4 mm pocket from its flange (radius 6.5 from the plane to 1.5) to its neck (radius
 			// 5.5 from 2.5 to 4): its core is part (flats leave about 95 %), and so is the flange ring (about 40
 			// %, between the flats) but not the same ring at the neck; beyond radius 7.5 is the plate
@@ -162,9 +169,11 @@ final class Probes
 			// inward is -z: the axle's core is empty (a lock's ridge reaches in to 2.6 mm from the axis); 1 to 1.3 mm in,
 			// the wall at radius 4.6 to 5 is solid (a clicker hole is 5.5 wide there; the band ends inside the 1.4 mm
 			// spacer, and starts below the inserts' coned top, whose wall thins to nothing at the opening); past the
-			// opening is room out to that wall's radius, so a plane inside the hole is not taken for an opening
+			// opening is room out to that wall's radius, so a plane inside the hole is not taken for an opening; between
+			// the flats and the ridge (45°, radius 3.3) the 8 mm axle's room is empty too, so a narrower hole (the servo
+			// adapter's 5.8 mm spline hole) is not taken for an axle's
 			case AXLE_HOLE -> List.of(empty(cylinder(2.4, -3.5, -0.2)), new Region(annulus(4.6, 5.0, -1.3, -1.0), 0.99),
-					empty(cylinder(5.0, 0.2, 1.0)));
+					empty(cylinder(5.0, 0.2, 1.0)), empty(diagonalCylinders(3.3, 0.3, -1.2, -0.2)));
 			// the axle's ends (shaft radius 4.05 with flats 7 mm apart; head radius 5.05, 1.8 thick; lip radius 4.65 for
 			// 1 mm, then a cone to 3.45 at 2.2; a 2.4 mm slit splits the snap end 9 mm deep): +z is along the shaft.
 			// The head is solid behind the plane, core and flange past the shaft's radius, with nothing behind it; the
@@ -202,6 +211,20 @@ final class Probes
 			case TYRE -> List.of(new Region(aroundAxis(90, 1, -3, 3), 0.99), empty(aroundAxis(86, 0.8, -3, 3)),
 					empty(aroundAxis(90, 1, -11.5, -8.5)), empty(aroundAxis(90, 1, 8.5, 11.5)),
 					new Region(aroundAxis(96, 1, -11, 11), 0.99));
+			// the servo clicker's tail (fixed millimetres: the base's radius 6.4 with flats 7 mm apart across y, 4 mm
+			// long), the point at its end, +z out of it: behind the plane the core is part, and so are the round sides
+			// between the flats (about 40 % of the ring) for 3.4 mm, so a clicker's 1.5 mm flange is not taken for a
+			// tail; beside the flats (y = ±5) and around the round sides (radius 6.8 to 7.6) is room for the slot's walls,
+			// so a bar's wall beside its hole is not taken for a tail; beyond the end is room for the slot's floor
+			case CLICKER_TAIL -> List.of(new Region(cylinder(4, -3.7, -0.3), 0.9), new Region(annulus(5.8, 6.2, -3.7, -0.3), 0.3),
+					empty(cylindersAt(new double[][]{{0, 5}, {0, -5}}, 0.8, -3.7, -0.3)), empty(annulus(6.8, 7.6, -3.7, -0.3)),
+					empty(cylinder(6.6, 0.2, 1.5)));
+			// the servo adapter's slot for that tail (13 mm across, 7 mm wide across y, 4 mm deep), the point on its
+			// floor, +z out of it: the slot is empty, out to its round ends at (±6, 0); beside its flats (y = ±4.5) is
+			// the adapter's wall, which is how it differs from a hole or a pocket; under the floor is part
+			case TAIL_SLOT -> List.of(empty(cylinder(3, 0.2, 3.8)), empty(cylindersAt(new double[][]{{6, 0}, {-6, 0}}, 0.3, 0.2, 3.8)),
+					new Region(cylindersAt(new double[][]{{0, 4.5}, {0, -4.5}}, 0.5, 0.2, 3.8), 0.99),
+					new Region(cylinder(2.5, -1.2, -0.2), 0.99));
 		};
 	}
 

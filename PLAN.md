@@ -263,3 +263,12 @@ the editor.
   but the clicker tip (inside a cell its probe fits where no tip is; nothing
   sticks out of a brace). Scale 0.5 checked. `ShapeCheck`: all 110 parts the
   same bytes. `mvn verify`: 246 tests, about 7 minutes. Next: the bearing parts.
+- 2026-12-11 (runs 11–17, phase 7, the rest): the bearing parts (runs 11–15),
+  the wheel and tyre (run 16), and in run 17 the printer-stand foot, the
+  name plates (their text inlays declare none) and the four motor adapters
+  and clickers (new kinds `CLICKER_TAIL`, `TAIL_SLOT`) declare their points;
+  facts in `knowledge/connections/`. Left: the two motor bricks, each a print
+  file of several bolted pieces — how they declare their joins waits on
+  `decisions/2026-12-11-the-two-motor-bricks-are-each-printed.md`. Then
+  phase 7 is done. `ShapeCheck`: all 110 parts the same bytes. `mvn verify`:
+  317 tests.

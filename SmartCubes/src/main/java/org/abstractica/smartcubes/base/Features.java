@@ -290,7 +290,17 @@ public class Features
 	 */
 	public Feature baseClickerFeature(int length)
 	{
-		Geometry3D shape = baseClicker(length, 0);
+		return baseClickerFeature(length, 0);
+	}
+
+	/**
+	 * {@link #baseClickerFeature(int)} with its base carried on {@code extraTail} mm below the flange plane (the base's
+	 * diameter and flats, down to z = -{@code extraTail}): the same two points. The shape is
+	 * {@link #baseClicker(int, double)}. The tail's end declares no point here: what it meets depends on the part.
+	 */
+	public Feature baseClickerFeature(int length, double extraTail)
+	{
+		Geometry3D shape = baseClicker(length, extraTail);
 		return new Feature(shape, List.of(
 				new ConnectionPoint(Kind.CLICKER_BASE, 0, 0, 0, Direction.Z_PLUS, Turn.HALF),
 				new ConnectionPoint(Kind.CLICKER_TIP, 0, 0, scale * 4, Direction.Z_PLUS, Turn.FREE)));
@@ -313,29 +323,69 @@ public class Features
 
 	// *****************************************  Special adapters ***************************************
 
+	/** {@code Motors/TTMotor/TTMotorAxle2.stl} (length 2): {@link #ttMotorAxleAdapterPart}'s print shape. */
 	public Geometry3D getTTMotorAxleAdapter(int length)
 	{
+		return ttMotorAxleAdapterPart(length).printShape();
+	}
+
+	/**
+	 * The TT motor's axle adapter: a clicker of one tip section whose base is carried on 5.2 + 8 · {@code length} mm
+	 * below its flange plane (the tail), standing along +z on z = 0, the motor's D-shaft hole cut up into the tail's
+	 * end (it joins the bought motor: no point). Printed lying down, turned 90° about x. Points: the
+	 * {@link Kind#CLICKER_BASE} at the flange plane, z = 5.2 + 8 · {@code length}, and the {@link Kind#CLICKER_TIP} 4 mm
+	 * above it, both facing +z, as {@link #baseClickerFeature(int)}'s: a plate's cross pocket holds the base's flats, the
+	 * tail standing out of the pocket's flange face. Mixed scale (only 1.0 is printed): the tail's length scales, but
+	 * the lift and the shaft hole (the bought motor's) do not, so at another scale the tail no longer reaches z = 0.
+	 */
+	public MadePart ttMotorAxleAdapterPart(int length)
+	{
 		double extraLength = 5.2 + length * 8;
-		Geometry3D clickerBase = baseClicker(1, extraLength);
-		clickerBase = csg.translate3DZ(extraLength).transform(clickerBase);
+		Feature clicker = baseClickerFeature(1, extraLength).transform(csg, csg.translate3DZ(extraLength));
 		Geometry3D cyl = csg.cylinder3D(5.35, 7.8, angularResolution/2, true);
 		Geometry3D box = csg.box3D(3.8, 6, 10, true);
 		Geometry3D axle = csg.intersection3D(cyl, box);
 		axle = csg.translate3D(0, 0, 3.89).transform(axle);
-		Geometry3D res = csg.difference3D(clickerBase, axle);
-		res = csg.rotate3DX(csg.degrees(90)).transform(res);
-		return res;
+		Geometry3D res = csg.difference3D(clicker.shape(), axle);
+		return new MadePart("TTMotorAxle" + length, res, clicker.points(), csg.rotate3DX(csg.degrees(90)));
 	}
 
+	/** {@code Motors/MG996R/ServoMotorClicker.stl}: {@link #servoMotorClickerPart}'s print shape. */
 	public Geometry3D getServoMotorClicker()
 	{
-		double extraLength = 4;
-		Geometry3D clickerBase = baseClicker(1, extraLength);
-		clickerBase = csg.rotate3DX(csg.degrees(90)).transform(clickerBase);
-		return clickerBase;
+		return servoMotorClickerPart().printShape();
 	}
 
+	/**
+	 * The MG996R servo's clicker: a clicker of one tip section whose base is carried on 4 mm below its flange plane,
+	 * {@link #baseClicker(int, double) baseClicker(1, 4)}, standing along +z, printed lying down (turned 90° about x).
+	 * Points: the {@link Kind#CLICKER_BASE} at z = 0 and the {@link Kind#CLICKER_TIP} at z = 4, facing +z, and the
+	 * {@link Kind#CLICKER_TAIL} at the tail's end, z = -4, facing -z: the tail goes into the servo adapter's
+	 * {@link Kind#TAIL_SLOT} ({@link #servoMotorAxleMountPart}) and bottoms on its floor; its flats are held there, half.
+	 */
+	public MadePart servoMotorClickerPart()
+	{
+		double extraLength = 4;
+		Feature clicker = baseClickerFeature(1, extraLength);
+		List<ConnectionPoint> points = new ArrayList<>(clicker.points());
+		points.add(new ConnectionPoint(Kind.CLICKER_TAIL, 0, 0, -scale*extraLength, Direction.Z_MINUS, Turn.HALF));
+		return new MadePart("ServoMotorClicker", clicker.shape(), points, csg.rotate3DX(csg.degrees(90)));
+	}
+
+	/** {@code Motors/MG996R/ServoMotorAdapter.stl}: {@link #servoMotorAxleMountPart}'s shape. */
 	public Geometry3D getServoMotorAxelMount()
+	{
+		return servoMotorAxleMountPart().printShape();
+	}
+
+	/**
+	 * The MG996R servo's adapter: a 15 mm disc, z = 0 to 9.6, printed as it is made. Its 5.8 mm hole at the bottom
+	 * takes the servo's splined shaft (the bought servo: no point). From z = 5.6 up is the slot for the servo clicker's
+	 * tail, the clicker base's 13 mm diameter clipped to 7 mm wide: a {@link Kind#TAIL_SLOT} on the axis at its floor,
+	 * z = 5.6, facing +z (out of the top face it opens on), half (it holds the tail's flats). Mixed scale (only 1.0 is
+	 * printed): the slot's width and diameter scale, the disc, the spline hole and the heights do not.
+	 */
+	public MadePart servoMotorAxleMountPart()
 	{
 		Geometry3D cylinder = csg.cylinder3D(15, 9.6, angularResolution/2, false);
 		Geometry3D hole = csg.cylinder3D(5.8, 5, angularResolution/2, false);
@@ -344,20 +394,35 @@ public class Features
 		Geometry3D axle = csg.cylinder3D(scale*baseDiameter, 5, angularResolution/2, false);
 		Geometry3D widthBox = csg.box3D(scale*16, scale*clickerWidth, scale*8, false);
 		axle = csg.intersection3D(axle, widthBox);
-		axle = csg.translate3DZ(5.6).transform(axle);
+		double slotFloor = 5.6;
+		axle = csg.translate3DZ(slotFloor).transform(axle);
 		res = csg.difference3D(res, axle);
-		return res;
+		return new MadePart("ServoMotorAdapter", res,
+				List.of(new ConnectionPoint(Kind.TAIL_SLOT, 0, 0, slotFloor, Direction.Z_PLUS, Turn.HALF)),
+				csg.identity3D());
 	}
 
+	/** {@code Motors/MG996R/ServoBallBearingClicker.stl}: {@link #servoMotorBallBearingClickerPart}'s print shape. */
 	public Geometry3D getServoMotorBallBearingClicker()
 	{
-		Geometry3D clickerBase = baseClicker(1, 9);
-		clickerBase = csg.translate3DZ(9).transform(clickerBase);
-		clickerBase = csg.rotate3DX(csg.degrees(180)).transform(clickerBase);
+		return servoMotorBallBearingClickerPart().printShape();
+	}
+
+	/**
+	 * The clicker for the servo's ball bearing: a clicker of one tip section, its base carried on 9 mm below the flange
+	 * plane, turned to stand along -z with the tail's end on z = 0; above it, z = 0 to 8, an 8 mm stub with 7 mm flats
+	 * that goes into the bought 22 mm bearing (no point). Printed lying down, turned 90° about x. Points: the
+	 * {@link Kind#CLICKER_BASE} at z = -9 and the {@link Kind#CLICKER_TIP} at z = -13, both facing -z.
+	 */
+	public MadePart servoMotorBallBearingClickerPart()
+	{
+		Feature clicker = baseClickerFeature(1, 9)
+				.transform(csg, csg.translate3DZ(9))
+				.transform(csg, csg.rotate3DX(csg.degrees(180)));
 		Geometry3D axle = csg.cylinder3D(8, 8, angularResolution/2, false);
 		Geometry3D widthBox = csg.box3D(scale*16, scale*clickerWidth, 8, false);
 		axle = csg.intersection3D(axle, widthBox);
-		Geometry3D res = csg.union3D(clickerBase, axle);
+		Geometry3D res = csg.union3D(clicker.shape(), axle);
 
 		/*
 		//Temporary code to make the axle fit the ball bearing hole
@@ -368,8 +433,7 @@ public class Features
 		Geometry3D cutcyl = csg.union3D(cutCyl1, cutCyl2);
 		res = csg.intersection3D(res, cutcyl);
 		*/
-		res = csg.rotate3DX(csg.degrees(90)).transform(res);
-		return res;
+		return new MadePart("ServoBallBearingClicker", res, clicker.points(), csg.rotate3DX(csg.degrees(90)));
 	}
 
 	// ***************************************** Helper functions ****************************************
