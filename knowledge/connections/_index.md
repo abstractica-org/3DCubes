@@ -40,7 +40,7 @@ bars and the clickers; the other parts follow.
   given and only faces of the bounding box, so a pocket or axle hole cut into a bar, or a feature
   on an inner face (bent corner plates) or a 45° face (braces), is invisible to it until the scan
   is extended — extend it as each family is done.
-- Not tested: the turn rule (it follows from which helper cuts the feature). The tip probe
+- Not tested yet: the turn rule (it follows from which helper cuts the feature); the plates step adds the three-assembly test (`PLAN.md`). The tip probe
   expects a clicker's own flange behind the tip plane; the motor adapters' tips will need their
   own probe.
 - `baseline/ShapeCheck`: every part (91 + 14 plate instances + the `SimplePlates` demo + 4
@@ -49,3 +49,25 @@ bars and the clickers; the other parts follow.
   bytes; a 4 mm dimple shift fails it.
 - Probe at resolution 32 (points do not depend on resolution; the test checks that): the 12
   catalogue bars at 128 took two minutes, at 32 about 30 s.
+
+## Facts for the plates and bearings (session f31c9028, 2026-12-11, read from the code)
+
+- Square plates (`squarePlate`, `simplePlate(…, false)`, `tile(false)`): cross pockets
+  (`doubleClickerBaseCutout`, two 7 mm slots: QUARTER) on one face, balls (`ballAddonGrid`) on
+  the other, which sit in the bar's dimples off the clicker axis and so hold the plate to the bar.
+- `turnPlate`: a 24 mm round disc with a round pocket and **no balls** — nothing holds it to
+  either part; it is a 4 mm spacer the same thickness as a square plate, so it swaps in.
+- Corner plates (`insideCorner`, `outsideCorner`, from `tile(true)`): round pockets, but their
+  balls sit in two bars, so they hold the joint rigid by position (Tog: plates around a joint
+  stiffen and strengthen it).
+- `BBPlate` is FunWithCubes' `getThrustBBPlate` carried forward (same seat: 16.1 mm cylinder,
+  then a cone). Two of them hold a thrust bearing's two rings; the inserts (`bbPlate2Extension`:
+  cross key 1.4 mm, 10.8 mm boss into the part's hole) make `BBPlateAxleFree` (9 mm hole) and
+  `BBPlateAxleLock` (grips the axle's flats and keyway). `BBPlate2Kit.3mf` = 4 plates, 2 free,
+  2 lock inserts. The recipe and the lock's weakness are in `PLAN.md`.
+- Printer clearances (`clickTolerance`, the cutout adjustments) are added unscaled; shape
+  dimensions and point positions go through `scale`. The `scale1/ballbearings` code is fixed
+  millimetres (bought 16 mm bearing).
+- A 3D page of the bars' and clickers' points and a clicker joined into a bar, built from the
+  points alone: https://claude.ai/artifact/AUvJwhYUkjcJqKQzgREpuP (private to Tog; data from
+  commit `91db323`, before the tip became FREE).
