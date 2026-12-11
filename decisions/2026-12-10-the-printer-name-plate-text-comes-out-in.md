@@ -1,10 +1,11 @@
 ---
 id: 2026-12-10-the-printer-name-plate-text-comes-out-in
 title: "New printer name plates now come out in JetBrains Mono instead of Consolas: accept the new lettering and pin it, or work to get Consolas back?"
-status: proposed
+status: ruled
 stakes: low
 confidence: 80
 opened: 2026-12-10
+ruled: 2026-12-11
 repo: 3dcubes
 by: fca99bff-31e2-4051-ba43-2fb18535a2f6
 recommends: pin-the-new-lettering
@@ -63,3 +64,7 @@ Pin the new lettering. It costs nothing and checks the last 11 unchecked parts. 
 ## If nothing is decided
 
 The 11 text parts stay unpinned and new name plates get JetBrains Mono lettering. Everything else is checked by tests.
+
+## Ruling
+
+**Pin the new lettering** (`pin-the-new-lettering`). Tog, 2026-12-11, from the project pages.
