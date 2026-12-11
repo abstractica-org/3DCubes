@@ -7,6 +7,9 @@ import org.abstractica.smartcubes.base.MadePart;
 import org.abstractica.smartcubes.baseline.ShapeCheck;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -19,26 +22,48 @@ import java.util.Set;
  * empty region is the feature itself and the solid one the material around it; for a protruding one the
  * solid region is the feature and the empty one the room its mate needs around it. Sizes are from
  * {@code Features}: hole radius 5.5 with a 4.5 ridge, dimple sphere radius 2.1, clicker tip radius at most
- * 5.4 and 7 mm across its flats with a 4 mm slit, clicker base radius 6.5.
+ * 5.4 and 7 mm across its flats with a 4 mm slit, clicker base radius 6.5; a plate's pocket radius 6.6 at its
+ * flange end (1.5 mm deep) and 5.6 at its narrow end, the cross pocket's slots 7.1 mm wide, plates 4 mm thick,
+ * ball radius 2. All are nominal sizes at {@code scale} 1; a probe made for another scale multiplies every
+ * size by it, so a point whose feature ignores the scale is rejected.
  * <p>
  * {@link #scan} runs the hollow probes at every 4 mm lattice point of every face of the part's bounding box,
  * so an undeclared hole or dimple is found too. Its limits: it sees only the kinds it is given, and only
  * features on the faces of the bounding box; a feature of another kind or size, or on an inner or slanted
- * face, is invisible to it. Enough for the bars (every feature they cut is a hole or dimple on a box face);
- * extend it as other families declare their points. The turn rule is not probed.
+ * face, is invisible to it. Enough for the bars (every feature they cut is a hole or dimple on a box face).
+ * {@link #scanLattice} runs the probes at every 4 mm lattice point inside the bounding box, facing each of the
+ * six ways, so it also sees features on inner faces (the corner plates) and features whose point is not on a
+ * bounding-box face (a ball's centre is on the plate's face, 2 mm inside the box). Neither scan sees a feature
+ * whose point is off the lattice or on a slanted face. The turn rule is not probed: it follows from the kind.
  */
 final class Probes
 {
 	/** Allowed volume, mm³, in a region that must be empty (Manifold leaves slivers of about 1e-9). */
 	static final double EMPTY_MM3 = 1e-3;
 	static final double LATTICE = 4.0;
+	/** The kinds whose probe empties a core of radius at least 1 from 0.2 to 1 mm inside the face. */
+	private static final Set<Kind> HOLLOW = EnumSet.of(Kind.HOLE, Kind.DIMPLE, Kind.CROSS_POCKET, Kind.ROUND_POCKET);
 	private static final int RES = 32;
 
 	private final JavaCSG csg;
+	private final double s;
 
 	Probes(JavaCSG csg)
 	{
+		this(csg, 1.0);
+	}
+
+	/** Probes for parts made at {@code scale}: every probe size and the lattice step are multiplied by it. */
+	Probes(JavaCSG csg, double scale)
+	{
 		this.csg = csg;
+		this.s = scale;
+	}
+
+	/** The lattice step at this scale: 4 mm times the scale. */
+	double lattice()
+	{
+		return LATTICE * s;
 	}
 
 	/** A region in the point's frame, and the fraction of it that must be part (0: none of it may be). */
@@ -57,7 +82,7 @@ final class Probes
 			case HOLE -> List.of(empty(cylinder(4.3, -7.8, -0.2)), new Region(annulus(6, 7, -6, -5), 0.99),
 					new Region(annulus(6, 7, -1, -0.2), 0.99));
 			// the dimple's sphere (radius 2.1) is empty; a ring just outside it, just under the face, is solid
-			case DIMPLE -> List.of(empty(csg.sphere3D(2 * 1.8, RES, true)), new Region(annulus(2.6, 3.4, -1, -0.2), 0.99));
+			case DIMPLE -> List.of(empty(csg.sphere3D(s * 2 * 1.8, RES, true)), new Region(annulus(2.6, 3.4, -1, -0.2), 0.99));
 			// the tip sticks out along +z: its core is part (flats and slit leave about 40 % of a 4.2 disc);
 			// beyond radius 5.8 is the room for the hole's wall; behind the plane, at radius 5.8 to 6.3, is the
 			// flange of the clicker's own base (a tip's plane is where its base ends)
@@ -68,7 +93,43 @@ final class Probes
 			// %, between the flats) but not the same ring at the neck; beyond radius 7.5 is the plate
 			case CLICKER_BASE -> List.of(empty(annulus(7.5, 9, 0.5, 3.5)), new Region(cylinder(4, 0.3, 3.7), 0.9),
 					new Region(annulus(5.8, 6.3, 0.3, 1.2), 0.3), empty(annulus(5.8, 6.3, 2.8, 3.7)));
+			// inward is -z: the pocket goes through the 4 mm plate (its core is empty all the way); at its flange
+			// end (radius 6.6, 1.5 deep) the four slot ends at radius 6 are empty, which the narrow end (5.6) is
+			// not; between the slots (45°, radius 5.8) the cross pocket leaves plate, which is how it differs
+			// from a round one; around it, to the plate's far face, is plate
+			case CROSS_POCKET -> List.of(empty(cylinder(3, -3.8, -0.2)), empty(pocketSlotEnds()),
+					new Region(pocketDiagonals(), 0.9), new Region(annulus(7, 7.8, -3.8, -0.2), 0.99));
+			case ROUND_POCKET -> List.of(empty(cylinder(3, -3.8, -0.2)), empty(pocketSlotEnds()),
+					empty(pocketDiagonals()), new Region(annulus(7, 7.8, -3.8, -0.2), 0.99));
+			// the ball (radius 2) stands out along +z from its centre on the face: its core is part, around it (out
+			// to where the next ball or wall could be) and above its top is room for the dimple's part, and just
+			// under the face around it is plate
+			case BALL -> List.of(new Region(cylinder(1, 0.2, 1.2), 0.9), empty(annulus(2.3, 3.2, 0.2, 1.5)),
+					empty(cylinder(1.5, 2.2, 3.5)), new Region(annulus(2.4, 3.4, -1, -0.2), 0.99));
 		};
+	}
+
+	/** Four small cylinders at the pocket's slot ends (radius 6 on the x and y axes), in its flange end. */
+	private Geometry3D pocketSlotEnds()
+	{
+		List<Geometry3D> c = new ArrayList<>();
+		for (double[] xy : new double[][]{{6, 0}, {-6, 0}, {0, 6}, {0, -6}})
+		{
+			c.add(csg.translate3D(s * xy[0], s * xy[1], 0).transform(cylinder(0.4, -1.3, -0.2)));
+		}
+		return csg.union3D(c);
+	}
+
+	/** Four small cylinders between the slots (radius 5.8 at 45°), in the pocket's flange end. */
+	private Geometry3D pocketDiagonals()
+	{
+		double d = 5.8 / Math.sqrt(2);
+		List<Geometry3D> c = new ArrayList<>();
+		for (double[] xy : new double[][]{{d, d}, {-d, d}, {d, -d}, {-d, -d}})
+		{
+			c.add(csg.translate3D(s * xy[0], s * xy[1], 0).transform(cylinder(0.3, -1.3, -0.2)));
+		}
+		return csg.union3D(c);
 	}
 
 	private static Region empty(Geometry3D shape)
@@ -76,21 +137,46 @@ final class Probes
 		return new Region(shape, 0);
 	}
 
+	/** The probe of a kind turned to face a direction (still at the origin), and each region's volume: made once. */
+	private record Turned(List<Geometry3D> shapes, List<Region> regions, double[] volumes)
+	{
+	}
+
+	private final Map<String, Turned> turned = new HashMap<>();
+
+	private Turned turned(Kind kind, Direction d)
+	{
+		return turned.computeIfAbsent(kind + " " + d, key ->
+		{
+			List<Region> regions = probe(kind);
+			List<Geometry3D> shapes = new ArrayList<>();
+			double[] volumes = new double[regions.size()];
+			for (int i = 0; i < regions.size(); i++)
+			{
+				shapes.add(turn(d).transform(regions.get(i).shape()));
+				volumes[i] = volume(regions.get(i).shape());
+			}
+			return new Turned(shapes, regions, volumes);
+		});
+	}
+
 	/** Why the point does not fit the part, or null when it does. */
 	String check(Geometry3D part, ConnectionPoint p)
 	{
-		for (Region r : probe(p.kind()))
+		Turned t = turned(p.kind(), p.direction());
+		for (int i = 0; i < t.regions().size(); i++)
 		{
-			Geometry3D region = place(p, r.shape());
+			Region r = t.regions().get(i);
+			Geometry3D region = csg.translate3D(p.x(), p.y(), p.z()).transform(t.shapes().get(i));
 			double inPart = volume(csg.intersection3D(part, region));
 			if (r.solidFraction() == 0 && inPart > EMPTY_MM3)
 			{
 				return String.format(Locale.ROOT, "%s: %.3f mm3 of part where it must be empty", p, inPart);
 			}
-			if (r.solidFraction() > 0 && inPart / volume(region) < r.solidFraction())
+			if (r.solidFraction() > 0 && inPart / t.volumes()[i] < r.solidFraction())
 			{
 				return String.format(Locale.ROOT, "%s: only %.1f %% part where at least %.0f %% must be", p,
-						100 * inPart / volume(region), 100 * r.solidFraction());
+						100 * inPart / t.volumes()[i], 100 * r.solidFraction());
 			}
 		}
 		return null;
@@ -127,9 +213,9 @@ final class Probes
 			int axis = d.x != 0 ? 0 : d.y != 0 ? 1 : 2;
 			int a1 = (axis + 1) % 3, a2 = (axis + 2) % 3;
 			double plane = (d.x + d.y + d.z) > 0 ? max[axis] : min[axis];
-			for (double u = latticeUp(min[a1]); u <= max[a1] + 1e-9; u += LATTICE)
+			for (double u = latticeUp(min[a1]); u <= max[a1] + 1e-9; u += lattice())
 			{
-				for (double v = latticeUp(min[a2]); v <= max[a2] + 1e-9; v += LATTICE)
+				for (double v = latticeUp(min[a2]); v <= max[a2] + 1e-9; v += lattice())
 				{
 					double[] c = new double[3];
 					c[axis] = plane;
@@ -161,15 +247,65 @@ final class Probes
 		return c;
 	}
 
-	private static double latticeUp(double v)
+	private double latticeUp(double v)
 	{
-		return Math.ceil(v / LATTICE - 1e-9) * LATTICE;
+		return Math.ceil(v / lattice() - 1e-9) * lattice();
 	}
 
-	/** A shape drawn in the point's frame (the point at the origin, facing +z), moved to the point. */
-	private Geometry3D place(ConnectionPoint p, Geometry3D g)
+	/**
+	 * Every point of the given kinds that the probes find at any 4 mm lattice point inside the part's bounding
+	 * box (faces included), facing any of the six ways: unlike {@link #scan}, it also sees features on inner
+	 * faces and features whose point lies inside the box (a ball's centre). To keep it quick, each lattice point
+	 * is first cut out of the part with a cube that holds every probe (19 mm across); where that is empty or all solid no probe
+	 * can fit, and the probes run on the cut piece, which gives the same volumes. Turn rules as in {@link #scan}.
+	 */
+	Set<ConnectionPoint> scanLattice(MadePart part, List<Kind> kinds)
 	{
-		Transform3D turn = switch (p.direction())
+		Geometry3D g = part.shape();
+		double half = s * 9.5; // every probe lies within 9 mm (nominal) of its point
+		Geometry3D cube = csg.box3D(2 * half, 2 * half, 2 * half, true);
+		double cubeVolume = volume(cube);
+		Set<ConnectionPoint> found = new LinkedHashSet<>();
+		for (double x = latticeUp(g.getMin().x()); x <= g.getMax().x() + 1e-9; x += lattice())
+		{
+			for (double y = latticeUp(g.getMin().y()); y <= g.getMax().y() + 1e-9; y += lattice())
+			{
+				for (double z = latticeUp(g.getMin().z()); z <= g.getMax().z() + 1e-9; z += lattice())
+				{
+					Geometry3D local = csg.intersection3D(g, csg.translate3D(x, y, z).transform(cube));
+					double v = volume(local);
+					if (v <= EMPTY_MM3 || v >= cubeVolume - EMPTY_MM3)
+					{
+						continue;
+					}
+					for (Direction d : Direction.values())
+					{
+						// every hollow kind's probe needs this small core just inside the face empty: one test for all four
+						boolean hollowCoreEmpty = volume(csg.intersection3D(local,
+								csg.translate3D(x, y, z).transform(turn(d).transform(cylinder(1, -1, -0.2))))) <= EMPTY_MM3;
+						for (Kind k : kinds)
+						{
+							if (HOLLOW.contains(k) && !hollowCoreEmpty)
+							{
+								continue;
+							}
+							ConnectionPoint candidate = new ConnectionPoint(k, x, y, z, d, Turn.FREE);
+							if (check(local, candidate) == null)
+							{
+								found.add(withDeclaredTurn(part, candidate));
+							}
+						}
+					}
+				}
+			}
+		}
+		return found;
+	}
+
+	/** The turn that takes a shape drawn facing +z to face {@code d}. */
+	private Transform3D turn(Direction d)
+	{
+		return switch (d)
 		{
 			case Z_PLUS -> csg.identity3D();
 			case Z_MINUS -> csg.rotate3DX(csg.degrees(180));
@@ -178,12 +314,12 @@ final class Probes
 			case Y_PLUS -> csg.rotate3DX(csg.degrees(-90));
 			case Y_MINUS -> csg.rotate3DX(csg.degrees(90));
 		};
-		return csg.translate3D(p.x(), p.y(), p.z()).transform(turn.transform(g));
 	}
 
+	/** A cylinder about z of radius r from z0 to z1, nominal mm (multiplied by the scale). */
 	private Geometry3D cylinder(double r, double z0, double z1)
 	{
-		return csg.translate3DZ(z0).transform(csg.cylinder3D(2 * r, z1 - z0, RES, false));
+		return csg.translate3DZ(s * z0).transform(csg.cylinder3D(s * 2 * r, s * (z1 - z0), RES, false));
 	}
 
 	private Geometry3D annulus(double r0, double r1, double z0, double z1)
