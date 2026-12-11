@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The bearing joint's parts declare their connection points (phase 7, the bearing family; the joint is in PLAN.md,
  * recipes): the two bearing plates ({@code BBPlate}, {@code BBSimplePlate}), the free and the two lock inserts, and
  * {@code BBDummy}, the printed stand-in for the bought thrust bearing, and the axles (their head and snap ends; the
- * older axles, 6 to 11, are made by {@code BBAxlesAndPlatesOld} too, their points written by hand beside it). The old lock insert and the dummy are made by
+ * older axles, 1 and 6 to 11, are made by {@code BBAxlesAndPlatesOld} too, their points written by hand beside it). The old lock insert and the dummy are made by
  * {@code BBAxlesAndPlatesOld}, which is kept as it is; their points are written by hand beside it.
  * <p>
  * The expected points here are written from the parts' drawings, not from the code: every declared point must be on
@@ -112,8 +112,8 @@ class BearingConnectionsTest
 						p(Kind.BEARING, 0, 0, 5, Direction.Z_PLUS, Turn.FREE),
 						p(Kind.AXLE_HOLE, 0, 0, 0, Direction.Z_MINUS, Turn.FREE),
 						p(Kind.AXLE_HOLE, 0, 0, 5, Direction.Z_PLUS, Turn.FREE)), new double[]{0, 5}),
-				// the axles, standing along +z: the head's top at 1.8, the top lip's shoulder 0.2 mm past the shaft's
-				// length (the newer axle: 8n - 3; the older one, which counted differently: 8n + 13)
+				// the axles, standing along +z: the head's top at 1.8, the top lip's shoulder at z = l + 2, where l is the
+				// profile's length (the newer axle: l = 8n - 3; the older one, which counted differently: l = 8n + 13)
 				axle("Axle1 (old shape)", r -> new BBAxlesAndPlates(CSG, r).axlePart(1, false), Kind.AXLE_HEAD, 23, Turn.HALF),
 				axle("Axle5", r -> new BBAxlesAndPlates(CSG, r).axlePart(5, false), Kind.AXLE_HEAD, 39, Turn.FIXED),
 				axle("Axle9", r -> new BBAxlesAndPlates(CSG, r).axlePart(9, false), Kind.AXLE_HEAD, 71, Turn.FIXED),
