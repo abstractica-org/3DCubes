@@ -1,7 +1,7 @@
 ---
 id: 2026-12-10-should-smartcubes-move-to-cmdline-v0-1-1-the
 title: Now that SmartCubes runs without OpenSCAD, should its own copy of the CmdLine class be deleted?
-status: ruled
+status: done
 stakes: low
 confidence: 80
 opened: 2026-12-10
@@ -56,3 +56,7 @@ The copy stays and serves only `Generate --backend openscad`. Everything works a
 ## Ruling
 
 **Delete the copy** (`delete-the-copy`). Tog, 2026-12-11, from the project pages.
+
+## Done
+
+2026-12-11: the copy and `Generate.setUpOpenSCAD` are deleted; `Generate --backend openscad` now needs `openscad` on PATH (`SmartCubes/baseline/README.md` gives the prefix for Tog's machine), and `NoOpenSCADTest` hides OpenSCAD by running each call in a child JVM whose PATH holds only `sh`, shown able to fail with a stand-in `openscad`.

@@ -66,23 +66,23 @@ Generating all 91 parts takes about a minute (the slowest,
 **Backends** (phase 6, 2026-12-10). SmartCubes uses JavaCSG `main`, pinned
 by commit through JitPack (`350693f`), whose default backend is Manifold,
 called in-process: nothing needs to be installed, but it needs Java 22 or
-newer to run (JavaCSG `main` is built for Java 22; the pom still compiles
-SmartCubes as Java 21). `Generate`, the tests and `compare` all use Manifold.
+newer (JavaCSG `main` is built for Java 22; the pom says 22 since
+2026-12-11). `Generate`, the tests and `compare` all use Manifold.
 `Generate --backend openscad` uses JavaCSG's OpenSCAD backend, the path that
 made the printed parts (OpenSCAD with `--backend=manifold`), for the backend
-comparison below; it uses `$OPENSCAD` if set, else `openscad` on PATH, else
-`~/.local/opt/openscad/openscad`, and stops with a message if none is found.
+comparison below; it needs `openscad` on PATH. On Tog's machine OpenSCAD is
+not on PATH, so prefix the command:
+`PATH=~/.local/opt/openscad:$PATH mvn -q -o compile … -Dexec.args="--backend openscad"`.
 The printed parts' numbers in `parts.tsv` were measured from the files; the
 comparisons before phase 6 were made with OpenSCAD 2026.12.08.
 
-**The CmdLine shadow.** `src/main/java/org/abstractica/cmdline/CmdLine.java`
-replaced CmdLine v0.1.0 (brought by JavaCSG v1.6.0), whose
+**CmdLine.** JavaCSG v1.6.0 brought CmdLine v0.1.0, whose
 `Runtime.exec("sh -c " + cmd)` drops every argument, so `saveSTL` could not
-work on Linux. JavaCSG `main` brings CmdLine v0.1.1, which fixes that, but
-has no `OPENSCAD` lookup and no time limit; the shadow is kept for those,
-and since phase 6 only `Generate --backend openscad` reaches it. Deleting
-it is Tog's call
-(`decisions/2026-12-10-should-smartcubes-move-to-cmdline-v0-1-1-the.md`).
+work on Linux; run 1 added a fixed copy of the class to SmartCubes. JavaCSG
+`main` brings CmdLine v0.1.1, which fixes it, and the copy was deleted on
+2026-12-11 by Tog's ruling
+(`decisions/2026-12-10-should-smartcubes-move-to-cmdline-v0-1-1-the.md`),
+with its `OPENSCAD` lookup and its one-hour limit.
 OpenSCAD writes no cache into the tree: the `.scad` file beside each STL is
 deleted after export, and `build/` is ignored by git.
 
@@ -92,31 +92,34 @@ deleted after export, and `build/` is ignored by git.
 mvn -o verify      # about a minute; needs no OpenSCAD (Manifold, phase 6)
 ```
 
-- `PinnedPartsTest` makes each of the **80** pinned parts into
+- `PinnedPartsTest` makes each of the **91** parts into
   `target/test-parts/` and checks it against its row in `parts.tsv` (or,
-  for the five bearing parts, `code-pins.tsv`; see below) with
+  for the five bearing parts and the 11 name-plate texts, `code-pins.tsv`;
+  see below) with
   the same rule and tolerances as `compare` (`Baseline.judge`), and that
   the mesh is closed. It reads the numbers from the table, not from the STL
   files, so it works with the STLs out of git (phase 5). It makes the
   parts with Manifold, so it needs no OpenSCAD (phase 6).
-- `NoOpenSCADTest` (phase 6) points `OPENSCAD` at a file that does not
-  exist and makes a part the way the tests do: it must succeed. Its second
-  test makes the same part with the OpenSCAD backend and must fail, which
-  shows the first could.
+- `NoOpenSCADTest` (phase 6) makes a part the way the tests do, in a
+  child JVM whose PATH holds only a link to `sh`, so `openscad` cannot be
+  found on any machine: it must succeed. Its second test makes the same
+  part with the OpenSCAD backend in the same kind of child and must fail
+  with the shell's "openscad: not found", which shows the hiding works.
 - **The five bearing parts are pinned to today's code** (`Axle5`, `Axle9`,
   `Axle13`, `BBDummy`, `BBSpacer`). Tog ruled so on 2026-12-10
   (`decisions/2026-12-10-five-bearing-parts-should-the-code-be.md`). Their
   numbers, measured from what `Generate` makes, are in `code-pins.tsv`;
   `parts.tsv` keeps the printed files' numbers, and `compare.tsv` still
   reports them as differing from the printed files, which is true.
-- The **11** name-plate texts are left out, with the decision record that
-  says why
-  (`decisions/2026-12-10-the-printer-name-plate-text-comes-out-in.md`), in
-  `src/test/java/.../baseline/NotPinned.java`. The 11 name-plate bodies
-  are pinned.
+- **The 11 name-plate texts are pinned to today's code** (JetBrains Mono
+  Bold, see phase 6 below). Tog ruled so on 2026-12-11
+  (`decisions/2026-12-10-the-printer-name-plate-text-comes-out-in.md`);
+  their numbers are in `code-pins.tsv`, like the bearing parts'.
+  `src/test/java/.../baseline/NotPinned.java`, the list of parts left out
+  with a reason, is empty since then.
 - `PinCoverageTest` checks that `parts.tsv`, `Generate` and the not-pinned
   list agree: every committed part is pinned or left out with a reason;
-  and that `code-pins.tsv` holds exactly the five ruled parts.
+  and that `code-pins.tsv` holds exactly the 16 ruled parts.
 - `PlateInstancesTest` (phase 3) makes the 14 fixed-size plates in
   `plates/instances/` and checks each is as many 16 mm cells as its name
   says, against `Plate1x1`. None of them has a committed STL.
@@ -133,7 +136,10 @@ the volume or area formula, the closed check or the ASCII reader in
 part fewer in `NotPinned`, or a part dropped from `Generate` →
 `PinCoverageTest` fails; `OPENSCAD=/nonexistent` → the build fails: `PinnedPartsTest`'s set-up
 stops with that message (one class-level error, not 75 failures; before phase 6 — since
-then the tests need no OpenSCAD, and `NoOpenSCADTest` uses that very setting).
+then the tests need no OpenSCAD). 2026-12-11: a stand-in `openscad` that
+does nothing put on the child's PATH → `NoOpenSCADTest`'s second test fails
+(OpenSCAD's own launcher on this machine is a script that fails without
+`readlink`, so it cannot serve as the check).
 And (run 3) `BBSpacer`'s volume in `code-pins.tsv` +1 % → its pin test fails.
 Phase 3: `Plate8x1` back to `basePlate(2, 1, …)` → `PlateInstancesTest`
 fails for it (40 mm long, expected 136); the `axle(1)` fix taken out → the
@@ -268,13 +274,14 @@ text in black inside `rotate([0,180,0])`, with
 The plate bodies still agree with the printed files (the text is a
 0.4 mm cut, a small part of their volume) and stay pinned. The 11 text
 parts now differ from the printed files by +23 % to +34 % in volume
-(they were +6.6 % to +15 % with the substitute font) and stay unpinned;
-whether to accept the new lettering and pin it is Tog's
+(they were +6.6 % to +15 % with the substitute font). Tog ruled on
+2026-12-11 to accept the new lettering: the 11 texts are pinned to what the
+code makes now, in `code-pins.tsv`
 (`decisions/2026-12-10-the-printer-name-plate-text-comes-out-in.md`).
 
 **Java 22.** JavaCSG `main` is compiled for Java 22, so SmartCubes now runs
-only on Java 22 or newer, though the pom still says 21 (the Java version
-is Tog's: `decisions/2026-12-10-smartcubes-now-needs-java-22-to-run.md`).
+only on Java 22 or newer; the pom says 22 since 2026-12-11, by Tog's ruling
+(`decisions/2026-12-10-smartcubes-now-needs-java-22-to-run.md`).
 
 ## Parts that differ, and why
 

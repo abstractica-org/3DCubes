@@ -54,16 +54,22 @@ class PinCoverageTest
 			assertTrue(inTable.contains(path), path + " in " + Baseline.CODE_PINS_TSV + " is not in " + Baseline.PARTS_TSV);
 			assertTrue(!NotPinned.PARTS.containsKey(path), path + " is both code-pinned and not pinned");
 		}
-		// The five bearing parts, by Tog's ruling in decisions/2026-12-10-five-bearing-parts-should-the-code-be.md.
-		assertEquals(Set.of("BBAndAxles/Axle5.stl", "BBAndAxles/Axle9.stl", "BBAndAxles/Axle13.stl",
-				"BBAndAxles/BBDummy.stl", "BBAndAxles/BBSpacer.stl"), codePins);
+		// The five bearing parts, by Tog's ruling in decisions/2026-12-10-five-bearing-parts-should-the-code-be.md,
+		// and the 11 name-plate texts, by his ruling in decisions/2026-12-10-the-printer-name-plate-text-comes-out-in.md.
+		Set<String> expected = new TreeSet<>(Set.of("BBAndAxles/Axle5.stl", "BBAndAxles/Axle9.stl", "BBAndAxles/Axle13.stl",
+				"BBAndAxles/BBDummy.stl", "BBAndAxles/BBSpacer.stl"));
+		for (int i = 1; i <= 11; i++)
+		{
+			expected.add("NamePlates/P1S_" + i + "/TextP1S_" + i + ".stl");
+		}
+		assertEquals(expected, codePins);
 	}
 
 	@Test
-	void pinnedCount_is80Of91() throws Exception
+	void pinnedCount_is91Of91() throws Exception
 	{
 		int total = Baseline.readParts(Baseline.PARTS_TSV).size();
 		assertEquals(91, total);
-		assertEquals(11, NotPinned.PARTS.size());
+		assertEquals(0, NotPinned.PARTS.size());
 	}
 }

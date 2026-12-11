@@ -54,9 +54,8 @@ import java.util.function.Function;
  * nothing needs to be installed. {@code --backend openscad} makes the parts with
  * JavaCSG's OpenSCAD backend instead (the path that made the printed parts) into
  * {@code build/parts-openscad/}, for {@code Backends}, which compares the two. That
- * backend needs OpenSCAD, found from the environment variable or system property
- * {@code OPENSCAD}, else {@code openscad} on PATH, else
- * {@code ~/.local/opt/openscad/openscad}.
+ * backend needs {@code openscad} on PATH (on Tog's machine:
+ * {@code PATH=~/.local/opt/openscad:$PATH}).
  */
 public final class Generate
 {
@@ -321,18 +320,6 @@ public final class Generate
 			System.err.println("Run Generate from SmartCubes/ (no baseline/parts.tsv in " + new File("").getAbsolutePath() + ")");
 			System.exit(2);
 		}
-		if (backend == Backend.OPENSCAD)
-		{
-			try
-			{
-				setUpOpenSCAD();
-			}
-			catch (IllegalStateException e)
-			{
-				System.err.println(e.getMessage());
-				System.exit(2);
-			}
-		}
 		String outDir = backend.outDir();
 		int ok = 0, failed = 0, skipped = 0;
 		for (Part part : selected)
@@ -376,8 +363,8 @@ public final class Generate
 	}
 
 	/**
-	 * As {@link #make(Part, Path)}, with the given backend. For {@link Backend#OPENSCAD}, call
-	 * {@link #setUpOpenSCAD()} once before.
+	 * As {@link #make(Part, Path)}, with the given backend. {@link Backend#OPENSCAD} needs
+	 * {@code openscad} on PATH.
 	 */
 	public static void make(Part part, Path out, Backend backend) throws Exception
 	{
@@ -402,41 +389,5 @@ public final class Generate
 		{
 			throw new IllegalStateException("No STL written for " + part.path() + " at " + out);
 		}
-	}
-
-	/**
-	 * Points the CmdLine shadow at an OpenSCAD executable; only {@link Backend#OPENSCAD} needs one.
-	 *
-	 * @throws IllegalStateException with a message saying what to set, when none is found
-	 */
-	public static void setUpOpenSCAD()
-	{
-		String p = System.getProperty("OPENSCAD");
-		if (p == null || p.isBlank())
-		{
-			p = System.getenv("OPENSCAD");
-		}
-		if (p != null && !p.isBlank())
-		{
-			if (!new File(p).canExecute())
-			{
-				throw new IllegalStateException("OPENSCAD is set to " + p + ", which is not an executable file.");
-			}
-			return;
-		}
-		for (String dir : System.getenv().getOrDefault("PATH", "").split(File.pathSeparator))
-		{
-			if (new File(dir, "openscad").canExecute())
-			{
-				return; // "openscad" on PATH works as is
-			}
-		}
-		File fallback = new File(System.getProperty("user.home"), ".local/opt/openscad/openscad");
-		if (fallback.canExecute())
-		{
-			System.setProperty("OPENSCAD", fallback.getAbsolutePath());
-			return;
-		}
-		throw new IllegalStateException("No OpenSCAD found: set OPENSCAD=/path/to/openscad, or put openscad on PATH.");
 	}
 }
