@@ -34,8 +34,9 @@ before:
    axis through a hole in each part and is one of two kinds:
    - **fixed**, at one of the four quarter turns about its axis. That is
      the grid's own symmetry: any other angle would leave the grid.
-   - **rotating**, either plain or with a ball bearing (later perhaps
-     driven, for the motors).
+   - **rotating**, either plain or with a ball bearing. A bearing joint
+     can also pass turning force along its axle (driven: a wheel or gear
+     on the axle; later perhaps the motors).
 
    Every joint takes the same half cell (8 mm) between the two parts. So
    joined bars stay on the grid (24 + 8 = 32 mm, two cells), and one
@@ -46,12 +47,22 @@ before:
      the layout allows.
    - rotating, plain: double clicker + square plate + turn plate, with the
      turn plate toward the bar that turns.
-   - rotating, bearing: `BBPlate` + 16 mm ball bearing + `BBPlate`
-     (3.6 + 0.6 + 3.6 = 7.8 mm by the code's numbers, designed for 8),
-     plus the part that holds the two sides together along the axis (an
-     axle through the bearing, still to be confirmed). `BBPlate` is
-     FunWithCubes' thrust-bearing plate carried forward, so this joint
-     also takes load along the axis.
+   - rotating, bearing: `BBPlate` + 16 mm thrust ball bearing + `BBPlate`
+     (3.6 + 0.6 + 3.6 = 7.8 mm by the code's numbers, designed for 8);
+     each plate holds one of the bearing's two rings, and the bearing is
+     what turns. `BBPlate` is FunWithCubes' thrust-bearing plate carried
+     forward, so this joint also takes load along the axis. An axle runs
+     through both parts and holds the stack together (head on one side,
+     snap lip on the other). An insert sits in each `BBPlate`'s cross
+     recess, with its round boss in the part's hole: the free insert
+     (`BBPlateAxleFree`) lets the axle spin, and the lock insert
+     (`BBPlateAxleLock`) grips its flats and keyway. A plain bearing joint
+     uses two free inserts. A driven one uses a lock insert on the side
+     that passes the turning force, but in Tog's words it "can't take a
+     lot of turning force without deforming" (2026-12-11), so a
+     stronger lock is a later design question, to be settled with a test
+     print. The print project `BBPlate2Kit.3mf` holds two joints: 4
+     `BBPlate`, 2 free and 2 lock inserts.
 
    A test per recipe proves that it lands on the grid.
 4. **Points and the joint rule**
