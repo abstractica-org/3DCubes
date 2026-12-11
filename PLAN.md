@@ -11,6 +11,59 @@ true and a line in the Progress log. A phase that needs Tog's decision
 writes a decision record and waits on it; the phases after it may not
 start until it is ruled.
 
+## The model behind phases 7–9
+
+Worked out with Tog in conversation on 2026-12-11. In his words: "This
+entire system is designed around the 16mm grid", and "the plates decides
+what can turn and what cannot". Four layers, each resting on the one
+before:
+
+1. **The grid.** Cells of 16 mm. Every structural part is lined up with
+   the axes and placed in whole cells; connection points lie on a
+   lattice of quarter cells (4 mm). The grid size is a parameter:
+   structures are described in cells and points in quarter cells;
+   millimetres appear only in the part code and the recipes (`scale`,
+   with printer clearances kept absolute, as `Features` already does).
+   Tog thinks the system could be resized to an 8 mm grid when printed
+   with a 0.2 mm nozzle. That is a later decision, after a test print of
+   bars, plates and clickers at that size. Bought parts (the 16 mm ball
+   bearing, motors) do not scale, so their recipes are made per grid
+   size.
+2. **Structures: parts and joints.** A structure is bars (and other
+   structural parts) in grid cells, joined by joints. A joint sits on an
+   axis through a hole in each part and is one of two kinds:
+   - **fixed**, at one of the four quarter turns about its axis. That is
+     the grid's own symmetry: any other angle would leave the grid.
+   - **rotating**, either plain or with a ball bearing (later perhaps
+     driven, for the motors).
+
+   Every joint takes the same half cell (8 mm) between the two parts. So
+   joined bars stay on the grid (24 + 8 = 32 mm, two cells), and one
+   kind of joint can replace another without moving anything.
+3. **Recipes.** Each kind of joint becomes real parts:
+   - fixed: double clicker + square plate + square plate. Plates around
+     the joint (corner and side plates) stiffen and strengthen it where
+     the layout allows.
+   - rotating, plain: double clicker + square plate + turn plate, with the
+     turn plate toward the bar that turns.
+   - rotating, bearing: `BBPlate` + 16 mm ball bearing + `BBPlate`
+     (3.6 + 0.6 + 3.6 = 7.8 mm by the code's numbers, designed for 8),
+     plus the part that holds the two sides together along the axis (an
+     axle through the bearing, still to be confirmed). `BBPlate` is
+     FunWithCubes' thrust-bearing plate carried forward, so this joint
+     also takes load along the axis.
+
+   A test per recipe proves that it lands on the grid.
+4. **Points and the joint rule**
+   (`decisions/2026-12-11-should-a-connection-point-s-turn-rule-describe.md`).
+   A point's turn rule is the symmetry of its touching surface. Two
+   parts can turn about an axis only if every contact between them lies
+   on that axis and lets it turn. A contact on the axis lets it turn if
+   either side is free; a contact off the axis (a ball in a dimple)
+   holds it. A test per recipe uses this rule to check the recipe does
+   what its kind says: fixed comes out rigid, rotating comes out
+   turning.
+
 ## Phases
 
 **1. Generate and compare.** One command (`Generate`, run from
@@ -56,19 +109,33 @@ connection points next to its geometry: holes (position, axis, kind:
 through, clicker seat, bearing seat), dimples and balls, axle ends, on
 the 16 mm grid. A decision record on the model comes first (CSGBlox's
 `Part`/`Assembly` is the first draft). Tests prove the declarations
-match the geometry: a declared hole is really there. Done: every part
-in the catalogue declares its connections.
+match the geometry: a declared hole is really there. Each point's turn
+rule is the symmetry of its touching surface (ruled 2026-12-11). The
+point checks also run at `scale` 0.5, so any dimension that ignores the
+grid size shows up before anything is printed. Done: every part in the
+catalogue declares its connections.
 
-**8. Assemblies and rules.** An assembly is parts placed on the grid
-and joined at connection points; rules say what may join (a clicker in
-two aligned holes, a plate's balls in dimples, an axle in a bearing),
-and nothing may overlap (checked with Manifold). An assembly is saved
-as a file and gives a parts list and the print files. Done: the printer
-stand exists as an assembly file that passes every rule.
+**8. Structures, joints and rules.** An assembly is a structure (see
+the model above): parts in grid cells joined by fixed or rotating
+joints. Each kind of joint has a recipe that adds the clickers, plates
+and bearings, and a test per recipe proves that it lands on the grid and
+does what its kind says (rigid or turning, by the joint rule). Rules say
+what may join (a clicker in two aligned holes, a plate's balls in
+dimples, an axle in a bearing), and nothing may overlap (checked with
+Manifold). Movement is checked on the structure itself: a rotating
+joint that another join holds still, or a loop of rotating joints that
+locks, is reported. An assembly is saved as a file holding the
+structure and each joint's choices (kind, quarter turn, plain or
+bearing, stiffening plates), not its clickers and plates one by one. It
+gives the parts list and the print files. Done: the printer stand
+exists as an assembly file that passes every rule.
 
-**9. The editor.** A graphical builder: place parts by snapping
-connection points, turn, remove, undo, see rule breaks at once, and get
-the parts list and print files. It runs in the browser (Tog,
+**9. The editor.** A graphical builder: place bars in grid cells and
+join them by picking each joint's kind (fixed at a quarter turn, or
+rotating, plain or bearing), and the editor adds the clickers and
+plates. You can turn, remove and undo, see rule breaks at once
+(including a joint that cannot move as its kind says), and get the
+parts list and print files. It runs in the browser (Tog,
 2026-12-10): a Java server owns the parts, the connection points, the
 rules and the geometry (phases 7 and 8, Manifold), and the page is a
 thin 3D view and the clicks, built on the same three.js view as the
@@ -152,4 +219,15 @@ the editor.
   undeclared hole or dimple, and the probes are shown to reject moved, turned or wrong-kind points.
   `baseline/ShapeCheck` made 110 parts before and after: all the same bytes. Pictures
   in `docs/pictures/phase-7/`. Next: the other parts, one family per step.
+- 2026-12-11 (session f31c9028, with Tog): run 8's pull request merged
+  (#17). Four rulings carried out (#18): Java 22 in the pom; the 11
+  name-plate texts pinned to today's code, so all 91 parts are pinned;
+  the CmdLine copy deleted; the print projects kept. `mvn verify`: 150
+  tests. Tog ruled what a turn rule means (the symmetry of the touching
+  surface, with the joint rule and his three assemblies as examples).
+  The model behind phases 7–9 written in from the same conversation:
+  the grid as the base, structures of parts and joints, recipes per kind
+  of joint, the joint rule checking every recipe, the grid size as a
+  parameter. A 3D page shows the bars' and clickers' points and a
+  clicker joined into a bar, built from the declared points alone.
 
