@@ -48,16 +48,17 @@ final class Probes
 	static final double LATTICE = 4.0;
 	/**
 	 * The kinds a bar, clicker, plate or brace can have: their full-lattice scans look for these. The bearing joint's
-	 * eight kinds (six, and the axle's two ends) are scanned on the bearing parts and axles and, to show their probes fit nowhere else, on a sample of the others
-	 * ({@code BearingConnectionsTest}): scanning every plate and brace for all thirteen kinds nearly doubled verify's time.
+	 * nine kinds (six, the axle's two ends and the housing ring) are scanned on the bearing parts, axles and housing parts
+	 * and, to show their probes fit nowhere else, on a sample of the others ({@code BearingConnectionsTest}): scanning
+	 * every plate and brace for all thirteen kinds (as they were then) nearly doubled verify's time.
 	 */
 	static final List<Kind> CORE_KINDS = List.of(Kind.HOLE, Kind.DIMPLE, Kind.CLICKER_TIP, Kind.CLICKER_BASE,
 			Kind.CROSS_POCKET, Kind.ROUND_POCKET, Kind.BALL);
 	/** The kinds whose probe empties a core of radius at least 1 from 0.2 to 1 mm inside the face. */
 	private static final Set<Kind> HOLLOW = EnumSet.of(Kind.HOLE, Kind.DIMPLE, Kind.CROSS_POCKET, Kind.ROUND_POCKET,
-			Kind.INSERT_POCKET, Kind.AXLE_HOLE, Kind.AXLE_SNAP);
+			Kind.INSERT_POCKET, Kind.AXLE_HOLE, Kind.AXLE_SNAP, Kind.RING);
 	/** The kinds whose probe empties a core of radius at least 1 from 0.2 to 1 mm beyond the point (outward). */
-	private static final Set<Kind> CLEAR_BEYOND = EnumSet.of(Kind.HOLE, Kind.AXLE_HOLE, Kind.BEARING_SEAT, Kind.BEARING, Kind.AXLE_SNAP);
+	private static final Set<Kind> CLEAR_BEYOND = EnumSet.of(Kind.HOLE, Kind.AXLE_HOLE, Kind.BEARING_SEAT, Kind.BEARING, Kind.AXLE_SNAP, Kind.RING);
 	private static final int RES = 32;
 
 	private final JavaCSG csg;
@@ -125,9 +126,12 @@ final class Probes
 			// the bearing joint's kinds (fixed millimetres: the bought 16 mm thrust bearing and 8 mm axle)
 			// the seat's point is on its floor and outward (+z) is toward its opening: the 16.1 mm seat (radius 8.05)
 			// is empty for its 2.2 mm depth and walled around; under the floor the cone (radius 7.85 or less) leaves a
-			// ledge the ring rests on (an insert pocket's arms cut about 30 % of it); past the opening is room
+			// ledge the ring rests on (an insert pocket's arms cut about 30 % of it), and so does the housing's flat
+			// floor; the ledge reaches in past radius 8.1, so a plane inside the housing's 16.2 mm bore, which is wall
+			// only from 8.1 out, is not taken for a floor; past the opening is room
 			case BEARING_SEAT -> List.of(empty(cylinder(7.8, 0.2, 2.0)), new Region(annulus(8.4, 9.4, 0.2, 2.0), 0.99),
-					new Region(annulus(7.9, 8.4, -1.2, -0.2), 0.5), empty(cylinder(7.8, 2.4, 3.2)));
+					new Region(annulus(7.9, 8.4, -1.2, -0.2), 0.5), new Region(annulus(7.9, 8.1, -1.2, -0.2), 0.5),
+					empty(cylinder(7.8, 2.4, 3.2)));
 			// the bearing's ring (radius 4.2 to 8) is part behind its face; around it is room for the seat's wall,
 			// and beyond its face is room
 			case BEARING -> List.of(new Region(annulus(5, 7.5, -2, -0.2), 0.99), empty(annulus(8.2, 9, -2, -0.2)),
@@ -161,6 +165,10 @@ final class Probes
 			// nothing past its tip; the shaft's wall is solid beyond it, and around the shaft is room for the hole's wall
 			case AXLE_SNAP -> List.of(empty(cylinder(1, -2, 3)), new Region(annulus(4.2, 4.5, -0.8, -0.2), 0.4),
 					empty(cylinder(5, -3.5, -2.4)), new Region(annulus(2, 3.5, 0.5, 3), 0.4), empty(annulus(4.3, 5.5, 0.2, 2)));
+			// a housing ring (radius 5.5 to 8.05, at least 1.4 mm tall) is part behind its face; its 11 mm hole is empty
+			// there (the bearing's ring, from radius 4.2, is not), and so is the room around it and beyond its face
+			case RING -> List.of(new Region(annulus(6, 7.6, -1.2, -0.2), 0.99), empty(cylinder(5.2, -1.2, -0.2)),
+					empty(annulus(8.4, 9.4, -1.2, -0.2)), empty(cylinder(7.8, 0.2, 1.2)));
 		};
 	}
 

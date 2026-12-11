@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open before declaring or joining the bearing parts' points — the bearing and axle-end kinds and where their points sit (runs 11–12), and what the code says about the bearing joint (BBPlate, inserts, the 8 mm stack, the weak lock)."
+summary: "Open before declaring or joining the bearing parts' points — the bearing and axle-end kinds and where their points sit (runs 11–12), and the bearing joint's facts (BBPlate, inserts, the 8 mm stack, the weak lock). One child — housing."
 verified: 2026-12-11
 ---
 
@@ -28,9 +28,15 @@ verified: 2026-12-11
     the head-to-shoulder distance is 8n - 2.8 and 8n + 13.2.
   - `SlittedAxle9` (double slit) has a snap end at both ends, no head.
   - Turn is the shaft's: FIXED with the long slit (the newer axles), HALF without (the older).
-- Not yet declared: `AxleLock` (a 2 mm slice of an axle-1 profile, split into two prongs: what
-  it joins is not clear from the code — a question to Tog), `BBExtension` and its rings A–D, the
-  spacer, `BBSingleSupportPlate`. The housing's rings stack on a seat floor.
+- The bearing housing (run 13): `housing/`.
+- Not yet declared:
+  - `AxleLock`: a 2 mm slice of an axle-1 profile, split into two prongs. What it joins is not
+    clear from the code: a question to Tog.
+  - `BBSpacer` (`bbThinSpacer`): a 10.4 mm washer, 1.4 mm thick, that grips the axle's flats.
+    The axle-hole probe wants its wall 1 to 2 mm deep, and the spacer is only 1.4 mm thick. It
+    needs a probe change, which must not weaken the probe.
+  - Not known from the code: what goes into the housing's 11 mm bottom hole. A clicker's tip
+    from the support plate's pocket could reach it, but this is not declared.
 
 ## Facts for the plates and bearings (session f31c9028, 2026-12-11, read from the code)
 

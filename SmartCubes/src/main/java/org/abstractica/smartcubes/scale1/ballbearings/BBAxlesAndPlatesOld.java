@@ -205,6 +205,26 @@ public class BBAxlesAndPlatesOld
 		return plate;
 	}
 
+	/**
+	 * {@code BBAndAxles/BBSingleSupportPlate.stl}: {@link #bbExtensionSingleSupportPlate()}, a 40 by 24 by 4 mm plate,
+	 * with points written here by hand beside the old code: six {@link Kind#BALL}s on its top face (z = 4, facing +z)
+	 * every 16 mm from (4, 4), and a {@link Kind#CROSS_POCKET} at (12, 12), its flange end opening on the bottom face
+	 * (z = 0, facing -z), which holds a clicker's base at quarter turns.
+	 */
+	public MadePart bbExtensionSingleSupportPlatePart()
+	{
+		List<ConnectionPoint> points = new ArrayList<>();
+		points.add(new ConnectionPoint(Kind.CROSS_POCKET, 12, 12, 0, Direction.Z_MINUS, Turn.QUARTER));
+		for (double y : new double[]{4, 20})
+		{
+			for (double x : new double[]{4, 20, 36})
+			{
+				points.add(new ConnectionPoint(Kind.BALL, x, y, 4, Direction.Z_PLUS, Turn.FREE));
+			}
+		}
+		return new MadePart("BBSingleSupportPlate", bbExtensionSingleSupportPlate(), points, csg.identity3D());
+	}
+
 	public Geometry3D bbExtensionRingA()
 	{
 		Geometry3D ring = csg.cylinder3D(16.1, 9.4, angularResolution, false);
@@ -269,6 +289,37 @@ public class BBAxlesAndPlatesOld
 		addons.add(csg.translate3D(-8, -8, 16).transform(ballAddon));
 		block = csg.union3D(addons);
 		return block;
+	}
+
+	/**
+	 * {@code BBAndAxles/BBExtension.stl}, the bearing housing: {@link #bbExtension()}, a 24 by 24 by 16 mm block with
+	 * a 16.2 mm bore from its top face down to a 1.4 mm floor with an 11 mm hole in it, with points written here by
+	 * hand beside the old code:
+	 * <ul>
+	 * <li>a {@link Kind#BEARING_SEAT} on the bore's floor (z = 1.4, facing +z), where the thrust bearing or a housing
+	 * ring ({@code BBAxlesAndPlates.bbExtensionRingAPart()} …) rests;</li>
+	 * <li>four {@link Kind#DIMPLE}s in its bottom face (z = 0, facing -z) and two in each side face (z = 4, 8 mm
+	 * either side of the middle), and four {@link Kind#BALL}s on its top face (z = 16, facing +z), all 16 mm apart
+	 * around the axis.</li>
+	 * </ul>
+	 */
+	public MadePart bbExtensionPart()
+	{
+		List<ConnectionPoint> points = new ArrayList<>();
+		points.add(new ConnectionPoint(Kind.BEARING_SEAT, 0, 0, 1.4, Direction.Z_PLUS, Turn.FREE));
+		for (double a : new double[]{-8, 8})
+		{
+			for (double b : new double[]{-8, 8})
+			{
+				points.add(new ConnectionPoint(Kind.DIMPLE, a, b, 0, Direction.Z_MINUS, Turn.FREE));
+				points.add(new ConnectionPoint(Kind.BALL, a, b, 16, Direction.Z_PLUS, Turn.FREE));
+			}
+			points.add(new ConnectionPoint(Kind.DIMPLE, a, 12, 4, Direction.Y_PLUS, Turn.FREE));
+			points.add(new ConnectionPoint(Kind.DIMPLE, a, -12, 4, Direction.Y_MINUS, Turn.FREE));
+			points.add(new ConnectionPoint(Kind.DIMPLE, 12, a, 4, Direction.X_PLUS, Turn.FREE));
+			points.add(new ConnectionPoint(Kind.DIMPLE, -12, a, 4, Direction.X_MINUS, Turn.FREE));
+		}
+		return new MadePart("BBExtension", bbExtension(), points, csg.identity3D());
 	}
 
 	private Geometry3D axleCutout(double length)

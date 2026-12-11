@@ -1,19 +1,21 @@
 # STARTUP — 3dcubes
 
-Handoff from driven run 12 (2026-12-11, session 9a4fe252): phase 7 for the axles merged. Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0012.md` first.
+Handoff from driven run 13 (2026-12-11, session 8941419e): phase 7 for the bearing housing merged. Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0013.md` first.
 
 ## Where it stands
 
-- Phases 1–6 done. **Phase 7: bars, clickers (run 8), plates (run 9), diagonal braces (run 10), the bearing joint (run 11) and the axles (run 12) declare their points.**
+- Phases 1–6 done. **Phase 7: bars, clickers (run 8), plates (run 9), diagonal braces (run 10), the bearing joint (run 11), the axles (run 12) and the bearing housing (run 13: `BBExtension`, rings A–D, `BBSingleSupportPlate`) declare their points.**
   - Model: in `base/connection/` (`ConnectionPoint` = `Kind` + position + `Direction` + `Turn`; `Feature` = shape + points) and `base/MadePart`.
-  - Fifteen kinds:
+  - Sixteen kinds:
     - seven core kinds (`Probes.CORE_KINDS`): hole opening, dimple, clicker tip, clicker base, `CROSS_POCKET`, `ROUND_POCKET`, `BALL`;
     - six bearing kinds: `BEARING_SEAT` (point on the seat floor), `BEARING`, `INSERT_POCKET`, `INSERT_KEY`, `INSERT_BOSS`, `AXLE_HOLE` (FREE / FIXED / HALF by insert);
     - two axle-end kinds (run 12): `AXLE_HEAD` (head flange top, z = 1.8) and `AXLE_SNAP` (lip shoulder), both facing along the shaft; turn FIXED for the grooved newer axles, HALF for the older ones. In `BearingConnectionsTest`'s `BEARING_KINDS` list.
+    - `RING` (run 13): each end face of a housing ring; also in `BEARING_KINDS`. `BBExtension`'s bore floor is a `BEARING_SEAT` (z = 1.4, facing +z).
   - Bearing parts: `BBAxlesAndPlates.bbPlatePart`, `bbSimplePlatePart`, `bbPlateAxleFreePart`, `bbPlateAxleLockPart`. Axles: `BBAxlesAndPlates.axlePart(n, doubleSlit)` (Axle1 through the old code) and `BBAxlesAndPlatesOld.axlePart(n)`; made standing along +z, print turn `rotate3DX(90)`. Old code left as it is, with hand-written points beside it: `BBAxlesAndPlatesOld.bbDummyPart`, `bbPlate2AxleLockPart`, `axlePart`.
   - `AxleLock` has no points: what it joins is Tog's question (record below).
   - The bearing plates' ball points are on the face (z = 3.6), not at the ball centre (3.4).
-  - Facts: `knowledge/connections/bearings/`.
+  - Housing parts: `BBAxlesAndPlatesOld.bbExtensionPart`, `bbExtensionSingleSupportPlatePart` (points by hand) and `BBAxlesAndPlates.bbExtensionRing{A,B,C,D}Part`. The rings' scans leave `HOLE` out (their 11 mm hole fits its probe).
+  - Facts: `knowledge/connections/bearings/` and its child `housing/`.
 - Proofs:
   - Probes per kind, and `ProbesCanFailTest`.
   - `Probes.scanLattice` with the core kinds on nine plates and two braces (braces without the clicker tip).
@@ -22,10 +24,10 @@ Handoff from driven run 12 (2026-12-11, session 9a4fe252): phase 7 for the axles
   - A test keeps every kind in one of the two lists.
   - Scale 0.5 for the core parts; the bearing parts take no scale.
   - `ThreeAssembliesTest`.
-  - `ShapeCheck`: 110 parts, zero tolerance. Runs 9–12 all the same bytes.
+  - `ShapeCheck`: 110 parts, zero tolerance. Runs 9–13 all the same bytes.
   - Limits: `knowledge/connections/proofs/`.
 - Turn rule (ruled 2026-12-11): the symmetry of the touching surface. `JointRule` (test code) does not detect locking loops (phase 8).
-- From `SmartCubes/`: `mvn -q -o verify` runs **280 tests in about 9 minutes**, with no OpenSCAD needed.
+- From `SmartCubes/`: `mvn -q -o verify` runs **293 tests in about 10 minutes**, with no OpenSCAD needed.
   - It takes over 10 minutes, so run it with `run_in_background` and a timeout above the 10-minute default.
   - Never `pkill -f` a pattern that is also in your own command line: it kills itself.
 - Generate (Manifold, into `build/parts/`): `mvn -q -o compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java -Dexec.mainClass=org.abstractica.smartcubes.Generate [-Dexec.args="[--backend openscad] [<path substring>|--list]"]`.
@@ -57,14 +59,10 @@ Neither blocks the next scope.
 
 Phase 7 continues, one family per pull request, each with `ShapeCheck` before/after (zero difference) and a fresh-context review:
 
-1. **The bearing housing:**
-   - `BBExtension` (Old): a 24 mm block holding a bearing seat (16.2 mm bore over an 11 mm hole), with dimples (`ballCutout`) on its faces and four balls on top;
-   - rings A–D (Generate uses the newer class's `bbExtensionRing*`): they stack in the seat;
-   - `BBSpacer` (Old `bbThinSpacer`) and `BBSingleSupportPlate` (Old).
-   - They likely need a ring kind, or a reuse of `BEARING` / `BEARING_SEAT`.
+1. **`BBSpacer`** (`BBAxlesAndPlatesOld.bbThinSpacer`, a 10.4 mm washer 1.4 mm thick gripping the axle's flats): its `AXLE_HOLE` openings fail the probe, whose wall region is 1–2 mm deep. Find a probe change that does not weaken it (e.g. an added alternative proven by `ProbesCanFailTest`), or ask Tog with a record. Run 13 tried and removed it.
 2. Then the wheel and the tyre.
 3. `AxleLock`, once Tog has answered its record.
-4. Optional: colours for the new kinds in `points.py`.
+4. Optional: a `HOLE` probe that checks the click ridge (then the tall rings can be scanned for every kind); colours for the new kinds in `points.py`.
 
 Facts:
 - The core parts' features are axis-aligned on a 4 mm lattice. The bearing parts are fixed millimetres and sit off it in z.

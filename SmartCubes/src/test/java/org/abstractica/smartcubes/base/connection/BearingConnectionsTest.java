@@ -44,10 +44,10 @@ class BearingConnectionsTest
 	private static final JavaCSG CSG = JavaCSGFactory.createManifold();
 	private static final int RES = 32;
 	private static final List<Kind> BEARING_KINDS = List.of(Kind.BEARING_SEAT, Kind.BEARING, Kind.INSERT_POCKET,
-			Kind.INSERT_KEY, Kind.INSERT_BOSS, Kind.AXLE_HOLE, Kind.AXLE_HEAD, Kind.AXLE_SNAP);
+			Kind.INSERT_KEY, Kind.INSERT_BOSS, Kind.AXLE_HOLE, Kind.AXLE_HEAD, Kind.AXLE_SNAP, Kind.RING);
 
 	@Test
-	void kinds_areTheCoreSevenAndTheBearingEight()
+	void kinds_areTheCoreSevenAndTheBearingNine()
 	{
 		List<Kind> all = new ArrayList<>(Probes.CORE_KINDS);
 		all.addAll(BEARING_KINDS);
@@ -55,8 +55,13 @@ class BearingConnectionsTest
 	}
 
 	/** A bearing part made at a resolution, the points it must declare, and the heights its features are at. */
-	record Case(String name, IntFunction<MadePart> make, List<ConnectionPoint> expected, double[] planes)
+	record Case(String name, IntFunction<MadePart> make, List<ConnectionPoint> expected, double[] planes, Set<Kind> notScanned)
 	{
+		Case(String name, IntFunction<MadePart> make, List<ConnectionPoint> expected, double[] planes)
+		{
+			this(name, make, expected, planes, Set.of());
+		}
+
 		@Override
 		public String toString()
 		{
@@ -122,7 +127,64 @@ class BearingConnectionsTest
 				axle("Axle6 (old)", r -> new BBAxlesAndPlatesOld(CSG, r).axlePart(6), Kind.AXLE_HEAD, 63, Turn.HALF),
 				axle("Axle7 (old)", r -> new BBAxlesAndPlatesOld(CSG, r).axlePart(7), Kind.AXLE_HEAD, 71, Turn.HALF),
 				axle("Axle8 (old)", r -> new BBAxlesAndPlatesOld(CSG, r).axlePart(8), Kind.AXLE_HEAD, 79, Turn.HALF),
-				axle("Axle11 (old)", r -> new BBAxlesAndPlatesOld(CSG, r).axlePart(11), Kind.AXLE_HEAD, 103, Turn.HALF));
+				axle("Axle11 (old)", r -> new BBAxlesAndPlatesOld(CSG, r).axlePart(11), Kind.AXLE_HEAD, 103, Turn.HALF),
+				// the bearing housing: the block, its four rings and the support plate
+				new Case("BBExtension (old)", r -> new BBAxlesAndPlatesOld(CSG, r).bbExtensionPart(), housing(), new double[]{0, 1.4, 4, 16}),
+				ring("BBExtensionRingA", r -> new BBAxlesAndPlates(CSG, r).bbExtensionRingAPart(), 1.4),
+				ring("BBExtensionRingB", r -> new BBAxlesAndPlates(CSG, r).bbExtensionRingBPart(), 3),
+				ring("BBExtensionRingC", r -> new BBAxlesAndPlates(CSG, r).bbExtensionRingCPart(), 8),
+				ring("BBExtensionRingD", r -> new BBAxlesAndPlates(CSG, r).bbExtensionRingDPart(), 9.6),
+				new Case("BBSingleSupportPlate (old)", r -> new BBAxlesAndPlatesOld(CSG, r).bbExtensionSingleSupportPlatePart(),
+						supportPlate(), new double[]{0, 4}));
+	}
+
+	/**
+	 * The housing block (24 by 24 by 16 mm): the seat on its bore's floor (z = 1.4, facing up the bore), four dimples
+	 * in its bottom face and four balls on its top face at the corners of a 16 mm square around the axis, and two
+	 * dimples in each side face, 4 mm up, 8 mm either side of the middle.
+	 */
+	private static List<ConnectionPoint> housing()
+	{
+		List<ConnectionPoint> points = new ArrayList<>(List.of(p(Kind.BEARING_SEAT, 0, 0, 1.4, Direction.Z_PLUS, Turn.FREE)));
+		for (double a : new double[]{-8, 8})
+		{
+			for (double b : new double[]{-8, 8})
+			{
+				points.add(p(Kind.DIMPLE, a, b, 0, Direction.Z_MINUS, Turn.FREE));
+				points.add(p(Kind.BALL, a, b, 16, Direction.Z_PLUS, Turn.FREE));
+			}
+			points.add(p(Kind.DIMPLE, a, 12, 4, Direction.Y_PLUS, Turn.FREE));
+			points.add(p(Kind.DIMPLE, a, -12, 4, Direction.Y_MINUS, Turn.FREE));
+			points.add(p(Kind.DIMPLE, 12, a, 4, Direction.X_PLUS, Turn.FREE));
+			points.add(p(Kind.DIMPLE, -12, a, 4, Direction.X_MINUS, Turn.FREE));
+		}
+		return points;
+	}
+
+	/**
+	 * A housing ring standing on z = 0: a ring face at each end. Its scan leaves out the clicker hole's kind: the
+	 * ring's plain 11 mm hole is a clicker hole's width, and in the two tall rings (8 and 9.6 mm) deep enough for its
+	 * probe, which does not look for the hole's click ridge; but the ring sits inside the housing's bore, where only
+	 * the axle reaches its hole.
+	 */
+	private static Case ring(String name, IntFunction<MadePart> make, double height)
+	{
+		return new Case(name, make, List.of(p(Kind.RING, 0, 0, 0, Direction.Z_MINUS, Turn.FREE),
+				p(Kind.RING, 0, 0, height, Direction.Z_PLUS, Turn.FREE)), new double[]{0, height}, Set.of(Kind.HOLE));
+	}
+
+	/** The support plate (40 by 24 by 4 mm, from the origin): a cross pocket opening down at (12, 12), six balls on top. */
+	private static List<ConnectionPoint> supportPlate()
+	{
+		List<ConnectionPoint> points = new ArrayList<>(List.of(p(Kind.CROSS_POCKET, 12, 12, 0, Direction.Z_MINUS, Turn.QUARTER)));
+		for (double x : new double[]{4, 20, 36})
+		{
+			for (double y : new double[]{4, 20})
+			{
+				points.add(p(Kind.BALL, x, y, 4, Direction.Z_PLUS, Turn.FREE));
+			}
+		}
+		return points;
 	}
 
 	/** An axle: its bottom end (a head, or a double-slit axle's snap end) at z = 1.8 facing +z, its snap end at {@code top} facing -z. */
@@ -151,7 +213,9 @@ class BearingConnectionsTest
 	void part_scanAtItsPlanes_findsExactlyTheDeclaredPoints(Case c)
 	{
 		MadePart part = c.make().apply(RES);
-		assertScanFindsExactly(part.points(), new Probes(CSG).scanPlanes(part, List.of(Kind.values()), c.planes()), part.name());
+		List<Kind> kinds = new ArrayList<>(List.of(Kind.values()));
+		kinds.removeAll(c.notScanned());
+		assertScanFindsExactly(part.points(), new Probes(CSG).scanPlanes(part, kinds, c.planes()), part.name());
 	}
 
 	@Test

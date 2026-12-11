@@ -22,7 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * The probes are shown able to fail: each declared point of a bar, a diagonal brace, a clicker, the plates (cross pocket,
- * round pocket, ball) and the bearing joint's parts (seat, bearing, insert pocket, key and boss, axle hole), moved one lattice step (4 mm) along each axis, turned to face another way, or given
+ * round pocket, ball) and the bearing joint's parts (seat, bearing, insert pocket, key and boss, axle hole, the axle's ends) and the bearing
+ * housing's (the seat on its bore's floor, a ring's faces), moved one lattice step (4 mm) along each axis, turned to face another way, or given
  * another kind, is rejected; at scale 0.5 the same with a 2 mm step. Together with the scan this is what makes
  * a wrong declaration visible.
  */
@@ -75,6 +76,21 @@ class ProbesCanFailTest
 		assertEveryWrongVersionRejected(bb.axlePart(5, false)); // axle head and snap end
 		assertEveryWrongVersionRejected(bb.axlePart(9, true)); // a snap end at both ends
 		assertEveryWrongVersionRejected(bb.axlePart(1, false)); // the older axle's shape
+	}
+
+	@Test
+	void bearingHousingPoints_movedTurnedOrMiskinded_areRejected()
+	{
+		BBAxlesAndPlates bb = new BBAxlesAndPlates(CSG, 32);
+		BBAxlesAndPlatesOld old = new BBAxlesAndPlatesOld(CSG, 32);
+		assertEveryWrongVersionRejected(old.bbExtensionPart()); // the seat on a deep bore's floor, dimples, balls
+		assertEveryWrongVersionRejected(bb.bbExtensionRingAPart()); // ring faces
+		assertEveryWrongVersionRejected(bb.bbExtensionRingBPart());
+		// the two tall rings' 11 mm hole also fits the clicker hole's probe (BearingConnectionsTest): every wrong version
+		// but that one kind is still rejected
+		assertEveryWrongVersionRejected(bb.bbExtensionRingCPart(), PROBES, Set.of(Kind.HOLE));
+		assertEveryWrongVersionRejected(bb.bbExtensionRingDPart(), PROBES, Set.of(Kind.HOLE));
+		assertEveryWrongVersionRejected(old.bbExtensionSingleSupportPlatePart());
 	}
 
 	@Test
@@ -153,6 +169,12 @@ class ProbesCanFailTest
 
 	private static void assertEveryWrongVersionRejected(MadePart part, Probes probes)
 	{
+		assertEveryWrongVersionRejected(part, probes, Set.of());
+	}
+
+	/** As above, but re-kinding a point to one of the {@code fitting} kinds is not checked: that kind's probe is known to fit there too. */
+	private static void assertEveryWrongVersionRejected(MadePart part, Probes probes, Set<Kind> fitting)
+	{
 		double l = probes.lattice();
 		for (ConnectionPoint p : part.points())
 		{
@@ -180,7 +202,7 @@ class ProbesCanFailTest
 			}
 			for (Kind k : Kind.values())
 			{
-				if (k != p.kind())
+				if (k != p.kind() && !fitting.contains(k))
 				{
 					ConnectionPoint other = new ConnectionPoint(k, p.x(), p.y(), p.z(), p.direction(), p.turn());
 					if (part.points().contains(other))
