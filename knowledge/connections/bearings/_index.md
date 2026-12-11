@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open before declaring or joining the bearing parts' points — the six bearing kinds and where their points sit (run 11), and what the code says about the bearing joint (BBPlate, inserts, the 8 mm stack, the weak lock)."
+summary: "Open before declaring or joining the bearing parts' points — the six bearing kinds and the axle ends, and where their points sit (runs 11–12), and what the code says about the bearing joint (BBPlate, inserts, the 8 mm stack, the weak lock)."
 verified: 2026-12-11
 ---
 
@@ -20,8 +20,17 @@ verified: 2026-12-11
 - `BBDummy` and the old lock insert (`BBPlateAxelLock.stl`) come from `BBAxlesAndPlatesOld`,
   kept as it is: their points are written by hand beside it (`bbDummyPart`,
   `bbPlate2AxleLockPart`).
-- Not yet declared: the axles and `AxleLock`, `BBExtension` and its rings A–D, the spacer,
-  `BBSingleSupportPlate`. The axle ends need a kind; the housing's rings stack on a seat floor.
+- The axles (run 12): two kinds, `AXLE_HEAD` (on the axis where the head flange meets the
+  shaft, z = 1.8) and `AXLE_SNAP` (the lip's shoulder), each facing along the shaft. An axle is
+  made standing along +z, head down; its print turn (`rotate3DX(90)`) lays it along -y.
+  - The top shoulder is at 8n - 1 for `BBAxlesAndPlates.axlePart(n, …)` and at 8n + 15 for the
+    older `BBAxlesAndPlatesOld.axlePart(n)` (Axle1, 6, 7, 8, 11), which counted length differently:
+    the head-to-shoulder distance is 8n - 2.8 and 8n + 13.2.
+  - `SlittedAxle9` (double slit) has a snap end at both ends, no head.
+  - Turn is the shaft's: FIXED with the long slit (the newer axles), HALF without (the older).
+- Not yet declared: `AxleLock` (a 2 mm slice of an axle-1 profile, split into two prongs: what
+  it joins is not clear from the code — a question to Tog), `BBExtension` and its rings A–D, the
+  spacer, `BBSingleSupportPlate`. The housing's rings stack on a seat floor.
 
 ## Facts for the plates and bearings (session f31c9028, 2026-12-11, read from the code)
 
