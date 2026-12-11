@@ -46,8 +46,18 @@ final class Probes
 	/** Allowed volume, mm³, in a region that must be empty (Manifold leaves slivers of about 1e-9). */
 	static final double EMPTY_MM3 = 1e-3;
 	static final double LATTICE = 4.0;
+	/**
+	 * The kinds a bar, clicker, plate or brace can have: their full-lattice scans look for these. The bearing joint's
+	 * six kinds are scanned on the bearing parts and, to show their probes fit nowhere else, on a sample of the others
+	 * ({@code BearingConnectionsTest}): scanning every plate and brace for all thirteen kinds nearly doubled verify's time.
+	 */
+	static final List<Kind> CORE_KINDS = List.of(Kind.HOLE, Kind.DIMPLE, Kind.CLICKER_TIP, Kind.CLICKER_BASE,
+			Kind.CROSS_POCKET, Kind.ROUND_POCKET, Kind.BALL);
 	/** The kinds whose probe empties a core of radius at least 1 from 0.2 to 1 mm inside the face. */
-	private static final Set<Kind> HOLLOW = EnumSet.of(Kind.HOLE, Kind.DIMPLE, Kind.CROSS_POCKET, Kind.ROUND_POCKET);
+	private static final Set<Kind> HOLLOW = EnumSet.of(Kind.HOLE, Kind.DIMPLE, Kind.CROSS_POCKET, Kind.ROUND_POCKET,
+			Kind.INSERT_POCKET, Kind.AXLE_HOLE);
+	/** The kinds whose probe empties a core of radius at least 1 from 0.2 to 1 mm beyond the point (outward). */
+	private static final Set<Kind> CLEAR_BEYOND = EnumSet.of(Kind.HOLE, Kind.AXLE_HOLE, Kind.BEARING_SEAT, Kind.BEARING);
 	private static final int RES = 32;
 
 	private final JavaCSG csg;
@@ -357,12 +367,15 @@ final class Probes
 					}
 					for (Direction d : Direction.values())
 					{
-						// every hollow kind's probe needs this small core just inside the face empty: one test for all four
+						// every hollow kind's probe needs this small core just inside the face empty: one test for all of them
 						boolean hollowCoreEmpty = volume(csg.intersection3D(local,
 								csg.translate3D(x, y, z).transform(turn(d).transform(cylinder(1, -1, -0.2))))) <= EMPTY_MM3;
+						// and these need the same core just beyond the point empty: a shortcut only, as the one above
+						boolean beyondCoreEmpty = volume(csg.intersection3D(local,
+								csg.translate3D(x, y, z).transform(turn(d).transform(cylinder(1, 0.2, 1))))) <= EMPTY_MM3;
 						for (Kind k : kinds)
 						{
-							if (HOLLOW.contains(k) && !hollowCoreEmpty)
+							if ((HOLLOW.contains(k) && !hollowCoreEmpty) || (CLEAR_BEYOND.contains(k) && !beyondCoreEmpty))
 							{
 								continue;
 							}

@@ -28,7 +28,10 @@ public enum Kind
 	ROUND_POCKET,
 	/**
 	 * A plate's 4 mm ball ({@code Features.ballAddon}), half of it standing out of the plate's face: its position
-	 * is the ball's centre, on that face, facing the way it sticks out. Sits in a {@link #DIMPLE}.
+	 * is the ball's centre, on that face, facing the way it sticks out. Sits in a {@link #DIMPLE}. The position is
+	 * always on the face, where the plate meets the bar: a bearing plate's balls are set 0.2 mm into its face, so
+	 * their point is on the face, 0.2 mm beyond their centre (the probe fits at either height; the test's drawn list
+	 * of points is what checks it).
 	 */
 	BALL,
 	/**

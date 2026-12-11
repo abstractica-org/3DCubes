@@ -252,7 +252,7 @@ class PlateConnectionsTest
 
 	private static void assertScanFindsExactlyTheDeclared(MadePart plate, Probes probes)
 	{
-		Set<ConnectionPoint> found = probes.scanLattice(plate, List.of(Kind.values()));
+		Set<ConnectionPoint> found = probes.scanLattice(plate, Probes.CORE_KINDS);
 		Set<ConnectionPoint> declared = new HashSet<>(plate.points());
 		Set<ConnectionPoint> undeclared = new HashSet<>(found);
 		undeclared.removeAll(declared);

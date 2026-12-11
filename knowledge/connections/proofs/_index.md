@@ -11,7 +11,7 @@ verified: 2026-12-11
   another kind.
 - Lattice scans: the bars keep run 8's scan of the bounding-box faces (holes and dimples only, so a pocket or axle hole cut into a bar is invisible to it). The
   plates have `Probes.scanLattice`: every 4 mm lattice point inside the bounding box, all six
-  directions, every kind (thirteen since run 11), so it sees the corner plates' inner faces; it runs on one plate
+  directions, the seven core kinds (`Probes.CORE_KINDS`), so it sees the corner plates' inner faces; it runs on one plate
   per construction (nine), not all 28, to keep `verify` short. Neither sees a feature
   off the lattice or on a 45° face (braces, `PlateOfCorners`).
 - Braces (`CrossBricks.crossBrickPart`, run 10): every feature is axis-aligned on the lattice; the
@@ -26,7 +26,9 @@ verified: 2026-12-11
   in z (2.2, 3.6, 4.4). `Probes.scanPlanes` scans the lattice in x and y at each part's own
   feature heights, every kind, all six directions; a feature at another height is invisible to
   it. The test writes the expected points from the drawings, not the code. The six bearing kinds'
-  probes are also run over a bar and a square plate and find nothing. Their probes reach 9.6 mm
+  probes are run over a sample of the others (a bar, a square and a corner plate, a brace) and
+  find nothing; scanning every plate and brace for all thirteen kinds took `verify` from about 7
+  to 12 minutes. A test fails if a new kind joins neither list. Their probes reach 9.6 mm
   from the point, so the scan's cut-out cube grew from 19 to 20 mm. The axle-hole probe needs
   room past the opening out to its wall's radius, or a plane inside the hole passes for one.
   Not checked at scale 0.5: they take no scale.

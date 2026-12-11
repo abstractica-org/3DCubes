@@ -4,6 +4,7 @@ import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.javacsg.JavaCSGFactory;
 import org.abstractica.smartcubes.base.MadePart;
 import org.abstractica.smartcubes.base.bricks.BasicBricks;
+import org.abstractica.smartcubes.base.bricks.CrossBricks;
 import org.abstractica.smartcubes.base.plates.PlatesOld;
 import org.abstractica.smartcubes.scale1.ballbearings.BBAxlesAndPlates;
 import org.abstractica.smartcubes.scale1.ballbearings.BBAxlesAndPlatesOld;
@@ -34,7 +35,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * in z ({@link Probes#scanPlanes}), every kind, facing every way. A feature at another height would not be seen.
  * They are not checked at {@code scale} 0.5: they take no scale.
  * <p>
- * The six new kinds' probes are also run over a bar and a square plate, where they must find nothing.
+ * The six new kinds' probes are also run over a bar, a square plate, an inside corner plate and a brace, where they
+ * must find nothing (the other families' scans look only for their own kinds, {@link Probes#CORE_KINDS}).
  */
 class BearingConnectionsTest
 {
@@ -42,6 +44,14 @@ class BearingConnectionsTest
 	private static final int RES = 32;
 	private static final List<Kind> BEARING_KINDS = List.of(Kind.BEARING_SEAT, Kind.BEARING, Kind.INSERT_POCKET,
 			Kind.INSERT_KEY, Kind.INSERT_BOSS, Kind.AXLE_HOLE);
+
+	@Test
+	void kinds_areTheCoreSevenAndTheBearingSix()
+	{
+		List<Kind> all = new ArrayList<>(Probes.CORE_KINDS);
+		all.addAll(BEARING_KINDS);
+		assertEquals(List.of(Kind.values()), all, "a new kind must join one list, so some scan looks for it");
+	}
 
 	/** A bearing part made at a resolution, the points it must declare, and the heights its features are at. */
 	record Case(String name, IntFunction<MadePart> make, List<ConnectionPoint> expected, double[] planes)
@@ -127,11 +137,13 @@ class BearingConnectionsTest
 
 	@Test
 	@Timeout(300)
-	void bearingKinds_findNothingOnABarOrASquarePlate()
+	void bearingKinds_findNothingOnABarAPlateACornerPlateOrABrace()
 	{
 		Probes probes = new Probes(CSG);
 		assertScanFindsExactly(List.of(), probes.scanLattice(new BasicBricks(CSG, 1.0, RES).bar(1, 1, 1), BEARING_KINDS), "bar 1x1x1");
 		assertScanFindsExactly(List.of(), probes.scanLattice(new PlatesOld(CSG, 1.0, RES).squarePlatePart(), BEARING_KINDS), "SquarePlate");
+		assertScanFindsExactly(List.of(), probes.scanLattice(new PlatesOld(CSG, 1.0, RES).insideCornerPart(1, 1), BEARING_KINDS), "InsideCornerPlate1x1");
+		assertScanFindsExactly(List.of(), probes.scanLattice(new CrossBricks(CSG, 1.0, RES).crossBrickPart(2, 1, 1), BEARING_KINDS), "CrossBrick2x1x1");
 	}
 
 	private static void assertScanFindsExactly(List<ConnectionPoint> declared, Set<ConnectionPoint> found, String name)
