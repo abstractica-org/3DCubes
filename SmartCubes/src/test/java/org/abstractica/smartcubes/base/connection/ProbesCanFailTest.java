@@ -6,6 +6,7 @@ import org.abstractica.javacsg.JavaCSGFactory;
 import org.abstractica.smartcubes.base.Clickers;
 import org.abstractica.smartcubes.base.MadePart;
 import org.abstractica.smartcubes.base.bricks.BasicBricks;
+import org.abstractica.smartcubes.base.bricks.CrossBricks;
 import org.abstractica.smartcubes.base.plates.PlatesOld;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * The probes are shown able to fail: each declared point of a bar, a clicker and the plates (cross pocket,
+ * The probes are shown able to fail: each declared point of a bar, a diagonal brace, a clicker and the plates (cross pocket,
  * round pocket, ball), moved one lattice step (4 mm) along each axis, turned to face another way, or given
  * another kind, is rejected; at scale 0.5 the same with a 2 mm step. Together with the scan this is what makes
  * a wrong declaration visible.
@@ -33,6 +34,12 @@ class ProbesCanFailTest
 	{
 		MadePart bar = new BasicBricks(CSG, 1.0, 32).bar(2, 1, 1);
 		assertEveryWrongVersionRejected(bar);
+	}
+
+	@Test
+	void bracePoints_movedTurnedOrMiskinded_areRejected()
+	{
+		assertEveryWrongVersionRejected(new CrossBricks(CSG, 1.0, 32).crossBrickPart(2, 1, 1));
 	}
 
 	@Test

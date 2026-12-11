@@ -34,7 +34,9 @@ import java.util.Set;
  * {@link #scanLattice} runs the probes at every 4 mm lattice point inside the bounding box, facing each of the
  * six ways, so it also sees features on inner faces (the corner plates) and features whose point is not on a
  * bounding-box face (a ball's centre is on the plate's face, 2 mm inside the box). Neither scan sees a feature
- * whose point is off the lattice or on a slanted face. The turn rule is not probed: it follows from the kind.
+ * whose point is off the lattice or on a slanted face. Inside a bar's cell, where three holes and the centre
+ * sphere meet, the clicker tip's probe fits where no tip is: scan such parts without that kind (the braces).
+ * The turn rule is not probed: it follows from the kind.
  */
 final class Probes
 {
@@ -78,9 +80,10 @@ final class Probes
 		{
 			// inward is -z: the hole's first click section is empty past its 4.5 mm ridge; around it, beyond the
 			// dimples (2.1 mm deep) and before the perpendicular holes (6.5 mm deep), is wall, and so is the face
-			// right around the opening (the dimples are farther out)
+			// right around the opening (the dimples are farther out); and just beyond the opening is room, so the
+			// blind inner end of a hole (a brace's end-face holes end inside it) is not taken for an opening
 			case HOLE -> List.of(empty(cylinder(4.3, -7.8, -0.2)), new Region(annulus(6, 7, -6, -5), 0.99),
-					new Region(annulus(6, 7, -1, -0.2), 0.99));
+					new Region(annulus(6, 7, -1, -0.2), 0.99), empty(cylinder(4.3, 0.2, 1)));
 			// the dimple's sphere (radius 2.1) is empty; a ring just outside it, just under the face, is solid
 			case DIMPLE -> List.of(empty(csg.sphere3D(s * 2 * 1.8, RES, true)), new Region(annulus(2.6, 3.4, -1, -0.2), 0.99));
 			// the tip sticks out along +z: its core is part (flats and slit leave about 40 % of a 4.2 disc);

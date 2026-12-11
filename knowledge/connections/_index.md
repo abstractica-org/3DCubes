@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open before declaring a part's connection points (phase 7) — the ruled point model, Features helpers returning shape and points together, the probes and lattice scan that prove them, and the zero-difference ShapeCheck."
+summary: "Open before declaring a part's connection points (phase 7) — the ruled point model and the Features helpers returning shape and points together. Two children — proofs (probes, scans, ShapeCheck) and bearings (facts for the bearing parts)."
 verified: 2026-12-11
 ---
 
@@ -8,8 +8,8 @@ verified: 2026-12-11
 
 Tog ruled option A of `decisions/2026-12-10-how-should-a-smartcubes-part-declare-where.md`
 (2026-12-11): each point is written by the code that cuts its feature. Run 8 built it for the
-bars and the clickers, run 9 for the plates; the diagonal braces and the bearing parts follow
-(their facts: `bearings/`).
+bars and the clickers, run 9 for the plates, run 10 for the diagonal braces; the bearing parts
+follow (their facts: `bearings/`).
 
 ## The model (`base/connection/`, `base/MadePart`)
 
@@ -32,34 +32,12 @@ bars and the clickers, run 9 for the plates; the diagonal braces and the bearing
   way it sticks out: it meets a bar's dimple. `Features.crossPocket`, `roundPocket`, `ball`,
   `ballGrid`.
 - `MadePart` = name, shape, points, print turn; `printShape()` is what the STL holds.
-  `BasicBricks.bar`, `Clickers.baseClicker` / `doubleBaseClicker`; the plates' `…Part` methods
+  `BasicBricks.bar`, `CrossBricks.crossBrickPart`, `Clickers.baseClicker` / `doubleBaseClicker`; the plates' `…Part` methods
   (`PlatesOld`, `BasePlates`), `SimplePlates.plate`, each instance's `madePart`. The older
   `Geometry3D` methods return `.shape()`. `PlateOfCorners` declares none: a print layout with
   corners turned 45°. The older `Part` interface (motor bricks; the plate instances keep it as a thin wrapper over `madePart`) grows into this later.
 
 ## The proofs
 
-- Probes (test `Probes`): per kind, regions in the point's frame that must be empty or solid.
-  `ProbesCanFailTest` shows each declared point rejected when moved 4 mm, turned, or given
-  another kind.
-- Lattice scans: the bars keep run 8's scan of the bounding-box faces (holes and dimples only, so a pocket or axle hole cut into a bar is invisible to it). The
-  plates have `Probes.scanLattice`: every 4 mm lattice point inside the bounding box, all six
-  directions, all seven kinds, so it sees the corner plates' inner faces; it runs on one plate
-  per construction (nine), not all 28, to keep `verify` near 4 minutes. Neither sees a feature
-  off the lattice or on a 45° face (braces, `PlateOfCorners`).
-- Scale 0.5: every part's points halve and fit half-size probes, except `SimplePlates.generatePlate`,
-  whose cells, offsets and thickness are literal millimetres (left out, stated in the test).
-- `ThreeAssembliesTest` with a test-code `JointRule` (run 9): Tog's three assemblies come out
-  rigid / the upper bar turns / rigid. To apply the two-part rule to a structure, parts that
-  hold each other merge into rigid bodies and the rule is applied again between bodies. The turn
-  plate comes out a free body (its only contact is the free round pocket; its flat face on the
-  bar is not a declared point): physically a clamped spacer, which changes no answer.
-- Not tested yet: the turn rule itself (it follows from which helper cuts the feature). The tip
-  probe expects a clicker's own flange behind the tip plane; the motor adapters' tips will need
-  their own probe.
-- `baseline/ShapeCheck`: every part (91 + 14 plate instances + the `SimplePlates` demo + 4
-  extra bar shapes) saved before and after a step, compared by bytes, else by Manifold's
-  symmetric-difference volume, zero tolerance. Run 8's bar and clicker step and run 9's plates:
-  all 110 the same bytes; a 4 mm dimple shift fails it.
-- Probe at resolution 32 (points do not depend on resolution; the test checks that): the 12
-  catalogue bars at 128 took two minutes, at 32 about 30 s.
+Probes per kind, lattice scans, the scale 0.5 check, Tog's three assemblies and the
+zero-difference `ShapeCheck`, with each one's limits: `proofs/`.

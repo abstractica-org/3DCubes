@@ -2,6 +2,11 @@ package org.abstractica.smartcubes.base.bricks;
 
 import org.abstractica.javacsg.*;
 import org.abstractica.smartcubes.base.Features;
+import org.abstractica.smartcubes.base.MadePart;
+import org.abstractica.smartcubes.base.connection.ConnectionPoint;
+import org.abstractica.smartcubes.base.connection.Direction;
+import org.abstractica.smartcubes.base.connection.Feature;
+import org.abstractica.smartcubes.base.connection.Kind;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -22,13 +27,34 @@ public class CrossBricks
 
 	public Geometry3D crossBrick(int length, int width, int height)
 	{
+		return crossBrickPart(length, width, height).shape();
+	}
+
+	/**
+	 * A diagonal brace: a {@code width} by {@code height} bar running diagonally across {@code length} cells
+	 * (the catalogue's are n by 1 by 1, {@code CrossBricks/CrossBrick<n>x1x1.stl}), with its connection points.
+	 * Every feature is axis-aligned on the 4 mm lattice; the two 45° faces have none. Points:
+	 * <ul>
+	 * <li>a {@link Kind#HOLE} at both ends of every vertical clicker hole (top and bottom faces);</li>
+	 * <li>a {@link Kind#DIMPLE} at every grid corner of the top and bottom faces;</li>
+	 * <li>on each of the four end faces (front and left at the start, back and right at the far end), a
+	 * {@link Kind#HOLE} at the outer end of every horizontal clicker hole, and a {@link Kind#DIMPLE} at every
+	 * grid corner. These holes are blind: they run one bar width into the brace and end inside it, so their
+	 * inner end is no connection point.</li>
+	 * </ul>
+	 * Each point comes from the {@link Features} helper that cuts its feature and is moved with it. Printed as it
+	 * is used.
+	 */
+	public MadePart crossBrickPart(int length, int width, int height)
+	{
 		double h = scale*(16*height+8);
 		Geometry3D brick = csg.cache(csg.linearExtrude(h, false, crossBrickProfile(length, width)));
-		List<Geometry3D> cutouts = new ArrayList<>();
+		List<Feature> cutouts = new ArrayList<>();
 
 		//Horizontal plane
 		//Axles
-		Geometry3D zAxle = csg.cache(features.brickAxleCutout(height*2+1));
+		Feature zHole = features.clickerHole(height*2+1);
+		Geometry3D zAxle = csg.cache(zHole.shape());
 		List<Geometry3D> zAxleParts = new ArrayList<>();
 		zAxleParts.add(zAxle);
 		Geometry3D sphere = features.brickCenterSphereCutout();
@@ -36,14 +62,13 @@ public class CrossBricks
 		{
 			zAxleParts.add(csg.translate3DZ(scale*(i*16+12)).transform(sphere));
 		}
-		zAxle = csg.cache(csg.union3D(zAxleParts));
+		Feature zAxleFeature = new Feature(csg.cache(csg.union3D(zAxleParts)), zHole.points());
 		//Diagonal
 		int diag = length + width - 1;
 		for(int i = 0; i < diag; ++i)
 		{
 			double pos = scale*(12+i*16);
-			Geometry3D axleCutout = csg.translate3D(pos, pos, 0).transform(zAxle);
-			cutouts.add(axleCutout);
+			cutouts.add(zAxleFeature.transform(csg, csg.translate3D(pos, pos, 0)));
 		}
 		//xAxis
 		int l = length + width - 2;
@@ -53,8 +78,7 @@ public class CrossBricks
 			for(int j = 0; j < l; ++j)
 			{
 				double ty = scale*(12+j*16);
-				Geometry3D axleCutout = csg.translate3D(tx, ty, 0).transform(zAxle);
-				cutouts.add(axleCutout);
+				cutouts.add(zAxleFeature.transform(csg, csg.translate3D(tx, ty, 0)));
 				tx += scale*16;
 			}
 			--l;
@@ -67,15 +91,16 @@ public class CrossBricks
 			for(int j = 0; j < l; ++j)
 			{
 				double tx = scale*(12+j*16);
-				Geometry3D axleCutout = csg.translate3D(tx, ty, 0).transform(zAxle);
-				cutouts.add(axleCutout);
+				cutouts.add(zAxleFeature.transform(csg, csg.translate3D(tx, ty, 0)));
 				ty += scale*16;
 			}
 			--l;
 		}
-		//Balls
-		Geometry3D ball = features.ballCutout();
-		Geometry3D ballAxle = csg.union3D(ball, csg.translate3DZ(scale*(8+height*16)).transform(ball));
+		//Balls (dimples on the bottom and the top face)
+		Feature bottomDimple = features.dimple(Direction.Z_MINUS);
+		Feature topDimple = features.dimple(Direction.Z_PLUS).transform(csg, csg.translate3DZ(scale*(8+height*16)));
+		Feature ballAxle = new Feature(csg.union3D(bottomDimple.shape(), topDimple.shape()),
+				Feature.pointsOf(List.of(bottomDimple, topDimple)));
 		int columns = length + width;
 		int columnLength = width + 1;
 		double tyBall = scale*4;
@@ -84,7 +109,7 @@ public class CrossBricks
 			double tx = scale*(4+c*16);
 			for(int j = 0; j < columnLength; ++j)
 			{
-				cutouts.add(csg.translate3D(tx, tyBall+scale*j*16, 0).transform(ballAxle));
+				cutouts.add(ballAxle.transform(csg, csg.translate3D(tx, tyBall+scale*j*16, 0)));
 			}
 			if(c < length-1)
 			{
@@ -97,90 +122,126 @@ public class CrossBricks
 			}
 		}
 		//Vertical planes
-		Geometry3D widthAxle = features.brickAxleCutout(width*2+1);
+		Feature widthAxle = features.clickerHole(width*2+1);
 		//XZ planes
-		Geometry3D yAxis = csg.rotate3DX(csg.degrees(-90)).transform(widthAxle);
+		Feature yAxis = widthAxle.transform(csg, csg.rotate3DX(csg.degrees(-90)));
 		//Front
+		Feature frontHole = outerEnd(yAxis, Direction.Y_MINUS);
 		for(int i = 0; i < height; ++i)
 		{
 			double tz = scale*(i*16+12);
 			for(int j = 0; j < width; ++j)
 			{
 				double tx = scale*(j*16+12);
-				cutouts.add(csg.translate3D(tx, 0, tz).transform(yAxis));
+				cutouts.add(frontHole.transform(csg, csg.translate3D(tx, 0, tz)));
 			}
 		}
+		Feature ball = features.dimple(Direction.Y_MINUS);
 		for(int i = 0; i <= height; ++i)
 		{
 			double tz = scale*(i*16+4);
 			for(int j = 0; j <= width; ++j)
 			{
 				double tx = scale*(j*16+4);
-				cutouts.add(csg.translate3D(tx, 0, tz).transform(ball));
+				cutouts.add(ball.transform(csg, csg.translate3D(tx, 0, tz)));
 			}
 		}
 		//Back
+		Feature backHole = outerEnd(yAxis, Direction.Y_PLUS);
 		for(int i = 0; i < height; ++i)
 		{
 			double tz = scale*(i*16+12);
 			for(int j = 0; j < width; ++j)
 			{
 				double tx = scale*(j*16+12);
-				cutouts.add(csg.translate3D(scale*(length-1)*16+tx, scale*(length-1)*16, tz).transform(yAxis));
+				cutouts.add(backHole.transform(csg, csg.translate3D(scale*(length-1)*16+tx, scale*(length-1)*16, tz)));
 			}
 		}
+		ball = features.dimple(Direction.Y_PLUS);
 		for(int i = 0; i <= height; ++i)
 		{
 			double tz = scale*(i*16+4);
 			for(int j = 0; j <= width; ++j)
 			{
 				double tx = scale*(j*16+4);
-				cutouts.add(csg.translate3D(scale*(length-1)*16+tx, scale*((length-1)*16+width*16+8), tz).transform(ball));
+				cutouts.add(ball.transform(csg, csg.translate3D(scale*(length-1)*16+tx, scale*((length-1)*16+width*16+8), tz)));
 			}
 		}
 
 		//YZ planes
-		Geometry3D xAxis = csg.rotate3DY(csg.degrees(90)).transform(widthAxle);
+		Feature xAxis = widthAxle.transform(csg, csg.rotate3DY(csg.degrees(90)));
 		//Left
+		Feature leftHole = outerEnd(xAxis, Direction.X_MINUS);
 		for(int i = 0; i < height; ++i)
 		{
 			double tz = scale*(i*16+12);
 			for(int j = 0; j < width; ++j)
 			{
 				double ty = scale*(j*16+12);
-				cutouts.add(csg.translate3D(0, ty, tz).transform(xAxis));
+				cutouts.add(leftHole.transform(csg, csg.translate3D(0, ty, tz)));
 			}
 		}
+		ball = features.dimple(Direction.X_MINUS);
 		for(int i = 0; i <= height; ++i)
 		{
 			double tz = scale*(i*16+4);
 			for(int j = 0; j <= width; ++j)
 			{
 				double ty = scale*(j*16+4);
-				cutouts.add(csg.translate3D(0, ty, tz).transform(ball));
+				cutouts.add(ball.transform(csg, csg.translate3D(0, ty, tz)));
 			}
 		}
 		//Right
+		Feature rightHole = outerEnd(xAxis, Direction.X_PLUS);
 		for(int i = 0; i < height; ++i)
 		{
 			double tz = scale*(i*16+12);
 			for(int j = 0; j < width; ++j)
 			{
 				double ty = scale*(j*16+12);
-				cutouts.add(csg.translate3D(scale*(length-1)*16, scale*(length-1)*16+ty, tz).transform(xAxis));
+				cutouts.add(rightHole.transform(csg, csg.translate3D(scale*(length-1)*16, scale*(length-1)*16+ty, tz)));
 			}
 		}
+		ball = features.dimple(Direction.X_PLUS);
 		for(int i = 0; i <= height; ++i)
 		{
 			double tz = scale*(i*16+4);
 			for(int j = 0; j <= width; ++j)
 			{
 				double ty = scale*(j*16+4);
-				cutouts.add(csg.translate3D( scale*((length-1)*16+width*16+8),scale*(length-1)*16+ty, tz).transform(ball));
+				cutouts.add(ball.transform(csg, csg.translate3D( scale*((length-1)*16+width*16+8),scale*(length-1)*16+ty, tz)));
 			}
 		}
-		Geometry3D cutoutsUnion = csg.cache(csg.union3D(cutouts));
-		return csg.cache(csg.difference3D(brick, cutoutsUnion));
+		List<Geometry3D> shapes = new ArrayList<>(cutouts.size());
+		for(Feature f : cutouts)
+		{
+			shapes.add(f.shape());
+		}
+		Geometry3D cutoutsUnion = csg.cache(csg.union3D(shapes));
+		Geometry3D shape = csg.cache(csg.difference3D(brick, cutoutsUnion));
+		return new MadePart("CrossBrick" + length + "x" + width + "x" + height, shape, Feature.pointsOf(cutouts),
+				csg.identity3D());
+	}
+
+	/**
+	 * The hole with only its opening that faces {@code outward}: a horizontal hole in a brace runs one bar
+	 * width in from an end face and ends inside the brace, so its other end is no connection point.
+	 */
+	private static Feature outerEnd(Feature hole, Direction outward)
+	{
+		List<ConnectionPoint> kept = new ArrayList<>();
+		for(ConnectionPoint p : hole.points())
+		{
+			if(p.direction() == outward)
+			{
+				kept.add(p);
+			}
+		}
+		if(kept.size() != 1)
+		{
+			throw new IllegalStateException("A hole has one opening facing " + outward + ", not " + kept.size());
+		}
+		return new Feature(hole.shape(), kept);
 	}
 
 	private Geometry2D crossBrickProfile(int length, int width)
