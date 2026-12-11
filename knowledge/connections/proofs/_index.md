@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open before proving declared points — probes per kind, the lattice scans and their blind spots (45° faces, a cell's clicker tip, off-lattice bearing heights, the wheel scanned near its axis), scale 0.5, three assemblies, the zero-difference ShapeCheck."
+summary: "Open before proving declared points — probes per kind, the lattice scans and their blind spots (45° faces, a cell's clicker tip, off-lattice bearing and motor heights, the wheel scanned near its axis), scale 0.5, three assemblies, the zero-difference ShapeCheck."
 verified: 2026-12-11
 ---
 
@@ -37,19 +37,29 @@ verified: 2026-12-11
   They reach about 97 mm, so scans check them on the whole part. `Probes.scanPlanesNearAxis` scans the 200 mm
   wheel only near its axis (16 mm for holes and dimples, 8 mm for rim and tyre), heights 0–24; on a bar and
   a plate the two kinds find nothing.
+- Motor adapters, printer stand, name plates (run 17, `MotorAndBambuConnectionsTest`): the stand and two name plates
+  get `scanLattice` (core and motor kinds); the motor parts, fixed millimetres off the lattice in z, get `scanPlanes`
+  for every kind at their feature planes and every 4 mm. `CLICKER_TAIL` probe: tail core and round sides solid for
+  3.4 mm, room beside its flats and round its sides, room past its end; `TAIL_SLOT`: slot empty to its round ends,
+  wall beside its flats, floor below. Both kinds find nothing on a bar, a plate, a base clicker. The scans showed
+  three false fits, fixed by making probes stricter (each with a `ProbesCanFailTest` case): `HOLE`'s room past the
+  opening reaches 2 mm (the blind hole's closing cone), `CLICKER_TIP` wants room round the base's neck (the TT
+  adapter's long tail behind a plane 1.2 mm under its tip), `AXLE_HOLE` wants room at 45°, radius 3.3 (the servo's
+  5.8 mm spline hole).
 - Scale 0.5: every part's points halve and fit half-size probes, except `SimplePlates.generatePlate`,
-  whose cells, offsets and thickness are literal millimetres (left out, stated in the test).
+  whose cells, offsets and thickness are literal millimetres (left out, stated in the test), and run 17's parts
+  (the motor adapters fit bought motors; the stand's foot hole and the name plate's 48 mm are literal millimetres).
 - `ThreeAssembliesTest` with a test-code `JointRule` (run 9): Tog's three assemblies come out
   rigid / the upper bar turns / rigid. To apply the two-part rule to a structure, parts that
   hold each other merge into rigid bodies and the rule is applied again between bodies. The turn
   plate comes out a free body (its only contact is the free round pocket; its flat face on the
   bar is not a declared point): physically a clamped spacer, which changes no answer.
 - Not tested yet: the turn rule itself (it follows from which helper cuts the feature). The tip
-  probe expects a clicker's own flange behind the tip plane; the motor adapters' tips will need
-  their own probe.
+  probe expects a clicker's own flange behind the tip plane and room round its neck just behind it;
+  the motor adapters' tips fit it (run 17).
 - `baseline/ShapeCheck`: every part (91 + 14 plate instances + the `SimplePlates` demo + 4
   extra bar shapes) saved before and after a step, compared by bytes, else by Manifold's
   symmetric-difference volume, zero tolerance. Run 8's bar and clicker step, run 9's plates, run 10's braces and
-  run 11's bearing parts and run 16's wheel and tyre: all 110 the same bytes; a 4 mm dimple shift fails it.
+  run 11's bearing parts, run 16's wheel and tyre and run 17's motor adapters, stand and name plates: all 110 the same bytes; a 4 mm dimple shift fails it.
 - Probe at resolution 32 (points do not depend on resolution; the test checks that): the 12
   catalogue bars at 128 took two minutes, at 32 about 30 s.

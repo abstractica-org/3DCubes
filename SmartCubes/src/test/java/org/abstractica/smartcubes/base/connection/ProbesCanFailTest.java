@@ -3,7 +3,10 @@ package org.abstractica.smartcubes.base.connection;
 import org.abstractica.javacsg.Geometry3D;
 import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.javacsg.JavaCSGFactory;
+import org.abstractica.smartcubes.bambustuff.NamePlate;
+import org.abstractica.smartcubes.bambustuff.PrinterStand;
 import org.abstractica.smartcubes.base.Clickers;
+import org.abstractica.smartcubes.base.Features;
 import org.abstractica.smartcubes.base.MadePart;
 import org.abstractica.smartcubes.base.bricks.BasicBricks;
 import org.abstractica.smartcubes.base.bricks.CrossBricks;
@@ -24,7 +27,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 /**
  * The probes are shown able to fail: each declared point of a bar, a diagonal brace, a clicker, the plates (cross pocket,
  * round pocket, ball) and the bearing joint's parts (seat, bearing, insert pocket, key and boss, axle hole, the axle's ends) and the bearing
- * housing's (the seat on its bore's floor, a ring's faces), the wheel's (hub holes and dimples, the rim) and the tyre's, moved one lattice step (4 mm) along each axis, turned to face another way, or given
+ * housing's (the seat on its bore's floor, a ring's faces), the wheel's (hub holes and dimples, the rim) and the tyre's, the motor
+ * adapters' (a clicker's base and tip on a tail, the servo clicker's tail and its adapter's slot), the printer stand's and a
+ * name plate's, moved one lattice step (4 mm) along each axis, turned to face another way, or given
  * another kind, is rejected; at scale 0.5 the same with a 2 mm step. Together with the scan this is what makes
  * a wrong declaration visible.
  */
@@ -122,6 +127,81 @@ class ProbesCanFailTest
 		assertNotNull(PROBES.check(tube, ridge), "a tube without the ridge must not fit");
 		Geometry3D shallow = CSG.difference3D(CSG.cylinder3D(200, 24, 32, false), CSG.cylinder3D(181, 24, 32, false));
 		assertNotNull(PROBES.check(shallow, ridge), "a ridge too shallow must not fit");
+	}
+
+	@Test
+	void motorAndBambuPoints_movedTurnedOrMiskinded_areRejected()
+	{
+		Features f = new Features(CSG, 1, 32);
+		assertEveryWrongVersionRejected(f.ttMotorAxleAdapterPart(2)); // a clicker's base and tip on a long tail
+		assertEveryWrongVersionRejected(f.servoMotorClickerPart()); // base, tip and the tail's end
+		assertEveryWrongVersionRejected(f.servoMotorAxleMountPart()); // the tail's slot
+		assertEveryWrongVersionRejected(f.servoMotorBallBearingClickerPart()); // base and tip facing -z
+		assertEveryWrongVersionRejected(new PrinterStand(CSG, 1, 32).printerStandPart()); // blind holes, dimples
+		assertEveryWrongVersionRejected(new NamePlate(CSG, 1, 32).namePlatePart(5, "P1S 1")); // balls, cross pockets
+	}
+
+	/**
+	 * The tail's probe needs the tail: the plain base clicker's flange end (1.5 mm before its cone), a 4 mm tail without
+	 * its flats (round, radius 6.4), and a bar's wall between its face's edge and its hole (6.5 mm, as wide as the tail
+	 * between its flats, which the scan found before the probe looked for room round the tail's round sides) are each
+	 * rejected.
+	 */
+	@Test
+	void clickerTailProbe_withoutAFlatTailOfFourMillimetres_rejectsThePart()
+	{
+		Features f = new Features(CSG, 1, 32);
+		MadePart servo = f.servoMotorClickerPart();
+		ConnectionPoint tail = servo.points().stream().filter(p -> p.kind() == Kind.CLICKER_TAIL).findFirst().orElseThrow();
+		assertNull(PROBES.check(servo.shape(), tail), "the servo clicker itself fits");
+		ConnectionPoint flangeEnd = new ConnectionPoint(Kind.CLICKER_TAIL, 0, 0, 0, Direction.Z_MINUS, Turn.HALF);
+		assertNotNull(PROBES.check(f.baseClicker(1), flangeEnd), "a base clicker's flange must not fit");
+		Geometry3D round = CSG.union3D(servo.shape(), CSG.translate3DZ(-4).transform(CSG.cylinder3D(12.8, 4, 32, false)));
+		assertNotNull(PROBES.check(round, tail), "a round tail must not fit");
+		ConnectionPoint wall = new ConnectionPoint(Kind.CLICKER_TAIL, 12, 4, 0, Direction.Z_MINUS, Turn.HALF);
+		assertNotNull(PROBES.check(new BasicBricks(CSG, 1.0, 32).bar(1, 1, 1).shape(), wall), "a bar's wall must not fit");
+	}
+
+	/**
+	 * The slot's probe needs the slot: a round slot (13 mm, not clipped to 7 mm), a cross of two slots, and a slot cut
+	 * right through (no floor) are each rejected.
+	 */
+	@Test
+	void tailSlotProbe_withoutAFlatSlotAndItsFloor_rejectsThePart()
+	{
+		MadePart adapter = new Features(CSG, 1, 32).servoMotorAxleMountPart();
+		ConnectionPoint slot = adapter.points().getFirst();
+		assertNull(PROBES.check(adapter.shape(), slot), "the adapter itself fits");
+		Geometry3D disc = CSG.cylinder3D(15, 9.6, 32, false);
+		Geometry3D roundSlot = CSG.translate3DZ(5.6).transform(CSG.cylinder3D(13, 5, 32, false));
+		assertNotNull(PROBES.check(CSG.difference3D(disc, roundSlot), slot), "a round slot must not fit");
+		Geometry3D flatSlot = CSG.intersection3D(roundSlot, CSG.translate3DZ(5.6).transform(CSG.box3D(16, 7, 8, false)));
+		Geometry3D cross = CSG.union3D(flatSlot, CSG.rotate3DZ(CSG.degrees(90)).transform(flatSlot));
+		assertNotNull(PROBES.check(CSG.difference3D(disc, cross), slot), "a cross slot must not fit");
+		Geometry3D through = CSG.intersection3D(CSG.translate3DZ(-1).transform(CSG.cylinder3D(13, 12, 32, false)),
+				CSG.translate3DZ(-1).transform(CSG.box3D(16, 7, 12, false)));
+		assertNotNull(PROBES.check(CSG.difference3D(disc, through), slot), "a slot without a floor must not fit");
+	}
+
+	/**
+	 * Two places the scans of run 17 found before the hole and tip probes were made stricter: the inner end of the
+	 * printer stand's blind hole (the 45° cone that closes it, still 4.5 mm in radius 1 mm past the last section, was
+	 * taken for the room past an opening), a plane 1.2 mm under the TT adapter's tip (inside the base's neck, with
+	 * its long tail behind, as a tip has its flange), and, by the axle-hole probe, the servo adapter's 5.8 mm spline
+	 * hole (too narrow for the 8 mm axle). All three are rejected now.
+	 */
+	@Test
+	void holeTipAndAxleHoleProbes_atABlindHolesEndABasesNeckOrASplineHole_rejectThem()
+	{
+		MadePart stand = new PrinterStand(CSG, 1, 32).printerStandPart();
+		assertNotNull(PROBES.check(stand.shape(), new ConnectionPoint(Kind.HOLE, 12, 12, 8, Direction.Z_PLUS, Turn.FREE)),
+				"a blind hole's inner end must not fit");
+		MadePart tt = new Features(CSG, 1, 32).ttMotorAxleAdapterPart(2);
+		assertNotNull(PROBES.check(tt.shape(), new ConnectionPoint(Kind.CLICKER_TIP, 0, 0, 24, Direction.Z_PLUS, Turn.FREE)),
+				"a plane inside the base's neck must not fit");
+		MadePart adapter = new Features(CSG, 1, 32).servoMotorAxleMountPart();
+		assertNotNull(PROBES.check(adapter.shape(), new ConnectionPoint(Kind.AXLE_HOLE, 0, 0, 0, Direction.Z_MINUS, Turn.FREE)),
+				"the spline hole must not fit");
 	}
 
 	/**
