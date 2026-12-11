@@ -93,4 +93,15 @@ class StructureCheckTest
 		assertEquals(1, problems.size(), problems.toString());
 		assertTrue(problems.get(0).startsWith("joint 0: upper has no hole opening"), problems.get(0));
 	}
+
+	/** The bearing joint has no recipe yet: the check says so instead of failing. */
+	@Test
+	void aBearingJointIsReportedAsNotYetCheckable()
+	{
+		Structure s = new Structure(1.0);
+		s.place("lower", LONG, Vec3i.ZERO, Rotation.IDENTITY);
+		s.place("upper", LONG, new Vec3i(0, 0, 2), Rotation.IDENTITY);
+		s.join("lower", "upper", Vec3i.ZERO, Direction.Z_PLUS, JointKind.ROTATING_BEARING);
+		assertEquals(List.of("joint 0: the bearing joint has no recipe yet, so it cannot be checked"), s.check(RECIPES));
+	}
 }

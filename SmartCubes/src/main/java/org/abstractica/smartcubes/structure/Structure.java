@@ -162,13 +162,17 @@ public final class Structure
 		return problems;
 	}
 
-	/** Each joint whose holes are not there: {@code a}'s opening on its face toward {@code b}, and {@code b}'s back. */
+	/** Each joint whose holes are not there ({@code a}'s opening on its face toward {@code b}, and {@code b}'s back), and each bearing joint (no recipe yet). */
 	public List<String> jointProblems()
 	{
 		List<String> problems = new ArrayList<>();
 		for (int i = 0; i < joints.size(); i++)
 		{
 			Joint j = joints.get(i);
+			if (j.kind() == JointKind.ROTATING_BEARING)
+			{
+				problems.add("joint " + i + ": the bearing joint has no recipe yet, so it cannot be checked");
+			}
 			if (!hasHole(j.a(), j.faceA(), j.toward()))
 			{
 				problems.add("joint " + i + ": " + j.a() + " has no hole opening at " + j.faceA() + " quarter cells facing " + j.toward());
@@ -188,11 +192,16 @@ public final class Structure
 		ConnectionPoint want = new ConnectionPoint(Kind.HOLE, q * at.x(), q * at.y(), q * at.z(), facing, null);
 		for (ConnectionPoint p : placement(name).placed().points(q))
 		{
-			if (p.kind() == Kind.HOLE && p.direction() == facing && p.x() == want.x() && p.y() == want.y() && p.z() == want.z())
+			if (p.kind() == Kind.HOLE && p.direction() == facing && near(p.x(), want.x()) && near(p.y(), want.y()) && near(p.z(), want.z()))
 			{
 				return true;
 			}
 		}
 		return false;
+	}
+
+	private static boolean near(double u, double v)
+	{
+		return Math.abs(u - v) < 1e-6;
 	}
 }
