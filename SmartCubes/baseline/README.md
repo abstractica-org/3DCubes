@@ -276,6 +276,32 @@ whether to accept the new lettering and pin it is Tog's
 only on Java 22 or newer, though the pom still says 21 (the Java version
 is Tog's: `decisions/2026-12-10-smartcubes-now-needs-java-22-to-run.md`).
 
+## Phase 7: the before/after shape check (2026-12-11)
+
+Phase 7 changes the code that makes the parts (each feature now declares its connection
+points), and no part may change shape. The pins above cannot prove that: they compare volume,
+area and bounding box, so a hole moved 4 mm still passes. `ShapeCheck` can:
+
+```
+# Before the change (e.g. in a worktree of main), and after it:
+mvn -q -o compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
+    -Dexec.mainClass=org.abstractica.smartcubes.baseline.ShapeCheck -Dexec.args="save /tmp/before"
+mvn -q -o compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
+    -Dexec.mainClass=org.abstractica.smartcubes.baseline.ShapeCheck -Dexec.args="save /tmp/after"
+mvn -q -o compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
+    -Dexec.mainClass=org.abstractica.smartcubes.baseline.ShapeCheck -Dexec.args="compare /tmp/before /tmp/after"
+```
+
+It makes 110 parts (about 1½ minutes): every part `Generate` makes (91, the name plates
+included), the 14 fixed-size plates, `SimplePlates`' demo plate, and four bars not in the
+catalogue (2×2×1, 1×2×3, 3×2×2, 1×1×2) that run the bar code's other loops. A pair passes when
+the two files are the same bytes, or else when Manifold finds the volume of (A−B)∪(B−A) exactly
+zero; no tolerance.
+
+Run 8 (bars and clickers): all 110 the same bytes before and after. Shown able to fail: with the
+front-face dimples moved 4 mm along x, the 16 bars failed (shape difference 135 to 982 mm³) and the
+command exited 1.
+
 ## Parts that differ, and why
 
 None of these is a fault in `Generate` or a change to a part. Each is a

@@ -1,7 +1,7 @@
 ---
 id: 2026-12-10-how-should-a-smartcubes-part-declare-where
 title: How should a SmartCubes part declare where it connects to other parts?
-status: ruled
+status: done
 stakes: high
 confidence: 78
 opened: 2026-12-10
@@ -126,3 +126,7 @@ Phase 7 does not start. The runs do only housekeeping and carry out the other re
 ## Ruling
 
 **A: written by the code that cuts the feature** (`a-written-by-the-code-that-cuts-the-feature`). Tog, 2026-12-11, from the project pages.
+
+## Done
+
+2026-12-11 (run 8): A is the model. Built for the bars and the clickers, as the recommendation promised, and stopped at that pull request so you can see it before it spreads: `Features` helpers return the shape and its points together, `BasicBricks.bar` and `Clickers` return a part with name, shape, points and print turn, the probe and lattice-scan tests pass (and are shown able to fail), and all 110 parts made before and after are the same bytes (`SmartCubes/baseline/ShapeCheck`). Pictures: `docs/pictures/phase-7/`. The rest of phase 7 (braces, plates, bearing parts, wheel and tyre, the grid holes of the motor bricks and printer stand) follows in `PLAN.md`, part by part, each step with the same shape check.

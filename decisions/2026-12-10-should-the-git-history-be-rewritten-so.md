@@ -1,7 +1,7 @@
 ---
 id: 2026-12-10-should-the-git-history-be-rewritten-so
 title: Should the git history be rewritten so a clone of SmartCubes shrinks from 131 MB?
-status: ruled
+status: done
 stakes: medium
 confidence: 80
 opened: 2026-12-10
@@ -63,3 +63,7 @@ The history stays as it is (the recommended option); a plain clone stays 131 MB.
 ## Ruling
 
 **Leave the history as it is** (`leave-the-history-as-it-is`). Tog, 2026-12-10, from the project pages.
+
+## Done
+
+2026-12-11 (run 8): nothing rewritten; the README now tells people who want a small download to clone with `git clone --filter=blob:none`, as the recommendation said. Revisit if the editor goes online and many people clone, or the print projects grow much larger.
