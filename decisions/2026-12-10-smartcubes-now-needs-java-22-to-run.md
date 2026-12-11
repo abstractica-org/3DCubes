@@ -1,7 +1,7 @@
 ---
 id: 2026-12-10-smartcubes-now-needs-java-22-to-run
 title: "SmartCubes now needs Java 22 to run, but its build file still says Java 21: raise it?"
-status: ruled
+status: done
 stakes: low
 confidence: 82
 opened: 2026-12-10
@@ -59,3 +59,7 @@ The build file stays at Java 21. SmartCubes keeps working on Java 22 or newer, a
 ## Ruling
 
 **Raise it to 22** (`raise-it-to-22`). Tog, 2026-12-11, from the project pages.
+
+## Done
+
+2026-12-11: `SmartCubes/pom.xml` compiles for Java 22; the baseline README and the knowledge tree say so.

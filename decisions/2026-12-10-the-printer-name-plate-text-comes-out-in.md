@@ -1,7 +1,7 @@
 ---
 id: 2026-12-10-the-printer-name-plate-text-comes-out-in
 title: "New printer name plates now come out in JetBrains Mono instead of Consolas: accept the new lettering and pin it, or work to get Consolas back?"
-status: ruled
+status: done
 stakes: low
 confidence: 80
 opened: 2026-12-10
@@ -68,3 +68,7 @@ The 11 text parts stay unpinned and new name plates get JetBrains Mono lettering
 ## Ruling
 
 **Pin the new lettering** (`pin-the-new-lettering`). Tog, 2026-12-11, from the project pages.
+
+## Done
+
+2026-12-11: the 11 text parts are measured from today's code into `SmartCubes/baseline/code-pins.tsv` (`Baseline pin-code`), `NotPinned` is empty, and `PinCoverageTest` expects the 16 code-pinned parts; all 91 parts are now pinned.

@@ -1,7 +1,7 @@
 ---
 id: 2026-12-10-what-should-happen-to-the-21-bambu
 title: What should happen to the 21 Bambu Studio print projects now that the STL files have left git?
-status: ruled
+status: done
 stakes: low
 confidence: 82
 opened: 2026-12-10
@@ -60,3 +60,7 @@ The 21 print projects stay in git exactly as now, which is the same as the recom
 ## Ruling
 
 **Keep them in git, as they are** (`keep-them-in-git-as-they-are`). Tog, 2026-12-11, from the project pages.
+
+## Done
+
+2026-12-11: nothing to change; the 21 print projects stay in `SmartCubes/FinalParts/`. The recommendation's rule applies from now on: a change to a part that has a print project lists the print projects that contain it, so Tog can re-slice them.
