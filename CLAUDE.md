@@ -6,7 +6,7 @@ SmartCubes is the building system Tog actually prints: frames, small vehicles an
 
 Rules worth enforcing every session:
 - **A printed part is the final test.** Never change a part's geometry silently: a change to a committed part comes with a before/after picture and is said in the pull request.
-- **Committed STLs are the baseline** until a generate command reproduces them; compare against them, do not overwrite them by hand.
+- **The printed parts are the baseline:** kept byte for byte in the release `printed-baseline-2026-12`, their numbers in `SmartCubes/baseline/parts.tsv` (and `code-pins.tsv` where Tog ruled). `mvn verify` pins every part; never change a pin to make a test pass.
 - FunWithCubes, the frozen predecessor, is no longer in the tree: it lives at the tag `funwithcubes-final` (removed by Tog's ruling, 2026-12-10).
 - Run from `SmartCubes/` (paths in the code are relative to it).
 

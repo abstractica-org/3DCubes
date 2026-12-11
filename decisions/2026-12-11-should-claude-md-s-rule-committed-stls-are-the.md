@@ -1,7 +1,7 @@
 ---
 id: 2026-12-11-should-claude-md-s-rule-committed-stls-are-the
 title: "Should CLAUDE.md's rule \"Committed STLs are the baseline\" be reworded now that the STL files are out of git?"
-status: ruled
+status: done
 stakes: low
 confidence: 85
 opened: 2026-12-11
@@ -53,3 +53,7 @@ The rule stays as it is, harmless but out of date. Runs stop mentioning it in th
 ## Ruling
 
 **Reword it to point at the release and the pinned numbers** (`reword-it-to-point-at-the-release-and-the-pinned-numbers`). Tog, 2026-12-11, from the project pages.
+
+## Done
+
+2026-12-11, driven run 14: CLAUDE.md's baseline rule reworded to the recommended wording (the release `printed-baseline-2026-12`, `baseline/parts.tsv` and `code-pins.tsv`, `mvn verify` pins every part).

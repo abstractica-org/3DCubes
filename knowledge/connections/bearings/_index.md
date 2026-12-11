@@ -29,12 +29,16 @@ verified: 2026-12-11
   - `SlittedAxle9` (double slit) has a snap end at both ends, no head.
   - Turn is the shaft's: FIXED with the long slit (the newer axles), HALF without (the older).
 - The bearing housing (run 13): `housing/`.
+- The thin spacer (run 14): `BBSpacer` (`bbThinSpacer`, old code, points by hand in
+  `bbThinSpacerPart`), a 10.4 mm washer (the printed file: 10 mm, pinned to the code) 1.4 mm thick whose hole grips the axle's flats: an
+  `AXLE_HOLE` at each face, HALF. To fit it, the `AXLE_HOLE` probe's wall band moved from 1–2 mm
+  in to 1–1.3 mm in: it cannot start nearer the face, because the inserts' coned top thins the
+  wall to nothing at the opening. Every scan finds what it found before, and
+  `ProbesCanFailTest` shows a washer with a hole too wide (11 or 9.6 mm) or too thin (0.9 mm) is
+  still rejected. The 8 mm `bbUnitSpacer` is not a printed part.
 - Not yet declared:
   - `AxleLock`: a 2 mm slice of an axle-1 profile, split into two prongs. What it joins is not
     clear from the code: a question to Tog.
-  - `BBSpacer` (`bbThinSpacer`): a 10.4 mm washer, 1.4 mm thick, that grips the axle's flats.
-    The axle-hole probe wants its wall 1 to 2 mm deep, and the spacer is only 1.4 mm thick. It
-    needs a probe change, which must not weaken the probe.
   - Not known from the code: what goes into the housing's 11 mm bottom hole. A clicker's tip
     from the support plate's pocket could reach it, but this is not declared.
 
