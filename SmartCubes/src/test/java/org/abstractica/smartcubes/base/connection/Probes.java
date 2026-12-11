@@ -24,7 +24,9 @@ import java.util.Set;
  * {@code Features}: hole radius 5.5 with a 4.5 ridge, dimple sphere radius 2.1, clicker tip radius at most
  * 5.4 and 7 mm across its flats with a 4 mm slit, clicker base radius 6.5; a plate's pocket radius 6.6 at its
  * flange end (1.5 mm deep) and 5.6 at its narrow end, the cross pocket's slots 7.1 mm wide, plates 4 mm thick,
- * ball radius 2. All are nominal sizes at {@code scale} 1; a probe made for another scale multiplies every
+ * ball radius 2; the bearing joint's (fixed millimetres): the bearing seat radius 8.05 and 2.2 deep, the bearing ring
+ * radius 4.2 to 8, the insert pocket's arms 4 mm wide to radius 10 and 1.4 deep, the insert's boss radius 5.4 and
+ * 3 long, an axle hole radius 4.5 at most. All are nominal sizes at {@code scale} 1; a probe made for another scale multiplies every
  * size by it, so a point whose feature ignores the scale is rejected.
  * <p>
  * {@link #scan} runs the hollow probes at every 4 mm lattice point of every face of the part's bounding box,
@@ -34,7 +36,8 @@ import java.util.Set;
  * {@link #scanLattice} runs the probes at every 4 mm lattice point inside the bounding box, facing each of the
  * six ways, so it also sees features on inner faces (the corner plates) and features whose point is not on a
  * bounding-box face (a ball's centre is on the plate's face, 2 mm inside the box). Neither scan sees a feature
- * whose point is off the lattice or on a slanted face. Inside a bar's cell, where three holes and the centre
+ * whose point is off the lattice or on a slanted face; {@link #scanPlanes} scans chosen heights for parts whose
+ * features are off the lattice in z (the bearing parts). Inside a bar's cell, where three holes and the centre
  * sphere meet, the clicker tip's probe fits where no tip is: scan such parts without that kind (the braces).
  * The turn rule is not probed: it follows from the kind.
  */
