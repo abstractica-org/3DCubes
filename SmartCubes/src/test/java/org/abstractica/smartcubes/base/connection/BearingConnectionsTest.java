@@ -25,8 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The bearing joint's parts declare their connection points (phase 7, the bearing family; the joint is in PLAN.md,
  * recipes): the two bearing plates ({@code BBPlate}, {@code BBSimplePlate}), the free and the two lock inserts, and
- * {@code BBDummy}, the printed stand-in for the bought thrust bearing, and the axles (their head and snap ends; the
- * older axles, 1 and 6 to 11, are made by {@code BBAxlesAndPlatesOld} too, their points written by hand beside it). The old lock insert and the dummy are made by
+ * {@code BBDummy}, the printed stand-in for the bought thrust bearing, the thin spacer ({@code BBSpacer}), and the axles (their head and snap ends; the
+ * older axles, 1 and 6 to 11, are made by {@code BBAxlesAndPlatesOld} too, their points written by hand beside it). The old lock insert, the dummy and the spacer are made by
  * {@code BBAxlesAndPlatesOld}, which is kept as it is; their points are written by hand beside it.
  * <p>
  * The expected points here are written from the parts' drawings, not from the code: every declared point must be on
@@ -117,6 +117,10 @@ class BearingConnectionsTest
 						p(Kind.BEARING, 0, 0, 5, Direction.Z_PLUS, Turn.FREE),
 						p(Kind.AXLE_HOLE, 0, 0, 0, Direction.Z_MINUS, Turn.FREE),
 						p(Kind.AXLE_HOLE, 0, 0, 5, Direction.Z_PLUS, Turn.FREE)), new double[]{0, 5}),
+				// the thin spacer: a 1.4 mm washer whose hole grips the axle's flats
+				new Case("BBSpacer (old)", r -> new BBAxlesAndPlatesOld(CSG, r).bbThinSpacerPart(), List.of(
+						p(Kind.AXLE_HOLE, 0, 0, 0, Direction.Z_MINUS, Turn.HALF),
+						p(Kind.AXLE_HOLE, 0, 0, 1.4, Direction.Z_PLUS, Turn.HALF)), new double[]{0, 1.4}),
 				// the axles, standing along +z: the head's top at 1.8, the top lip's shoulder at z = l + 2, where l is the
 				// profile's length (the newer axle: l = 8n - 3; the older one, which counted differently: l = 8n + 13)
 				axle("Axle1 (old shape)", r -> new BBAxlesAndPlates(CSG, r).axlePart(1, false), Kind.AXLE_HEAD, 23, Turn.HALF),

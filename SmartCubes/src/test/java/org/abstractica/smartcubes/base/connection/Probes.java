@@ -26,7 +26,7 @@ import java.util.Set;
  * flange end (1.5 mm deep) and 5.6 at its narrow end, the cross pocket's slots 7.1 mm wide, plates 4 mm thick,
  * ball radius 2; the bearing joint's (fixed millimetres): the bearing seat radius 8.05 and 2.2 deep, the bearing ring
  * radius 4.2 to 8, the insert pocket's arms 4 mm wide to radius 10 and 1.4 deep, the insert's boss radius 5.4 and
- * 3 long, an axle hole radius 4.5 at most; the axle's shaft radius 4.05, head 5.05, lip 4.65 and its end slit 2.4 wide. All are nominal sizes at {@code scale} 1; a probe made for another scale multiplies every
+ * 3 long, an axle hole radius 4.5 at most, its wall at least 1.3 mm deep (the thin spacer is 1.4); the axle's shaft radius 4.05, head 5.05, lip 4.65 and its end slit 2.4 wide. All are nominal sizes at {@code scale} 1; a probe made for another scale multiplies every
  * size by it, so a point whose feature ignores the scale is rejected.
  * <p>
  * {@link #scan} runs the hollow probes at every 4 mm lattice point of every face of the part's bounding box,
@@ -150,10 +150,11 @@ final class Probes
 			// and past its end is room for the bar's hole; behind the plane is the insert's 13.1 mm disc
 			case INSERT_BOSS -> List.of(new Region(annulus(4.7, 5.2, 0.2, 1.8), 0.9), empty(annulus(5.6, 6.5, 0.2, 2.8)),
 					empty(cylinder(5.6, 3.2, 4)), new Region(annulus(6.0, 6.4, -1.2, -0.2), 0.9));
-			// inward is -z: the axle's core is empty (a lock's ridge reaches in to 2.6 mm from the axis); 1 to 2 mm in,
-			// the wall at radius 4.6 to 5 is solid (a clicker hole is 5.5 wide there); past the opening is room out to
-			// that wall's radius, so a plane inside the hole is not taken for an opening
-			case AXLE_HOLE -> List.of(empty(cylinder(2.4, -3.5, -0.2)), new Region(annulus(4.6, 5.0, -2.0, -1.0), 0.99),
+			// inward is -z: the axle's core is empty (a lock's ridge reaches in to 2.6 mm from the axis); 1 to 1.3 mm in,
+			// the wall at radius 4.6 to 5 is solid (a clicker hole is 5.5 wide there; the band ends inside the 1.4 mm
+			// spacer, and starts below the inserts' coned top, whose wall thins to nothing at the opening); past the
+			// opening is room out to that wall's radius, so a plane inside the hole is not taken for an opening
+			case AXLE_HOLE -> List.of(empty(cylinder(2.4, -3.5, -0.2)), new Region(annulus(4.6, 5.0, -1.3, -1.0), 0.99),
 					empty(cylinder(5.0, 0.2, 1.0)));
 			// the axle's ends (shaft radius 4.05 with flats 7 mm apart; head radius 5.05, 1.8 thick; lip radius 4.65 for
 			// 1 mm, then a cone to 3.45 at 2.2; a 2.4 mm slit splits the snap end 9 mm deep): +z is along the shaft.

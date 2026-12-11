@@ -6,7 +6,7 @@ verified: 2026-12-11
 
 # The bearing housing (phase 7, run 13)
 
-Everything but the spacer (`BBSpacer`, in the parent's "Not yet declared").
+The housing's parts; the thin spacer (`BBSpacer`, run 14) is in the parent.
 
 - `BBExtension` (old code, points by hand in `bbExtensionPart`): a 24 × 24 × 16 mm block, its
   16.2 mm bore open at the top down to a 1.4 mm floor with an 11 mm hole. A `BEARING_SEAT` on

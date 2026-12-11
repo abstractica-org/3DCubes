@@ -73,6 +73,7 @@ class ProbesCanFailTest
 		assertEveryWrongVersionRejected(bb.bbPlateAxleLockPart());
 		assertEveryWrongVersionRejected(old.bbPlate2AxleLockPart());
 		assertEveryWrongVersionRejected(old.bbDummyPart()); // bearing faces
+		assertEveryWrongVersionRejected(old.bbThinSpacerPart()); // a 1.4 mm thin axle hole
 		assertEveryWrongVersionRejected(bb.axlePart(5, false)); // axle head and snap end
 		assertEveryWrongVersionRejected(bb.axlePart(9, true)); // a snap end at both ends
 		assertEveryWrongVersionRejected(bb.axlePart(1, false)); // the older axle's shape
@@ -91,6 +92,26 @@ class ProbesCanFailTest
 		assertEveryWrongVersionRejected(bb.bbExtensionRingCPart(), PROBES, Set.of(Kind.HOLE));
 		assertEveryWrongVersionRejected(bb.bbExtensionRingDPart(), PROBES, Set.of(Kind.HOLE));
 		assertEveryWrongVersionRejected(old.bbExtensionSingleSupportPlatePart());
+	}
+
+	/**
+	 * The axle hole's wall band is 1 to 1.3 mm in, so that the 1.4 mm spacer fits it: a washer the spacer's width with a
+	 * hole too wide for the axle (a clicker hole's 11 mm, or 9.6 mm), or one too thin for the band (0.9 mm), is rejected.
+	 */
+	@Test
+	void axleHoleProbe_onAWasherWithTooWideAHoleOrTooThin_rejectsIt()
+	{
+		ConnectionPoint top = new ConnectionPoint(Kind.AXLE_HOLE, 0, 0, 1.4, Direction.Z_PLUS, Turn.HALF);
+		assertNull(PROBES.check(new BBAxlesAndPlatesOld(CSG, 32).bbThinSpacer(), top), "the spacer itself fits");
+		for (double hole : new double[]{11, 9.6})
+		{
+			Geometry3D washer = CSG.difference3D(CSG.cylinder3D(10.4, 1.4, 32, false), CSG.cylinder3D(hole, 1.4, 32, false));
+			assertNotNull(PROBES.check(washer, top), "a " + hole + " mm hole must not fit");
+		}
+		// the spacer's top 0.9 mm (z = 0.5 to 1.4)
+		Geometry3D thin = CSG.intersection3D(new BBAxlesAndPlatesOld(CSG, 32).bbThinSpacer(),
+				CSG.translate3DZ(0.5).transform(CSG.cylinder3D(12, 0.9, 32, false)));
+		assertNotNull(PROBES.check(thin, top), "a 0.9 mm washer must not fit");
 	}
 
 	@Test

@@ -184,6 +184,18 @@ public class BBAxlesAndPlatesOld
 		return spacer(1.4);
 	}
 
+	/**
+	 * {@code BBAndAxles/BBSpacer.stl}: {@link #bbThinSpacer()}, a 10.4 mm washer 1.4 mm thick on an axle, with points
+	 * written here by hand beside the old code: an {@link Kind#AXLE_HOLE} opening at each face (z = 0 facing -z,
+	 * z = 1.4 facing +z). Its hole grips the axle's two flats, so it turns with the axle at half turns.
+	 */
+	public MadePart bbThinSpacerPart()
+	{
+		return new MadePart("BBSpacer", bbThinSpacer(), List.of(
+				new ConnectionPoint(Kind.AXLE_HOLE, 0, 0, 0, Direction.Z_MINUS, Turn.HALF),
+				new ConnectionPoint(Kind.AXLE_HOLE, 0, 0, 1.4, Direction.Z_PLUS, Turn.HALF)), csg.identity3D());
+	}
+
 	public Geometry3D bbUnitSpacer()
 	{
 		return spacer(8);
