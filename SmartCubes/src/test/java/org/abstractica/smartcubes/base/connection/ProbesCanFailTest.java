@@ -84,9 +84,12 @@ class ProbesCanFailTest
 		BBAxlesAndPlates bb = new BBAxlesAndPlates(CSG, 32);
 		BBAxlesAndPlatesOld old = new BBAxlesAndPlatesOld(CSG, 32);
 		assertEveryWrongVersionRejected(old.bbExtensionPart()); // the seat on a deep bore's floor, dimples, balls
-		// ring faces; not the two tall rings, whose 11 mm hole the clicker hole's probe also fits (BearingConnectionsTest)
-		assertEveryWrongVersionRejected(bb.bbExtensionRingAPart());
+		assertEveryWrongVersionRejected(bb.bbExtensionRingAPart()); // ring faces
 		assertEveryWrongVersionRejected(bb.bbExtensionRingBPart());
+		// the two tall rings' 11 mm hole also fits the clicker hole's probe (BearingConnectionsTest): every wrong version
+		// but that one kind is still rejected
+		assertEveryWrongVersionRejected(bb.bbExtensionRingCPart(), PROBES, Set.of(Kind.HOLE));
+		assertEveryWrongVersionRejected(bb.bbExtensionRingDPart(), PROBES, Set.of(Kind.HOLE));
 		assertEveryWrongVersionRejected(old.bbExtensionSingleSupportPlatePart());
 	}
 
@@ -166,6 +169,12 @@ class ProbesCanFailTest
 
 	private static void assertEveryWrongVersionRejected(MadePart part, Probes probes)
 	{
+		assertEveryWrongVersionRejected(part, probes, Set.of());
+	}
+
+	/** As above, but a point given one of the {@code fitting} kinds is not checked: that kind's probe is known to fit there too. */
+	private static void assertEveryWrongVersionRejected(MadePart part, Probes probes, Set<Kind> fitting)
+	{
 		double l = probes.lattice();
 		for (ConnectionPoint p : part.points())
 		{
@@ -193,7 +202,7 @@ class ProbesCanFailTest
 			}
 			for (Kind k : Kind.values())
 			{
-				if (k != p.kind())
+				if (k != p.kind() && !fitting.contains(k))
 				{
 					ConnectionPoint other = new ConnectionPoint(k, p.x(), p.y(), p.z(), p.direction(), p.turn());
 					if (part.points().contains(other))

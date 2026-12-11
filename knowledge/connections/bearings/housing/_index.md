@@ -18,6 +18,7 @@ Everything but the spacer (`BBSpacer`, in the parent's "Not yet declared").
 - `BBSingleSupportPlate` (old, by hand): 40 × 24 × 4 mm, six balls on top, a cross pocket at
   (12, 12) opening down. Its four balls around the pocket match the housing's bottom dimples.
 - The tall rings' 11 mm hole fits the clicker hole's probe (which does not look for the click
-  ridge); their scan leaves `HOLE` out.
+  ridge); their scan and the can-fail test's re-kinding leave `HOLE` out. A `HOLE` probe that
+  checks the 4.5 mm click ridge would let them be scanned for every kind: a possible tightening.
 - The seat probe used to fit any plane inside the deep bore; a region now needs the ledge to
   reach in past radius 8.1 (the bore's wall).
