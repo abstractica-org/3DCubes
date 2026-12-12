@@ -171,6 +171,28 @@ class MotorBrickConnectionsTest
 		}
 	}
 
+	/** Each lid sits where its bolts need it: the four bolt holes run straight through the assembled brick, top to bottom. */
+	@Test
+	@Timeout(120)
+	void boltHoles_runThroughTheAssembledBrick()
+	{
+		assertBoltHolesClear(ttBrick(RES), 24, new double[]{28, 108}, new double[]{6, 18});
+		assertBoltHolesClear(servoBrick(RES), 56, new double[]{29, 83}, new double[]{4, 20, 68, 84});
+	}
+
+	private static void assertBoltHolesClear(MadePart brick, double height, double[] xs, double[] ys)
+	{
+		Geometry3D bolt = CSG.cylinder3D(3, height, RES, false); // an M3 bolt in its 3.4 mm hole
+		for (double x : xs)
+		{
+			for (double y : ys)
+			{
+				Geometry3D blocked = CSG.intersection3D(brick.shape(), CSG.translate3D(x, y, 0).transform(bolt));
+				assertEquals(0, Probes.volume(blocked), Probes.EMPTY_MM3, brick.name() + ": the bolt at " + x + ", " + y);
+			}
+		}
+	}
+
 	/** Placed as one part in a structure's cells (phase 8), each brick takes a bar on a fixed joint. */
 	@Test
 	@Timeout(120)
