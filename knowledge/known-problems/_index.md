@@ -1,7 +1,7 @@
 ---
 type: project-node
 summary: "Open when a part, the build or a tool behaves oddly — what the 2026-12-10 survey and phases 1–6 found (bugs fixed, odd old designs kept on purpose, parts not reproduced, machine quirks) and how each stands."
-verified: 2026-12-11
+verified: 2026-12-12
 ---
 
 # Known problems (survey, 2026-12-10)
@@ -16,3 +16,4 @@ verified: 2026-12-11
 - The group id is still `org.example`.
 - OpenSCAD cannot write a PNG on this machine without a display ("Unable to obtain GL Context"), and `xvfb-run` fails (no `xauth`). Start `Xvfb :97 -screen 0 1280x1024x24 &` and run OpenSCAD with `DISPLAY=:97`; `tools/pictures/render.py` does it all (no PIL or ImageMagick here).
 - `SimplePlates.generatePlate` ignores `scale`: its cell size, spacing, offsets and thickness are literal millimetres (only its pockets and balls, from `Features`, scale). Found by run 9's scale-0.5 point checks, which leave it out and say so. It makes only the `SimplePlates` demo, no printed part; fixing it changes geometry at other scales, so it waits for the grid-size decision (an 8 mm grid, after a test print).
+- Stopping a hung `mvn verify` with `pkill -f`, or waiting on it with `pgrep -f`, matches every Maven build of this user, other projects' included (and your own command line, so a wait never ends). Find this run's process by its folder (`ps -o pid,lstart,args`) and kill that pid and its children (run 18).

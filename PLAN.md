@@ -285,3 +285,10 @@ the editor.
   0.5. Merged after the motor-brick ruling closed phase 7. `mvn verify`:
   526 tests. Saving to files waits on
   `decisions/2026-12-11-should-a-joint-in-a-saved-structure.md`.
+- 2026-12-12 (run 19, phase 8, second step): the bearing joint's recipe
+  (`BBPlate` and free insert on each side, the thrust bearing between; 16 mm
+  grid only) without its axle, whose ends wait on
+  `decisions/2026-12-12-what-holds-the-ends-of-the-axle.md`. The joint rule
+  adds up turns about one axis through other parts, so two joints on
+  different axes hold each other also through a bearing. The structure check
+  reports any two parts that overlap (Manifold). No part's code changed.

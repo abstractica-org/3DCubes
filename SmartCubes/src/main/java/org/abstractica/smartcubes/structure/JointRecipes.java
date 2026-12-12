@@ -51,6 +51,7 @@ public final class JointRecipes
 	/** As made: the bearing plate's face that lies on the bar, the insert's plane on that face, the bearing's middle. */
 	private static final double PLATE_FACE = 3.6, INSERT_FACE = 1.4, BEARING_MIDDLE = 2.5;
 
+	private final JavaCSG csg;
 	private final double scale;
 	private final MadePart clicker;
 	private final MadePart squarePlate;
@@ -61,6 +62,7 @@ public final class JointRecipes
 
 	public JointRecipes(JavaCSG csg, double scale, int angularResolution)
 	{
+		this.csg = csg;
 		this.scale = scale;
 		PlatesOld plates = new PlatesOld(csg, scale, angularResolution);
 		this.clicker = new Clickers(csg, scale, angularResolution).doubleBaseClicker(1, 1);
@@ -70,6 +72,12 @@ public final class JointRecipes
 		this.bearingPlate = bearings.bbPlatePart();
 		this.freeInsert = bearings.bbPlateAxleFreePart();
 		this.bearing = new BBAxlesAndPlatesOld(csg, angularResolution).bbDummyPart();
+	}
+
+	/** What the recipes' parts were made with; a structure's placed parts must come from the same backend. */
+	public JavaCSG csg()
+	{
+		return csg;
 	}
 
 	public double scale()

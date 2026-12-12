@@ -1,12 +1,15 @@
 package org.abstractica.smartcubes.structure;
 
+import org.abstractica.javacsg.Geometry3D;
 import org.abstractica.smartcubes.base.MadePart;
 import org.abstractica.smartcubes.base.connection.ConnectionPoint;
 import org.abstractica.smartcubes.base.connection.Direction;
 import org.abstractica.smartcubes.base.connection.Kind;
+import org.abstractica.smartcubes.baseline.ShapeCheck;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * A structure (PLAN.md, "The model behind phases 7–9", layer 2): structural parts placed in grid cells
@@ -14,11 +17,15 @@ import java.util.List;
  * from the grid size, {@link #cellSize()} = 16 · scale. Its parts must be made at the same scale.
  * <p>
  * The {@link JointRecipes} turn each joint into clickers and plates; {@link #rule} puts every part's points into a
- * {@link JointRule}, and {@link #check} reports what is wrong: a joint whose holes are not where it says, and a
- * rotating joint that another join holds still (its two parts end up in one rigid body).
+ * {@link JointRule}, and {@link #check} reports what is wrong: a joint whose holes are not where it says, a
+ * rotating joint that another join holds still (its two parts end up in one rigid body), and two parts that take up
+ * the same space ({@link #overlaps}).
  */
 public final class Structure
 {
+	/** Shared volume (mm³) below this is the backend's rounding where two faces touch, not an overlap. */
+	private static final double OVERLAP_LIMIT = 1e-6;
+
 	private final double scale;
 	private final List<Placement> placements = new ArrayList<>();
 	private final List<Joint> joints = new ArrayList<>();
@@ -145,6 +152,34 @@ public final class Structure
 		return rule;
 	}
 
+	/**
+	 * Every two parts whose solids share volume, one line each: placed parts and the joints' own. Measured on the shapes
+	 * themselves, so it needs the Manifold backend. A snap fit that is squeezed in as designed must come out at zero
+	 * too, and the recipes' do.
+	 */
+	public List<String> overlaps(JointRecipes recipes)
+	{
+		List<PlacedPart> parts = parts(recipes);
+		List<Geometry3D> solids = new ArrayList<>();
+		for (PlacedPart p : parts)
+		{
+			solids.add(p.solid(recipes.csg(), quarter()));
+		}
+		List<String> found = new ArrayList<>();
+		for (int i = 0; i < parts.size(); i++)
+		{
+			for (int k = i + 1; k < parts.size(); k++)
+			{
+				double shared = ShapeCheck.volume(recipes.csg().intersection3D(solids.get(i), solids.get(k)));
+				if (shared > OVERLAP_LIMIT)
+				{
+					found.add(String.format(Locale.ROOT, "%s and %s overlap by %.3g mm³", parts.get(i).name(), parts.get(k).name(), shared));
+				}
+			}
+		}
+		return found;
+	}
+
 	/** What is wrong with the structure, one line each; empty when nothing is. */
 	public List<String> check(JointRecipes recipes)
 	{
@@ -164,6 +199,7 @@ public final class Structure
 						+ ") cannot turn: another join holds " + j.a() + " and " + j.b() + " in one rigid body");
 			}
 		}
+		problems.addAll(overlaps(recipes));
 		return problems;
 	}
 

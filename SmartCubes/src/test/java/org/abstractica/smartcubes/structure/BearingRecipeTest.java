@@ -1,6 +1,5 @@
 package org.abstractica.smartcubes.structure;
 
-import org.abstractica.javacsg.Geometry3D;
 import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.javacsg.JavaCSGFactory;
 import org.abstractica.smartcubes.base.MadePart;
@@ -8,7 +7,6 @@ import org.abstractica.smartcubes.base.bricks.BasicBricks;
 import org.abstractica.smartcubes.base.connection.ConnectionPoint;
 import org.abstractica.smartcubes.base.connection.Direction;
 import org.abstractica.smartcubes.base.connection.Kind;
-import org.abstractica.smartcubes.baseline.ShapeCheck;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -138,42 +136,6 @@ class BearingRecipeTest
 				assertEquals(axis, rule.turnAxisBetween(x, y), free[i] + " and " + free[k] + "\n" + rule.describe());
 			}
 		}
-	}
-
-	/** The solids themselves, the two bars and the joint's five parts, placed toward +z: no two share any volume. */
-	@Test
-	void noTwoSolidsOverlap()
-	{
-		List<PlacedPart> parts = twoBars(Direction.Z_PLUS, 0).parts(RECIPES);
-		List<Geometry3D> solids = parts.stream().map(BearingRecipeTest::solid).toList();
-		List<String> overlaps = new ArrayList<>();
-		for (int i = 0; i < parts.size(); i++)
-		{
-			for (int k = i + 1; k < parts.size(); k++)
-			{
-				double v = ShapeCheck.volume(CSG.intersection3D(solids.get(i), solids.get(k)));
-				if (v > 1e-3)
-				{
-					overlaps.add(parts.get(i).name() + "|" + parts.get(k).name() + ": " + v + " mm3");
-				}
-			}
-		}
-		assertEquals(List.of(), overlaps);
-	}
-
-	/** The part's solid where it sits, for parts turned to +z or -z. */
-	private static Geometry3D solid(PlacedPart p)
-	{
-		Geometry3D g = CSG.translate3DZ(p.lift()).transform(p.part().shape());
-		if (p.rotation().equals(Rotation.zTo(Direction.Z_MINUS)))
-		{
-			g = CSG.rotate3DX(CSG.degrees(180)).transform(g);
-		}
-		else
-		{
-			assertEquals(Rotation.IDENTITY, p.rotation());
-		}
-		return CSG.translate3D(4 * p.offset().x(), 4 * p.offset().y(), 4 * p.offset().z()).transform(g);
 	}
 
 	@Test
