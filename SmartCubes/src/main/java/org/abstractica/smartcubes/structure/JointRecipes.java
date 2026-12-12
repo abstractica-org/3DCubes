@@ -4,11 +4,15 @@ import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.smartcubes.base.Clickers;
 import org.abstractica.smartcubes.base.MadePart;
 import org.abstractica.smartcubes.base.connection.Direction;
+import org.abstractica.smartcubes.base.connection.Kind;
 import org.abstractica.smartcubes.base.plates.PlatesOld;
 import org.abstractica.smartcubes.scale1.ballbearings.BBAxlesAndPlates;
 import org.abstractica.smartcubes.scale1.ballbearings.BBAxlesAndPlatesOld;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * The recipes (PLAN.md, "The model behind phases 7–9", layer 3): each kind of joint becomes real parts, placed on
@@ -37,8 +41,13 @@ import java.util.List;
  * end inside the joint: a part's hole narrows to 9 mm from 3 mm in, and the axle's head is wider (10.1 mm). It runs through
  * both parts, so its length comes from them and not from the joint; how its ends are held waits on Tog
  * ({@code decisions/2026-12-12-what-holds-the-ends-of-the-axle.md}). Also not yet: the driven bearing joint (a lock
- * insert on the side that passes the turning force), and the stiffening plates round a fixed joint (corner and side
- * plates where the layout allows).
+ * insert on the side that passes the turning force).
+ * <p>
+ * A joint's stiffening plates ({@link Stiffener}) are added by {@link #stiffenerParts}: the catalogue's plate and a base
+ * clicker ({@code BaseClicker}) per tile. Where a tile lies on the face of another joint, the tile takes the place of
+ * that joint's own plate and the joint's double clicker goes through it, so no base clicker is needed there. It can
+ * when its pocket is the one that plate has ({@link #plateOn}): a flat plate's tile is the square plate with
+ * something at its edges, and a bent corner's has the turn plate's round pocket.
  */
 public final class JointRecipes
 {
@@ -59,6 +68,8 @@ public final class JointRecipes
 	private final MadePart bearingPlate;
 	private final MadePart freeInsert;
 	private final MadePart bearing;
+	private final MadePart baseClicker;
+	private final Map<Stiffener.Shape, MadePart> stiffenerPlates;
 
 	public JointRecipes(JavaCSG csg, double scale, int angularResolution)
 	{
@@ -70,6 +81,11 @@ public final class JointRecipes
 		// under the catalogue's name for it, which a parts list shows
 		this.squarePlate = new MadePart("SinglePlate", square.shape(), square.points(), square.printTurn());
 		this.turnPlate = plates.turnPlatePart();
+		this.baseClicker = new Clickers(csg, scale, angularResolution).baseClicker();
+		MadePart sideCorner = plates.sidePlatePart(0, 1, 0, 1);
+		this.stiffenerPlates = Map.of(Stiffener.Shape.LONG, plates.longPlatePart(2, false),
+				Stiffener.Shape.SIDE_CORNER, new MadePart("SideCornerPlate2x2", sideCorner.shape(), sideCorner.points(), sideCorner.printTurn()),
+				Stiffener.Shape.INSIDE_CORNER, plates.insideCornerPart(1, 1), Stiffener.Shape.OUTSIDE_CORNER, plates.outsideCornerPart(2, 2));
 		BBAxlesAndPlates bearings = new BBAxlesAndPlates(csg, angularResolution);
 		this.bearingPlate = bearings.bbPlatePart();
 		this.freeInsert = bearings.bbPlateAxleFreePart();
@@ -93,7 +109,68 @@ public final class JointRecipes
 		return part.name().equals(bearing.name());
 	}
 
-	/** The parts that make the joint, named by their role ("double clicker", "square plate on a", ...). */
+	/** The two faces the joint takes: a's toward b and b's back at a. */
+	public static List<Stiffener.Face> faces(Joint j)
+	{
+		return List.of(new Stiffener.Face(j.faceA(), j.toward()), new Stiffener.Face(j.faceB(), j.toward().opposite()));
+	}
+
+	/**
+	 * The pocket of the plate the joint has on one of its two {@link #faces}: {@code CROSS_POCKET} for a square plate,
+	 * {@code ROUND_POCKET} for the turn plate, null for a bearing joint, whose plates nothing else can stand in for.
+	 */
+	public static Kind plateOn(Joint j, Stiffener.Face face)
+	{
+		return switch (j.kind())
+		{
+			case FIXED -> Kind.CROSS_POCKET;
+			case ROTATING_PLAIN -> face.equals(faces(j).get(0)) ? Kind.CROSS_POCKET : Kind.ROUND_POCKET;
+			case ROTATING_BEARING -> null;
+		};
+	}
+
+	/**
+	 * The joint's own {@link #parts(Joint)} but for the plates that a stiffening plate's tile stands in for:
+	 * {@code tiles} holds each face under such a tile with the tile's pocket.
+	 */
+	public List<PlacedPart> parts(Joint j, Map<Stiffener.Face, Kind> tiles)
+	{
+		List<PlacedPart> all = new ArrayList<>(parts(j));
+		List<Stiffener.Face> faces = faces(j);
+		for (int i = 0; i < 2; i++)
+		{
+			Kind own = plateOn(j, faces.get(i));
+			if (own != null && own == tiles.get(faces.get(i)))
+			{
+				String end = " plate on " + (i == 0 ? j.a() : j.b());
+				all.removeIf(p -> p.name().equals("square" + end) || p.name().equals("turn" + end));
+			}
+		}
+		return all;
+	}
+
+	/**
+	 * The stiffening plate {@code s} of joint {@code j} and a base clicker through each tile, but for the tiles on
+	 * {@code jointFaces}, the faces joints take, where a joint's double clicker goes through. Named by the plate and its place.
+	 */
+	public List<PlacedPart> stiffenerParts(Joint j, Stiffener s, Set<Stiffener.Face> jointFaces)
+	{
+		List<PlacedPart> all = new ArrayList<>();
+		Vec3i at = s.offset(j);
+		String name = s.shape().label + " at " + at;
+		all.add(new PlacedPart(name, stiffenerPlates.get(s.shape()), s.rotation(j), at));
+		for (Stiffener.Tile t : s.tiles(j))
+		{
+			if (!jointFaces.contains(t.face()))
+			{
+				all.add(new PlacedPart("base clicker at " + t.face().at() + " in " + t.part(), baseClicker,
+						Rotation.zTo(t.face().facing().opposite()), t.face().pocket()));
+			}
+		}
+		return all;
+	}
+
+	/** The parts that make the joint, named by their role ("double clicker", "square plate on a", ...), without its stiffening plates. */
 	public List<PlacedPart> parts(Joint j)
 	{
 		Direction d = j.toward();

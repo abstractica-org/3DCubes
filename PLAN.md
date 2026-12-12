@@ -297,3 +297,11 @@ the editor.
   loop of turning joints that locks (`TurningLoops`). `PartsList` counts
   what a structure is built from and writes one print file per printed
   part. No part's code changed. `mvn verify`: 608 tests.
+- 2026-12-12 (run 21, phase 8, fourth step): a joint can be given
+  stiffening plates (long plate, side corner, inside corner, outside
+  corner), each with its base clickers, and the structure lists the ones
+  there is room for. A plate's tile can stand in for another joint's own
+  plate. Picture: `docs/pictures/phase-8/stiffening-plates.png`. No part's
+  code changed. What is left of phase 8 waits on three open records in
+  `decisions/` (the axle's ends, the quarter turn in a saved structure, the
+  printer stand's layout).
