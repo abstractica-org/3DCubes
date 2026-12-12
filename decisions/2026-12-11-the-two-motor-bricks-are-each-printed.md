@@ -1,10 +1,11 @@
 ---
 id: 2026-12-11-the-two-motor-bricks-are-each-printed
 title: The two motor bricks are each printed as several pieces in one file — should they declare their joins as one assembled brick, as separate pieces, or not yet?
-status: proposed
+status: ruled
 stakes: low
 confidence: 75
 opened: 2026-12-11
+ruled: 2026-12-12
 repo: 3dcubes
 by: 29dbf2da-b956-4303-a5a7-766fcbb3381e
 recommends: one-assembled-brick
@@ -57,3 +58,7 @@ One assembled brick. A motor brick is put together once and then used as one bri
 ## If nothing is decided
 
 The two motor bricks declare no points and are listed as phase 7's exception beside the corner print layout; phase 8 (structures and rules, tested on the printer stand) goes ahead without them.
+
+## Ruling
+
+**One assembled brick** (`one-assembled-brick`). Tog, 2026-12-12, from the project pages.
