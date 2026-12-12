@@ -18,8 +18,8 @@ import java.util.Locale;
  * <p>
  * The {@link JointRecipes} turn each joint into clickers and plates; {@link #rule} puts every part's points into a
  * {@link JointRule}, and {@link #check} reports what is wrong: a joint whose holes are not where it says, a
- * rotating joint that another join holds still (its two parts end up in one rigid body), and two parts that take up
- * the same space ({@link #overlaps}).
+ * rotating joint that another join holds still (its two parts end up in one rigid body) or that a loop of rotating
+ * joints locks ({@link JointRule#lockedByLoop}), and two parts that take up the same space ({@link #overlaps}).
  */
 public final class Structure
 {
@@ -191,6 +191,12 @@ public final class Structure
 		}
 		JointRule rule = rule(recipes);
 		int[] body = rule.bodies();
+		List<int[]> pairs = new ArrayList<>();
+		for (Joint j : joints)
+		{
+			pairs.add(new int[] {rule.index(j.a()), rule.index(j.b())});
+		}
+		List<Boolean> lockedByLoop = rule.lockedByLoop(pairs);
 		for (int i = 0; i < joints.size(); i++)
 		{
 			Joint j = joints.get(i);
@@ -198,6 +204,11 @@ public final class Structure
 			{
 				problems.add("joint " + i + " (" + j.kind() + ", " + j.a() + " to " + j.b()
 						+ ") cannot turn: another join holds " + j.a() + " and " + j.b() + " in one rigid body");
+			}
+			else if (j.rotating() && lockedByLoop.get(i))
+			{
+				problems.add("joint " + i + " (" + j.kind() + ", " + j.a() + " to " + j.b()
+						+ ") cannot turn: it is in a loop of turning joints that locks");
 			}
 		}
 		problems.addAll(overlaps(recipes));

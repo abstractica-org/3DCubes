@@ -39,8 +39,8 @@ import java.util.TreeMap;
  * could only do both by not moving at all: they hold each other.
  * <p>
  * A rotating joint that another join holds still (its two parts end up in one body, through a third part or a
- * second joint) is reported by {@link Structure#check}. Not found yet: a loop of rotating joints that locks (each
- * pair of bodies may turn, the loop as a whole cannot).
+ * second joint) is reported by {@link Structure#check}. A loop of rotating joints that locks (each pair of bodies may
+ * turn, the loop as a whole cannot) does not make one body here: {@link #lockedByLoop} finds it.
  */
 public final class JointRule
 {
@@ -326,6 +326,31 @@ public final class JointRule
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * For each pair of parts: whether they turn about a shared axis by the rule above but a loop of turning joints locks
+	 * them all the same ({@link TurningLoops}). False for a pair in one rigid body, or with no shared axis.
+	 */
+	public List<Boolean> lockedByLoop(List<int[]> pairs)
+	{
+		int[] body = bodies();
+		List<TurningLoops.Hinge> hinges = new ArrayList<>();
+		for (Map.Entry<Axis, Map<Integer, Integer>> e : turningGroups(between(body, contacts())).entrySet())
+		{
+			Map<Integer, Set<Integer>> members = new TreeMap<>();
+			e.getValue().forEach((b, group) -> members.computeIfAbsent(group, k -> new HashSet<>()).add(b));
+			members.values().forEach(m -> hinges.add(new TurningLoops.Hinge(e.getKey(), m)));
+		}
+		TurningLoops loops = new TurningLoops(hinges);
+		List<Boolean> locked = new ArrayList<>();
+		for (int[] pair : pairs)
+		{
+			int a = body[pair[0]], b = body[pair[1]];
+			boolean share = a != b && hinges.stream().anyMatch(h -> h.bodies().contains(a) && h.bodies().contains(b));
+			locked.add(share && !loops.canTurn(a, b));
+		}
+		return locked;
 	}
 
 	/** A readable account of the bodies and how they move against each other. */

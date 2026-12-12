@@ -66,7 +66,9 @@ public final class JointRecipes
 		this.scale = scale;
 		PlatesOld plates = new PlatesOld(csg, scale, angularResolution);
 		this.clicker = new Clickers(csg, scale, angularResolution).doubleBaseClicker(1, 1);
-		this.squarePlate = plates.simplePlatePart(1, 1, false, null);
+		MadePart square = plates.simplePlatePart(1, 1, false, null);
+		// under the catalogue's name for it, which a parts list shows
+		this.squarePlate = new MadePart("SinglePlate", square.shape(), square.points(), square.printTurn());
 		this.turnPlate = plates.turnPlatePart();
 		BBAxlesAndPlates bearings = new BBAxlesAndPlates(csg, angularResolution);
 		this.bearingPlate = bearings.bbPlatePart();
@@ -83,6 +85,12 @@ public final class JointRecipes
 	public double scale()
 	{
 		return scale;
+	}
+
+	/** Whether a part is only the stand-in for something bought: the thrust bearing's. */
+	public boolean bought(MadePart part)
+	{
+		return part.name().equals(bearing.name());
 	}
 
 	/** The parts that make the joint, named by their role ("double clicker", "square plate on a", ...). */

@@ -1,0 +1,322 @@
+package org.abstractica.smartcubes.structure;
+
+import org.abstractica.javacsg.JavaCSG;
+import org.abstractica.javacsg.JavaCSGFactory;
+import org.abstractica.smartcubes.base.bricks.BasicBricks;
+import org.abstractica.smartcubes.base.connection.Direction;
+import org.abstractica.smartcubes.structure.JointRule.Axis;
+import org.abstractica.smartcubes.structure.TurningLoops.Hinge;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Loops of turning joints: which lock and which move (PLAN.md, phase 8). The first half gives {@link TurningLoops} bare
+ * axes of mechanisms whose answer is known from geometry; the second builds loops from real parts and asks
+ * {@link Structure#check}.
+ */
+class TurningLoopsTest
+{
+	private static final int X = 0, Y = 1, Z = 2;
+
+	/** One closed loop: hinge i joins body i to body i + 1, the last back to body 0. Whether each hinge turns. */
+	private static List<Boolean> ring(Axis... axes)
+	{
+		int n = axes.length;
+		List<Hinge> hinges = new ArrayList<>();
+		for (int i = 0; i < n; i++)
+		{
+			hinges.add(new Hinge(axes[i], Set.of(i, (i + 1) % n)));
+		}
+		TurningLoops loops = new TurningLoops(hinges);
+		List<Boolean> turns = new ArrayList<>();
+		for (int i = 0; i < n; i++)
+		{
+			turns.add(loops.canTurn(i, (i + 1) % n));
+		}
+		return turns;
+	}
+
+	private static List<Boolean> all(int n, boolean turns)
+	{
+		return java.util.Collections.nCopies(n, turns);
+	}
+
+	private static Axis z(double x, double y)
+	{
+		return new Axis(Z, x, y);
+	}
+
+	@Test
+	void aTriangleLocks()
+	{
+		assertEquals(all(3, false), ring(z(0, 0), z(32, 0), z(0, 48)));
+	}
+
+	/** To first order the middle hinge can move sideways; really it cannot. */
+	@Test
+	void threeHingesInALineLock()
+	{
+		assertEquals(all(3, false), ring(z(0, 0), z(32, 0), z(64, 0)));
+	}
+
+	/** Crank (0,0)–(2,0) and coupler (2,0)–(6,0) in line: the rocker stands still to first order, yet it swings back. */
+	@Test
+	void aCrankAtItsDeadPointTurns()
+	{
+		assertEquals(all(4, true), ring(z(0, 0), z(2, 0), z(6, 0), z(6, 3)));
+	}
+
+	/**
+	 * Every four-sided loop through four different points of a 3 by 3 grid, and a line of 5. A four-bar loop moves, every
+	 * joint of it, unless it is stretched out straight: its longest side as long as the other three together.
+	 */
+	@Test
+	void everyFourBarOnASmallGridMovesUnlessStretchedStraight()
+	{
+		List<int[]> grid = new ArrayList<>(), line = new ArrayList<>();
+		for (int i = 0; i < 9; i++)
+		{
+			grid.add(new int[] {i % 3, i / 3});
+		}
+		for (int i = 0; i < 5; i++)
+		{
+			line.add(new int[] {i, 0});
+		}
+		int locked = fourBars(grid) + fourBars(line);
+		assertTrue(locked > 0, "no stretched loop among them");
+	}
+
+	private static int fourBars(List<int[]> points)
+	{
+		int locked = 0;
+		for (int[] a : points)
+		{
+			for (int[] b : points)
+			{
+				for (int[] c : points)
+				{
+					for (int[] d : points)
+					{
+						if (a == b || a == c || a == d || b == c || b == d || c == d)
+						{
+							continue;
+						}
+						double[] side = {apart(a, b), apart(b, c), apart(c, d), apart(d, a)};
+						double longest = 0, sum = 0;
+						for (double s : side)
+						{
+							longest = Math.max(longest, s);
+							sum += s;
+						}
+						boolean moves = 2 * longest < sum - 1e-9;
+						assertEquals(all(4, moves), ring(z(a[0], a[1]), z(b[0], b[1]), z(c[0], c[1]), z(d[0], d[1])),
+								() -> java.util.Arrays.deepToString(new int[][] {a, b, c, d}));
+						locked += moves ? 0 : 1;
+					}
+				}
+			}
+		}
+		return locked;
+	}
+
+	private static double apart(int[] a, int[] b)
+	{
+		return Math.hypot(a[0] - b[0], a[1] - b[1]);
+	}
+
+	/** Three axes crossing in one point, along x, y and z: a ball-like corner, and rigid. */
+	@Test
+	void threeAxesThroughOnePointLock()
+	{
+		assertEquals(all(3, false), ring(new Axis(X, 0, 0), new Axis(Y, 0, 0), new Axis(Z, 0, 0)));
+	}
+
+	/** Sarrus' linkage: three parallel hinges, then three parallel ones across them; six hinges in space that move. */
+	@Test
+	void sarrusLinkageTurns()
+	{
+		// axis along x: (y, z); along y: (z, x)
+		assertEquals(all(6, true), ring(new Axis(X, 0, 0), new Axis(X, 3, 2), new Axis(X, 0, 4),
+				new Axis(Y, 4, 0), new Axis(Y, 2, 3), new Axis(Y, 0, 0)));
+	}
+
+	/** A loop in space of four hinges, two along z and two along x, locks. */
+	@Test
+	void twoPairsOfCrossedHingesLock()
+	{
+		assertEquals(all(4, false), ring(z(0, 0), z(3, 1), new Axis(X, 5, 2), new Axis(X, 1, 6)));
+	}
+
+	/** A moving four-bar with a locked triangle on one of its sides, and a loose arm: only the triangle is locked. */
+	@Test
+	void aLockedLoopDoesNotLockItsNeighbours()
+	{
+		TurningLoops loops = new TurningLoops(List.of(new Hinge(z(0, 0), Set.of(0, 1)), new Hinge(z(0, 2), Set.of(1, 2)),
+				new Hinge(z(4, 2), Set.of(2, 3)), new Hinge(z(4, 0), Set.of(3, 0)),
+				new Hinge(z(1, -1), Set.of(0, 4)), new Hinge(z(2, -3), Set.of(4, 5)), new Hinge(z(3, -1), Set.of(5, 0)),
+				new Hinge(new Axis(X, 7, 7), Set.of(2, 6))));
+		for (int[] turning : new int[][] {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {2, 6}})
+		{
+			assertTrue(loops.canTurn(turning[0], turning[1]), turning[0] + " " + turning[1]);
+		}
+		for (int[] still : new int[][] {{0, 4}, {4, 5}, {5, 0}})
+		{
+			assertTrue(!loops.canTurn(still[0], still[1]), still[0] + " " + still[1]);
+		}
+	}
+
+	/** A third crank beside a parallelogram's two: as long as they are it moves, else the whole locks. */
+	@Test
+	void aThirdCrankLocksAParallelogramUnlessItIsParallel()
+	{
+		for (int length : new int[] {2, 3})
+		{
+			TurningLoops loops = new TurningLoops(List.of(new Hinge(z(0, 0), Set.of(0, 1)), new Hinge(z(0, 2), Set.of(1, 2)),
+					new Hinge(z(4, 0), Set.of(0, 3)), new Hinge(z(4, 2), Set.of(3, 2)),
+					new Hinge(z(2, 0), Set.of(0, 4)), new Hinge(z(2, length), Set.of(4, 2))));
+			for (int crank : new int[] {1, 3, 4})
+			{
+				assertEquals(length == 2, loops.canTurn(0, crank), "crank " + crank + ", length " + length);
+				assertEquals(length == 2, loops.canTurn(2, crank), "crank " + crank + ", length " + length);
+			}
+		}
+	}
+
+	/** Lazy tongs: crossed bars, each pair hinged in the middle and to the next pair at the ends. It folds; a bar across two ends locks it. */
+	@Test
+	void lazyTongsTurn_andLockWithABarAcross()
+	{
+		int pairs = 6;
+		List<Hinge> tongs = new ArrayList<>();
+		for (int i = 0; i < pairs; i++)
+		{
+			tongs.add(new Hinge(z(2 * i + 1, 1), Set.of(2 * i, 2 * i + 1)));
+			if (i > 0)
+			{
+				tongs.add(new Hinge(z(2 * i, 2), Set.of(2 * i - 2, 2 * i + 1)));
+				tongs.add(new Hinge(z(2 * i, 0), Set.of(2 * i - 1, 2 * i)));
+			}
+		}
+		TurningLoops free = new TurningLoops(tongs);
+		tongs.add(new Hinge(z(0, 0), Set.of(0, 99)));
+		tongs.add(new Hinge(z(0, 2), Set.of(1, 99)));
+		TurningLoops barred = new TurningLoops(tongs);
+		for (int i = 0; i < pairs; i++)
+		{
+			assertTrue(free.canTurn(2 * i, 2 * i + 1), "pair " + i);
+			assertTrue(!barred.canTurn(2 * i, 2 * i + 1), "pair " + i + " with a bar across");
+		}
+	}
+
+	/** A long rail on many cranks, all lying flat in one line: the cranks can still swing out together. */
+	@Test
+	void aRailOnManyCranksLyingFlatTurns()
+	{
+		List<Hinge> hinges = new ArrayList<>();
+		int cranks = 6;
+		for (int i = 0; i < cranks; i++)
+		{
+			hinges.add(new Hinge(z(5 * i, 0), Set.of(0, 2 + i)));
+			hinges.add(new Hinge(z(5 * i + 2, 0), Set.of(1, 2 + i)));
+		}
+		TurningLoops loops = new TurningLoops(hinges);
+		for (int i = 0; i < cranks; i++)
+		{
+			assertTrue(loops.canTurn(0, 2 + i) && loops.canTurn(1, 2 + i), "crank " + i);
+		}
+	}
+
+	/** In space a single loop of hinges in no special places needs seven to move: six lock. */
+	@Test
+	void aLoopInSpaceMovesWithSevenHingesAndLocksWithSix()
+	{
+		Axis[] six = {new Axis(X, 0, 1), new Axis(Y, 3, 7), new Axis(Z, 5, 2), new Axis(X, 9, 4), new Axis(Y, 6, 11), new Axis(Z, 13, 8)};
+		assertEquals(all(6, false), ring(six));
+		Axis[] seven = java.util.Arrays.copyOf(six, 7);
+		seven[6] = new Axis(X, 12, 15);
+		assertEquals(all(7, true), ring(seven));
+	}
+
+	// --- real parts -------------------------------------------------------------------------------------------------
+
+	private static final JavaCSG CSG = JavaCSGFactory.createManifold();
+	private static final JointRecipes RECIPES = new JointRecipes(CSG, 1.0, 32);
+
+	private static void place(Structure s, String name, int x, int y, int z, Vec3i cell)
+	{
+		s.place(name, new BasicBricks(CSG, s.scale(), 32).bar(x, y, z), cell, Rotation.IDENTITY);
+	}
+
+	private static void turning(Structure s, String a, String b, int x, int y, int z, JointKind kind)
+	{
+		s.join(a, b, new Vec3i(x, y, z), Direction.Z_PLUS, kind);
+	}
+
+	/** Two rails along x and two cranks along y between them: a frame that folds. */
+	@Test
+	void aFourSidedFrameTurns_onPlainJointsAndOnBearings()
+	{
+		for (JointKind kind : new JointKind[] {JointKind.ROTATING_PLAIN, JointKind.ROTATING_BEARING})
+		{
+			Structure s = new Structure(1.0);
+			place(s, "rail", 5, 1, 1, Vec3i.ZERO);
+			place(s, "left", 1, 3, 1, new Vec3i(0, 0, 2));
+			place(s, "right", 1, 3, 1, new Vec3i(4, 0, 2));
+			place(s, "top", 5, 1, 1, new Vec3i(0, 2, 4));
+			turning(s, "rail", "left", 0, 0, 0, kind);
+			turning(s, "rail", "right", 4, 0, 0, kind);
+			turning(s, "left", "top", 0, 2, 2, kind);
+			turning(s, "right", "top", 4, 2, 2, kind);
+			assertEquals(List.of(), s.check(RECIPES), kind.toString());
+		}
+	}
+
+	/** The rail carries a post (fixed), so that arm and lid reach back to it: three axes, in a triangle or in one line. */
+	private static Structure threeAxes(double scale, boolean inLine, JointKind kind)
+	{
+		Structure s = new Structure(scale);
+		place(s, "rail", 5, 1, 1, Vec3i.ZERO);
+		place(s, "post", 1, 1, 1, new Vec3i(4, 0, 2));
+		s.join("rail", "post", new Vec3i(4, 0, 0), Direction.Z_PLUS, JointKind.FIXED);
+		place(s, "arm", inLine ? 3 : 1, inLine ? 1 : 3, 1, new Vec3i(0, 0, 2));
+		place(s, "lid", 5, inLine ? 1 : 3, 1, new Vec3i(0, 0, 4));
+		turning(s, "rail", "arm", 0, 0, 0, kind);
+		turning(s, "arm", "lid", inLine ? 2 : 0, inLine ? 0 : 2, 2, kind);
+		return s;
+	}
+
+	@Test
+	void threeTurningJointsLock_inATriangleAndInALine()
+	{
+		for (boolean inLine : new boolean[] {false, true})
+		{
+			for (JointKind kind : new JointKind[] {JointKind.ROTATING_PLAIN, JointKind.ROTATING_BEARING})
+			{
+				String which = (inLine ? "in a line, " : "in a triangle, ") + kind;
+				Structure s = threeAxes(1.0, inLine, kind);
+				assertEquals(List.of(), s.check(RECIPES), which + ": open, it turns");
+				turning(s, "post", "lid", 4, 0, 2, kind);
+				assertEquals(List.of("joint 1 (" + kind + ", rail to arm) cannot turn: it is in a loop of turning joints that locks",
+						"joint 2 (" + kind + ", arm to lid) cannot turn: it is in a loop of turning joints that locks",
+						"joint 3 (" + kind + ", post to lid) cannot turn: it is in a loop of turning joints that locks"),
+						s.check(RECIPES), which);
+			}
+		}
+	}
+
+	@Test
+	void theLoopCheckWorksOnASmallerGrid()
+	{
+		Structure s = threeAxes(0.5, false, JointKind.ROTATING_PLAIN);
+		JointRecipes small = new JointRecipes(CSG, 0.5, 32);
+		assertEquals(List.of(), s.check(small));
+		turning(s, "post", "lid", 4, 0, 2, JointKind.ROTATING_PLAIN);
+		assertEquals(3, s.check(small).size());
+	}
+}
