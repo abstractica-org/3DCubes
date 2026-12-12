@@ -2,6 +2,9 @@ package org.abstractica.smartcubes.structure;
 
 import org.abstractica.smartcubes.base.connection.Direction;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * A joint between two placed parts, {@code a} and {@code b} (their {@link Placement} names), and the choices it
  * carries (PLAN.md, phase 8: "kind, quarter turn, plain or bearing, stiffening plates").
@@ -23,11 +26,39 @@ import org.abstractica.smartcubes.base.connection.Direction;
  * holds one rotation; storing a quarter turn as well would say the same thing twice, and the two could disagree.
  * The recipes need none: the square plate looks the same at each quarter turn, and the cross pocket holds the
  * clicker at each of them. An editor (phase 9) offers the quarter turn as a way to place {@code b}.</li>
- * <li>Stiffening plates (corner and side plates round a fixed joint): a later step, not here yet.</li>
+ * <li>{@code stiffeners}: the plates round the joint ({@link Stiffener}), none unless chosen
+ * ({@link Structure#stiffen}). They hold a and b to each other, so they belong on a fixed joint; on a rotating one
+ * {@link Structure#check} reports that it cannot turn.</li>
  * </ul>
  */
-public record Joint(String a, String b, Vec3i cell, Direction toward, JointKind kind)
+public record Joint(String a, String b, Vec3i cell, Direction toward, JointKind kind, List<Stiffener> stiffeners)
 {
+	public Joint
+	{
+		stiffeners = List.copyOf(stiffeners);
+		for (Stiffener s : stiffeners)
+		{
+			if (!s.suits(toward))
+			{
+				throw new IllegalArgumentException("A joint along " + toward + " has no such plate: " + s);
+			}
+		}
+	}
+
+	/** A joint without stiffening plates. */
+	public Joint(String a, String b, Vec3i cell, Direction toward, JointKind kind)
+	{
+		this(a, b, cell, toward, kind, List.of());
+	}
+
+	/** The same joint with one stiffening plate more. */
+	public Joint with(Stiffener s)
+	{
+		List<Stiffener> all = new ArrayList<>(stiffeners);
+		all.add(s);
+		return new Joint(a, b, cell, toward, kind, all);
+	}
+
 	/** {@code b}'s cell on the joint's axis: {@code cell + 2 · toward}. */
 	public Vec3i bCell()
 	{
