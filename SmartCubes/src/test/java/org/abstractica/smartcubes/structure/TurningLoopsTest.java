@@ -72,6 +72,14 @@ class TurningLoopsTest
 		assertEquals(all(4, true), ring(z(0, 0), z(2, 0), z(6, 0), z(6, 3)));
 	}
 
+	/** The longer the rocker against the crank, the less it moves near the dead point: still it turns (by about 11 degrees here). */
+	@Test
+	void aShortCrankAtItsDeadPointTurnsALongRocker()
+	{
+		assertEquals(all(4, true), ring(z(0, 0), z(1, 0), z(5, 0), z(5, 10)));
+		assertEquals(all(4, true), ring(z(0, 0), z(2, 0), z(10, 0), z(10, 26)));
+	}
+
 	/**
 	 * Every four-sided loop through four different points of a 3 by 3 grid, and a line of 5. A four-bar loop moves, every
 	 * joint of it, unless it is stretched out straight: its longest side as long as the other three together.

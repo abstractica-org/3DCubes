@@ -296,4 +296,4 @@ the editor.
 - 2026-12-12 (run 20, phase 8, third step): the structure check reports a
   loop of turning joints that locks (`TurningLoops`). `PartsList` counts
   what a structure is built from and writes one print file per printed
-  part. No part's code changed. `mvn verify`: 600 tests.
+  part. No part's code changed. `mvn verify`: 601 tests.

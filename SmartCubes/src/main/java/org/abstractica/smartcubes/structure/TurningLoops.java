@@ -27,7 +27,10 @@ import java.util.TreeSet;
  * <p>
  * Limits. It is a search, not a proof: a joint is called locked when no start reaches a position. Parts are taken as
  * exact, so the small play of real joints, which lets a locked loop wobble, does not count; and bodies that bump into each other on
- * the way are not seen.
+ * the way are not seen. A joint that moves far slower than another in its loop is called locked: measured on a crank at its
+ * dead point, when the rocker it drives is 60 to 120 times as long as the crank, depending on the bar between them. Each joint
+ * is searched for on its own over the whole connected mechanism, so a large locked structure is slow: roughly 3 s a joint
+ * at 72 pinned bars and 35 s at 170 (at 42 bars that move, 0.01 s).
  */
 final class TurningLoops
 {
@@ -40,8 +43,12 @@ final class TurningLoops
 		}
 	}
 
-	/** The angle (radians) a joint must be able to turn, about half a degree, at least one way. */
-	private static final double STEP = 0.01;
+	/**
+	 * The angle (radians) a joint must be able to turn, about a twentieth of a degree, at least one way. Small, because a long
+	 * rocker moves only with the square of a short crank's angle at the crank's dead point, and the crank may not pass
+	 * {@link #NEAR} meanwhile.
+	 */
+	private static final double STEP = 0.001;
 	/** How far (radians) any other body may turn about its hinge meanwhile: further off is another way to assemble the loop, not a motion of it. */
 	private static final double NEAR = 0.5;
 	/** A loop is closed when its ends meet within this (lengths relative to the mechanism's size). A locked loop misses by about STEP² times its own share of that size. */
