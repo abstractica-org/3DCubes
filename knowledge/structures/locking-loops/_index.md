@@ -16,7 +16,7 @@ Each two bodies in such a loop may turn by the joint rule, but the loop as a who
 ## Limits
 
 - A search, not a proof. Parts are taken as exact: a locked loop of real joints can wobble in its play, and bodies bumping into each other while they move are not seen. "Can turn" may mean after another joint of the loop has swung a good way first.
-- A joint that moves far slower than another in its loop can be called locked, and the answer spreads to its neighbours. One dead point: right up to a rocker 1000 times its crank. Two in a row: wrong in 3 of 12,000 random cases with bars up to 11 cells, none of 9,000 up to 8. Folded chains with several axes in one place are the hardest, and some may remain.
-- Loops that lock only each other, none locked in itself, may look loose (not seen; none of 12,000 mechanisms held by one locked loop did).
+- A joint that moves far slower than another in its loop can be called locked, and the answer spreads to its neighbours. One dead point: right up to a rocker 1000 times its crank. Two in a row: wrong in 3 of 12,000 random cases with bars up to 11 cells, none of 9,000 up to 8. Three in a row: often wrong, also with short bars (355 of 1300 up to 8 cells). Folded chains with several axes in one place: now and then (7 of 1757 random flat mechanisms had a wrong joint).
+- Loops that lock only each other, none locked in itself, may look loose: seen in about 1 % of locked four-bars held by a stretched pair of bars (too short by 0.015 mm at 0.3 rad, so a real one turns in its play), in none of 12,000 mechanisms held by a loop locked in itself.
 - Time: under a second for a braced lattice of 161 bars, about 10 s for a moving one of 112.
 - **Untried idea, if the first limit ever bites:** turn the fast joint a lot instead of the slow one a little, and call every joint that moved in the position found turning.

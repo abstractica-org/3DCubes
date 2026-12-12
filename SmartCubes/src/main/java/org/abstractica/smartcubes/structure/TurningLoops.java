@@ -36,9 +36,10 @@ import java.util.TreeSet;
  * the way are not seen. A joint that moves far slower than another in its loop can be called locked, and the
  * answer spreads to the joints around it, since its two bodies are then taken as one. Slowness multiplies through dead points in
  * a row. Measured: one dead point is answered right up to a rocker 1000 times as long as its crank; two in a row wrongly in 3
- * of 12,000 random cases with bars up to 11 cells (none of 9,000 up to 8 cells); folded chains with several axes in one place are
- * the hardest, and some may remain. The other way round, loops that only lock each other, none of them locked in itself, may miss
- * closing by too little to notice, and look loose (not seen: none of 12,000 mechanisms held by one locked loop did). "Can turn" may also mean
+ * of 12,000 random cases with bars up to 11 cells (none of 9,000 up to 8 cells); three in a row often wrongly, also with short
+ * bars; folded chains with several axes in one place now and then. The other way round, loops that only lock each other, none of them locked in itself, may miss
+ * closing by too little to notice, and look loose: seen in about 1 % of locked four-bars held by a stretched pair of bars, short by less
+ * than the play of a real joint, and in none of 12,000 mechanisms held by a loop locked in itself. "Can turn" may also mean
  * after another joint of the loop has swung a good way first. Time: under a second for a braced lattice of 161 bars, about 10 s
  * for an unbraced one of 112, which moves.
  */
