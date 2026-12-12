@@ -33,11 +33,13 @@ import java.util.TreeSet;
  * <p>
  * Limits. It is a search, not a proof: a joint is called locked when no start reaches a position. Parts are taken as
  * exact, so the small play of real joints, which lets a locked loop wobble, does not count; and bodies that bump into each other on
- * the way are not seen. A joint that moves far slower than another in its loop is called locked: measured on a crank at its
- * dead point, when the rocker it drives is 60 to 120 times as long as the crank, depending on the bar between them. That
- * wrong answer then also spreads to the crank, since the two bodies are taken as one. The other way round, loops that only
- * lock each other, none of them locked in itself, may miss closing by too little to notice, and look loose. Time: 0.1 s for a
- * braced lattice of 161 bars, 8 s for an unbraced one of 112, which moves.
+ * the way are not seen. A joint that moves far slower than another in its loop is called locked, and the
+ * answer spreads to the joints around it, since its two bodies are then taken as one. Slowness multiplies through dead points in
+ * a row. Measured: one dead point is answered right up to a rocker 500 times as long as its crank, two in a row for bars up to
+ * 11 cells; what remains are rare folded chains with several axes in one place (found by a reviewer, such as hinges at (4,2),
+ * (0,2), (4,2), (3,2) closed by (0,2), (0,6), (0,4)). The other way round, loops that only lock each other, none of them
+ * locked in itself, may miss closing by too little to notice, and look loose. Time: well under a second for a braced lattice of
+ * 161 bars, 10 to 20 s for an unbraced one of 112, which moves.
  */
 final class TurningLoops
 {
@@ -57,7 +59,7 @@ final class TurningLoops
 	 */
 	private static final double STEP = 0.001;
 	/** How far (radians) any other body may turn about its hinge meanwhile: further off is another way to assemble the loop, not a motion of it. */
-	private static final double NEAR = 0.5;
+	private static final double NEAR = 1.5;
 	/** A loop is closed when its ends meet within this (lengths relative to the mechanism's size). A loop locked in itself misses by about STEP² times its own share of that size; loops that lean on each other by less (see above). */
 	private static final double CLOSED = 1e-10;
 	private static final int STARTS = 30, ITERATIONS = 60;

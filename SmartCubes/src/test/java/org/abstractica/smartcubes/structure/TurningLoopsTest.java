@@ -180,6 +180,22 @@ class TurningLoopsTest
 	}
 
 	/**
+	 * Two dead points in a row, all bars short: crank 1 drives a rocker that drives a second rocker, each from its dead point.
+	 * The crank must turn far for the second rocker to move at all: at 0.35 rad of the crank it has turned 0.0011.
+	 */
+	@Test
+	void twoDeadPointsInARowTurn()
+	{
+		TurningLoops loops = new TurningLoops(List.of(new Hinge(z(0, 0), Set.of(0, 1)), new Hinge(z(1, 0), Set.of(1, 2)),
+				new Hinge(z(3, 0), Set.of(2, 3)), new Hinge(z(3, 3), Set.of(3, 0)), new Hinge(z(3, 0), Set.of(3, 4)),
+				new Hinge(z(3, -2), Set.of(4, 5)), new Hinge(z(6, -2), Set.of(5, 0))));
+		for (int[] pair : new int[][] {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {3, 4}, {4, 5}, {5, 0}})
+		{
+			assertTrue(loops.canTurn(pair[0], pair[1]), pair[0] + " " + pair[1]);
+		}
+	}
+
+	/**
 	 * Two locked loops that lean on each other. The rocker (body 3) is held by a link and a post in one line with it; so crank and
 	 * coupler, in one line too, are held as well. The crank may seem to turn: it needs the rocker to give only very little.
 	 */
@@ -346,6 +362,30 @@ class TurningLoopsTest
 						s.check(RECIPES), which);
 			}
 		}
+	}
+
+	/** {@link #twoDeadPointsInARowTurn} in real bars. */
+	@Test
+	void twoDeadPointsInARowTurn_inRealBars()
+	{
+		Structure s = new Structure(1.0);
+		place(s, "base", 7, 6, 1, Vec3i.ZERO);
+		place(s, "post", 1, 1, 1, new Vec3i(6, 0, 2));
+		place(s, "crank", 2, 1, 1, new Vec3i(0, 2, 2));
+		place(s, "coupler", 3, 1, 1, new Vec3i(1, 2, 4));
+		place(s, "rocker", 1, 4, 1, new Vec3i(3, 2, 2));
+		place(s, "coupler 2", 1, 3, 1, new Vec3i(3, 0, 6));
+		place(s, "rocker 2", 4, 1, 1, new Vec3i(3, 0, 4));
+		s.join("base", "post", new Vec3i(6, 0, 0), Direction.Z_PLUS, JointKind.FIXED);
+		turning(s, "base", "crank", 0, 2, 0, JointKind.ROTATING_PLAIN);
+		turning(s, "crank", "coupler", 1, 2, 2, JointKind.ROTATING_PLAIN);
+		turning(s, "rocker", "coupler", 3, 2, 2, JointKind.ROTATING_PLAIN);
+		turning(s, "base", "rocker", 3, 5, 0, JointKind.ROTATING_PLAIN);
+		turning(s, "coupler", "coupler 2", 3, 2, 4, JointKind.ROTATING_PLAIN);
+		turning(s, "rocker 2", "coupler 2", 3, 0, 4, JointKind.ROTATING_PLAIN);
+		turning(s, "post", "rocker 2", 6, 0, 2, JointKind.ROTATING_PLAIN);
+		assertEquals(7, s.joints().stream().filter(Joint::rotating).count());
+		assertEquals(List.of(), s.check(RECIPES));
 	}
 
 	/** {@link #aCrankAtItsDeadPointLocksWhenItsRockerIsLocked} in real bars: without the last joint all turn, with it none. */
