@@ -109,7 +109,7 @@ public final class Structure
 		List<PlacedPart> parts = new ArrayList<>();
 		for (PlacedPart p : recipes.parts(joints.get(i)))
 		{
-			parts.add(new PlacedPart(jointPrefix(i) + p.name(), p.part(), p.rotation(), p.offset()));
+			parts.add(p.named(jointPrefix(i) + p.name()));
 		}
 		return parts;
 	}
@@ -167,16 +167,16 @@ public final class Structure
 		return problems;
 	}
 
-	/** Each joint whose holes are not there ({@code a}'s opening on its face toward {@code b}, and {@code b}'s back), and each bearing joint (no recipe yet). */
+	/** Each joint whose holes are not there ({@code a}'s opening on its face toward {@code b}, and {@code b}'s back), and each bearing joint on another grid than 16 mm (the bought bearing does not scale). */
 	public List<String> jointProblems()
 	{
 		List<String> problems = new ArrayList<>();
 		for (int i = 0; i < joints.size(); i++)
 		{
 			Joint j = joints.get(i);
-			if (j.kind() == JointKind.ROTATING_BEARING)
+			if (j.kind() == JointKind.ROTATING_BEARING && scale != JointRecipes.BEARING_SCALE)
 			{
-				problems.add("joint " + i + ": the bearing joint has no recipe yet, so it cannot be checked");
+				problems.add("joint " + i + ": the bearing joint is made for the 16 mm grid only, not for " + cellSize() + " mm");
 			}
 			if (!hasHole(j.a(), j.faceA(), j.toward()))
 			{
