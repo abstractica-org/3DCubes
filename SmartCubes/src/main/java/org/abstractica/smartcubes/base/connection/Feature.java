@@ -30,6 +30,15 @@ public record Feature(Geometry3D shape, List<ConnectionPoint> points)
 		return new Feature(t.transform(shape), moved);
 	}
 
+	/**
+	 * The same shape with only the points facing {@code d}: for a hole open at one end only, its other end inside
+	 * the part.
+	 */
+	public Feature onlyFacing(Direction d)
+	{
+		return new Feature(shape, points.stream().filter(p -> p.direction() == d).toList());
+	}
+
 	/** All the points of the given features, in order. */
 	public static List<ConnectionPoint> pointsOf(Collection<Feature> features)
 	{
