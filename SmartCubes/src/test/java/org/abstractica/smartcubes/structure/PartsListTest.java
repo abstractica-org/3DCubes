@@ -104,4 +104,20 @@ class PartsListTest
 		s.place("two", newer, new Vec3i(5, 0, 0), Rotation.IDENTITY);
 		assertThrows(IllegalArgumentException.class, () -> PartsList.of(s, RECIPES));
 	}
+
+	/** Either difference is enough: the same points on another shape, or the same shape with other points. */
+	@Test
+	void aDifferenceInShapeOrInPointsAloneIsRefused()
+	{
+		MadePart cube = new BasicBricks(CSG, 1.0, 32).bar(1, 1, 1);
+		MadePart otherShape = new MadePart(cube.name(), CSG.box3D(20, 20, 20, true), cube.points(), cube.printTurn());
+		MadePart otherPoints = new MadePart(cube.name(), cube.shape(), cube.points().subList(1, cube.points().size()), cube.printTurn());
+		for (MadePart other : new MadePart[] {otherShape, otherPoints})
+		{
+			Structure s = new Structure(1.0);
+			s.place("one", cube, Vec3i.ZERO, Rotation.IDENTITY);
+			s.place("two", other, new Vec3i(5, 0, 0), Rotation.IDENTITY);
+			assertThrows(IllegalArgumentException.class, () -> PartsList.of(s, RECIPES));
+		}
+	}
 }

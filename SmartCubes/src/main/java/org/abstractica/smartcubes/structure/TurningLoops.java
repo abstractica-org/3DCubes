@@ -6,12 +6,13 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
@@ -25,12 +26,18 @@ import java.util.TreeSet;
  * grid: three joints in one straight line look loose to first order and are locked, and a crank at its dead point
  * looks locked to first order and turns.
  * <p>
+ * A joint found locked makes its two bodies one, and the rest is asked again. Loops can lean on each other: a crank at its
+ * dead point turns by d while the rocker it drives needs only about d², which a lock on the rocker hardly notices. Asked all
+ * together such joints look loose; with the rocker known to be still, they are seen to be locked. For the same reason,
+ * and because it is quicker, each joint is first asked about in its smallest loop alone: what locks it there locks it.
+ * <p>
  * Limits. It is a search, not a proof: a joint is called locked when no start reaches a position. Parts are taken as
  * exact, so the small play of real joints, which lets a locked loop wobble, does not count; and bodies that bump into each other on
  * the way are not seen. A joint that moves far slower than another in its loop is called locked: measured on a crank at its
- * dead point, when the rocker it drives is 60 to 120 times as long as the crank, depending on the bar between them. Each joint
- * is searched for on its own over the whole connected mechanism, so a large locked structure is slow: roughly 3 s a joint
- * at 72 pinned bars and 35 s at 170 (at 42 bars that move, 0.01 s).
+ * dead point, when the rocker it drives is 60 to 120 times as long as the crank, depending on the bar between them. That
+ * wrong answer then also spreads to the crank, since the two bodies are taken as one. The other way round, loops that only
+ * lock each other, none of them locked in itself, may miss closing by too little to notice, and look loose. Time: 0.1 s for a
+ * braced lattice of 161 bars, 8 s for an unbraced one of 112, which moves.
  */
 final class TurningLoops
 {
@@ -51,47 +58,92 @@ final class TurningLoops
 	private static final double STEP = 0.001;
 	/** How far (radians) any other body may turn about its hinge meanwhile: further off is another way to assemble the loop, not a motion of it. */
 	private static final double NEAR = 0.5;
-	/** A loop is closed when its ends meet within this (lengths relative to the mechanism's size). A locked loop misses by about STEP² times its own share of that size. */
+	/** A loop is closed when its ends meet within this (lengths relative to the mechanism's size). A loop locked in itself misses by about STEP² times its own share of that size; loops that lean on each other by less (see above). */
 	private static final double CLOSED = 1e-10;
 	private static final int STARTS = 30, ITERATIONS = 60;
 	/** The widths (radians) of the spread of starting points, used in turn. */
 	private static final double[] SPREAD = {0.01, 0.05, 0.15, 0.3};
 
-	private final List<Hinge> hinges;
+	/** The hinges between the bodies as they now stand: bodies that cannot turn against each other are one. */
+	private List<Hinge> hinges;
+	/** For each body given, the body it is now part of. */
+	private final Map<Integer, Integer> partOf = new TreeMap<>();
 
-	TurningLoops(List<Hinge> hinges)
+	TurningLoops(List<Hinge> given)
 	{
-		this.hinges = List.copyOf(hinges);
+		hinges = List.copyOf(given);
+		given.forEach(h -> h.bodies().forEach(b -> partOf.put(b, b)));
+		int[] locked = aLockedPair();
+		while (locked != null)
+		{
+			join(locked[0], locked[1]);
+			locked = aLockedPair();
+		}
 	}
 
 	/** Whether bodies {@code a} and {@code b}, which share a hinge, can turn about it against each other. */
 	boolean canTurn(int a, int b)
 	{
-		Hinge shared = null;
-		for (Hinge h : hinges)
-		{
-			if (h.bodies().contains(a) && h.bodies().contains(b))
-			{
-				shared = h;
-			}
-		}
-		if (shared == null)
-		{
-			throw new IllegalArgumentException("Bodies " + a + " and " + b + " share no axis");
-		}
-		if (!joinedWithout(shared, a, b))
-		{
-			return true; // in no loop together: nothing else ties them
-		}
-		return new Motion(loopsAround(shared), shared.axis(), a, b).exists();
+		return !partOf.get(a).equals(partOf.get(b));
 	}
 
-	/** Whether a chain of other hinges also leads from {@code a} to {@code b}. */
-	private boolean joinedWithout(Hinge shared, int a, int b)
+	/** Two bodies on one hinge that cannot turn against each other, or null: small loops are asked first, then everything together. */
+	private int[] aLockedPair()
 	{
-		Set<Integer> seen = new HashSet<>(Set.of(a));
-		Deque<Integer> next = new ArrayDeque<>(seen);
-		while (!next.isEmpty())
+		for (boolean whole : new boolean[] {false, true})
+		{
+			for (Hinge h : hinges)
+			{
+				List<Integer> on = List.copyOf(h.bodies());
+				for (int i = 0; i < on.size(); i++)
+				{
+					for (int k = i + 1; k < on.size(); k++)
+					{
+						List<Hinge> ring = shortestRing(h, on.get(i), on.get(k));
+						if (ring != null && !new Motion(whole ? loopsAround(h) : ring, h.axis(), on.get(i), on.get(k)).exists())
+						{
+							return new int[] {on.get(i), on.get(k)};
+						}
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	/** Makes two bodies one; hinges about one axis that now share a body are one hinge. */
+	private void join(int a, int b)
+	{
+		partOf.replaceAll((body, now) -> now == b ? a : now);
+		List<Hinge> joined = new ArrayList<>();
+		for (Hinge h : hinges)
+		{
+			Set<Integer> bodies = new TreeSet<>();
+			h.bodies().forEach(x -> bodies.add(x == b ? a : x));
+			for (Hinge other : List.copyOf(joined))
+			{
+				if (other.axis().equals(h.axis()) && other.bodies().stream().anyMatch(bodies::contains))
+				{
+					bodies.addAll(other.bodies());
+					joined.remove(other);
+				}
+			}
+			joined.add(new Hinge(h.axis(), bodies));
+		}
+		joined.removeIf(h -> h.bodies().size() < 2);
+		hinges = joined;
+	}
+
+	/**
+	 * The smallest loop through {@code shared} from {@code a} to {@code b}, each hinge with only the two bodies the loop runs
+	 * through; null when no chain of other hinges leads from a to b, so that nothing else ties them.
+	 */
+	private List<Hinge> shortestRing(Hinge shared, int a, int b)
+	{
+		Map<Integer, Hinge> by = new HashMap<>();
+		Map<Integer, Integer> from = new HashMap<>(Map.of(a, a));
+		Deque<Integer> next = new ArrayDeque<>(Set.of(a));
+		while (!next.isEmpty() && !from.containsKey(b))
 		{
 			int body = next.remove();
 			for (Hinge h : hinges)
@@ -100,15 +152,25 @@ final class TurningLoops
 				{
 					for (int other : h.bodies())
 					{
-						if (seen.add(other))
+						if (from.putIfAbsent(other, body) == null)
 						{
+							by.put(other, h);
 							next.add(other);
 						}
 					}
 				}
 			}
 		}
-		return seen.contains(b);
+		if (!from.containsKey(b))
+		{
+			return null;
+		}
+		List<Hinge> ring = new ArrayList<>(List.of(new Hinge(shared.axis(), Set.of(a, b))));
+		for (int body = b; body != a; body = from.get(body))
+		{
+			ring.add(new Hinge(by.get(body).axis(), Set.of(body, from.get(body))));
+		}
+		return ring;
 	}
 
 	/** The hinges connected to {@code shared}, without the loose ends: a body on one hinge only, or a hinge left with one body, closes no loop. */

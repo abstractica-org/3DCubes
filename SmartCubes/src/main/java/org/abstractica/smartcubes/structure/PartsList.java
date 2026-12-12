@@ -45,7 +45,8 @@ public record PartsList(List<Row> rows, int jointsWithoutAxle)
 			Row row = byName.get(part.name());
 			if (row != null && !alike(row.part(), part))
 			{
-				throw new IllegalArgumentException("Two different parts are both named " + part.name());
+				throw new IllegalArgumentException("Two parts named " + part.name()
+						+ " differ in shape or points, or were made at different angular resolutions");
 			}
 			byName.put(part.name(), row == null ? new Row(part, 1, recipes.bought(part)) : new Row(row.part(), row.count() + 1, row.bought()));
 		}

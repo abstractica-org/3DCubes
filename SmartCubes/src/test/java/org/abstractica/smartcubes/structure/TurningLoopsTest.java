@@ -179,6 +179,36 @@ class TurningLoopsTest
 		}
 	}
 
+	/**
+	 * Two locked loops that lean on each other. The rocker (body 3) is held by a link and a post in one line with it; so crank and
+	 * coupler, in one line too, are held as well. The crank may seem to turn: it needs the rocker to give only very little.
+	 */
+	@Test
+	void aCrankAtItsDeadPointLocksWhenItsRockerIsLocked()
+	{
+		for (int crank = 1; crank <= 3; crank++)
+		{
+			for (int coupler = 2; coupler <= 7; coupler++)
+			{
+				for (int rocker : new int[] {2, 5, 8})
+				{
+					for (int link : new int[] {1, 4})
+					{
+						int x = crank + coupler;
+						TurningLoops loops = new TurningLoops(List.of(new Hinge(z(0, 0), Set.of(0, 1)), new Hinge(z(crank, 0), Set.of(1, 2)),
+								new Hinge(z(x, 0), Set.of(2, 3)), new Hinge(z(x, rocker), Set.of(3, 0)),
+								new Hinge(z(x, rocker + link), Set.of(3, 4)), new Hinge(z(x, rocker + 2 * link), Set.of(4, 0))));
+						for (int[] pair : new int[][] {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {3, 4}, {4, 0}})
+						{
+							assertTrue(!loops.canTurn(pair[0], pair[1]),
+									pair[0] + " " + pair[1] + " with crank " + crank + ", coupler " + coupler + ", rocker " + rocker + ", link " + link);
+						}
+					}
+				}
+			}
+		}
+	}
+
 	/** A third crank beside a parallelogram's two: as long as they are it moves, else the whole locks. */
 	@Test
 	void aThirdCrankLocksAParallelogramUnlessItIsParallel()
@@ -316,6 +346,30 @@ class TurningLoopsTest
 						s.check(RECIPES), which);
 			}
 		}
+	}
+
+	/** {@link #aCrankAtItsDeadPointLocksWhenItsRockerIsLocked} in real bars: without the last joint all turn, with it none. */
+	@Test
+	void aLockedRockerLocksItsCrank_inRealBars()
+	{
+		Structure s = new Structure(1.0);
+		place(s, "base", 6, 7, 1, Vec3i.ZERO);
+		place(s, "post", 1, 1, 1, new Vec3i(5, 6, 2));
+		place(s, "crank", 2, 1, 1, new Vec3i(0, 0, 2));
+		place(s, "coupler", 5, 1, 1, new Vec3i(1, 0, 4));
+		place(s, "rocker", 1, 5, 1, new Vec3i(5, 0, 2));
+		place(s, "link", 1, 3, 1, new Vec3i(5, 4, 4));
+		s.join("base", "post", new Vec3i(5, 6, 0), Direction.Z_PLUS, JointKind.FIXED);
+		turning(s, "base", "crank", 0, 0, 0, JointKind.ROTATING_PLAIN);
+		turning(s, "crank", "coupler", 1, 0, 2, JointKind.ROTATING_PLAIN);
+		turning(s, "rocker", "coupler", 5, 0, 2, JointKind.ROTATING_PLAIN);
+		turning(s, "base", "rocker", 5, 2, 0, JointKind.ROTATING_PLAIN);
+		turning(s, "rocker", "link", 5, 4, 2, JointKind.ROTATING_PLAIN);
+		assertEquals(List.of(), s.check(RECIPES));
+		turning(s, "post", "link", 5, 6, 2, JointKind.ROTATING_PLAIN);
+		List<String> problems = s.check(RECIPES);
+		assertEquals(6, problems.size(), problems.toString());
+		assertTrue(problems.stream().allMatch(p -> p.endsWith("it is in a loop of turning joints that locks")), problems.toString());
 	}
 
 	@Test
