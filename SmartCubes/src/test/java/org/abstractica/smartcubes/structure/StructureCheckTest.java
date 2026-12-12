@@ -95,15 +95,62 @@ class StructureCheckTest
 		assertTrue(problems.get(0).startsWith("joint 0: upper has no hole opening"), problems.get(0));
 	}
 
-	/** The bearing joint has no recipe yet: the check says so instead of failing. */
+	/** The bearing is bought at one size: on another grid the check says so instead of failing. */
 	@Test
-	void aBearingJointIsReportedAsNotYetCheckable()
+	void aBearingJointOnAnotherGridIsReported()
+	{
+		MadePart small = new BasicBricks(CSG, 0.5, 32).bar(3, 1, 1);
+		Structure s = new Structure(0.5);
+		s.place("lower", small, Vec3i.ZERO, Rotation.IDENTITY);
+		s.place("upper", small, new Vec3i(0, 0, 2), Rotation.IDENTITY);
+		s.join("lower", "upper", Vec3i.ZERO, Direction.Z_PLUS, JointKind.ROTATING_BEARING);
+		assertEquals(List.of("joint 0: the bearing joint is made for the 16 mm grid only, not for 8.0 mm"),
+				s.check(new JointRecipes(CSG, 0.5, 32)));
+	}
+
+	private static Structure twoLongBarsOnABearing()
 	{
 		Structure s = new Structure(1.0);
 		s.place("lower", LONG, Vec3i.ZERO, Rotation.IDENTITY);
 		s.place("upper", LONG, new Vec3i(0, 0, 2), Rotation.IDENTITY);
 		s.join("lower", "upper", Vec3i.ZERO, Direction.Z_PLUS, JointKind.ROTATING_BEARING);
-		assertEquals(List.of("joint 0: the bearing joint has no recipe yet, so it cannot be checked"), s.check(RECIPES));
+		return s;
+	}
+
+	@Test
+	void aBearingJointHeldByAFixedOneElsewhereIsReported()
+	{
+		Structure s = twoLongBarsOnABearing();
+		assertEquals(List.of(), s.check(RECIPES), "alone it turns");
+		s.join("lower", "upper", new Vec3i(2, 0, 0), Direction.Z_PLUS, JointKind.FIXED);
+		List<String> problems = s.check(RECIPES);
+		assertEquals(1, problems.size(), problems.toString());
+		assertTrue(problems.get(0).startsWith("joint 0 (ROTATING_BEARING, lower to upper) cannot turn"), problems.get(0));
+	}
+
+	/** The bars touch only through their bearings, so no two contacts between the same two bodies lie on both axes. */
+	@Test
+	void aBearingJointAndASecondRotatingOneOnAnotherAxisHoldEachOther()
+	{
+		for (JointKind second : new JointKind[] {JointKind.ROTATING_BEARING, JointKind.ROTATING_PLAIN})
+		{
+			Structure s = twoLongBarsOnABearing();
+			s.join("lower", "upper", new Vec3i(2, 0, 0), Direction.Z_PLUS, second);
+			List<String> problems = s.check(RECIPES);
+			assertEquals(2, problems.size(), second + ": " + problems);
+			assertTrue(problems.get(0).startsWith("joint 0 "), problems.get(0));
+			assertTrue(problems.get(1).startsWith("joint 1 "), problems.get(1));
+		}
+	}
+
+	/** Three bars turning on one another about one axis, one above the other: every joint turns. */
+	@Test
+	void bearingJointsOnOneAxisAllTurn()
+	{
+		Structure s = twoLongBarsOnABearing();
+		s.place("top", LONG, new Vec3i(0, 0, 4), Rotation.IDENTITY);
+		s.join("upper", "top", new Vec3i(0, 0, 2), Direction.Z_PLUS, JointKind.ROTATING_BEARING);
+		assertEquals(List.of(), s.check(RECIPES));
 	}
 
 	/** A joint names its own parts "joint 0: double clicker" and so on: a placed part may not take such a name. */

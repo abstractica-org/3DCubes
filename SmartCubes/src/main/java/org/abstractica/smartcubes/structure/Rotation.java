@@ -1,5 +1,7 @@
 package org.abstractica.smartcubes.structure;
 
+import org.abstractica.javacsg.Geometry3D;
+import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.smartcubes.base.connection.ConnectionPoint;
 import org.abstractica.smartcubes.base.connection.Direction;
 
@@ -155,6 +157,28 @@ public final class Rotation
 	public int hashCode()
 	{
 		return Arrays.hashCode(m);
+	}
+
+	/** {@code g} turned by this rotation, in quarter turns about x, then y, then z. */
+	public Geometry3D apply(JavaCSG csg, Geometry3D g)
+	{
+		for (int x = 0; x < 4; x++)
+		{
+			for (int y = 0; y < 4; y++)
+			{
+				for (int z = 0; z < 4; z++)
+				{
+					Rotation r = about(Direction.Z_PLUS, z).after(about(Direction.Y_PLUS, y)).after(about(Direction.X_PLUS, x));
+					if (r.equals(this))
+					{
+						g = x == 0 ? g : csg.rotate3DX(csg.degrees(90 * x)).transform(g);
+						g = y == 0 ? g : csg.rotate3DY(csg.degrees(90 * y)).transform(g);
+						return z == 0 ? g : csg.rotate3DZ(csg.degrees(90 * z)).transform(g);
+					}
+				}
+			}
+		}
+		throw new IllegalStateException("No quarter turns make " + this);
 	}
 
 	/** The images of +x, +y and +z, e.g. {@code [+x, +y, +z]} for the identity. */

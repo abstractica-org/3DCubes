@@ -9,10 +9,12 @@ import org.abstractica.smartcubes.base.connection.Kind;
 import org.abstractica.smartcubes.base.connection.Turn;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * A small evaluator of the joint rule (PLAN.md, "The model behind phases 7–9", layer 4; Tog's ruling in
@@ -26,9 +28,15 @@ import java.util.Set;
  * axis only if every contact between them lies on that axis and lets it turn; a contact on the axis lets it turn if
  * either side is {@link Turn#FREE}. So a contact off the axis (a ball in a dimple, beside the clicker) holds.
  * <p>
+ * The thrust bearing has a little play between its two seats: kinds may be up to a stated play apart along their
+ * shared axis ({@link #MATES}); across it they must agree as the others do.
+ * <p>
  * Applied to a structure: parts that hold each other are one rigid body, and a rigid body acts as one part, so
  * the rule is applied again between bodies (their contacts together) until no two bodies hold each other. Two
- * parts in the same body are rigid; two bodies that touch turn about the axis their contacts share.
+ * parts in the same body are rigid; two bodies that touch turn about the axis their contacts share. Turns about one
+ * axis add up to a turn about that axis, so two bodies joined through others (the two sides of a bearing joint, which
+ * meet only through the bearing) turn about it too. Two bodies joined that way about two different axes
+ * could only do both by not moving at all: they hold each other.
  * <p>
  * A rotating joint that another join holds still (its two parts end up in one body, through a third part or a
  * second joint) is reported by {@link Structure#check}. Not found yet: a loop of rotating joints that locks (each
@@ -73,8 +81,14 @@ public final class JointRule
 		}
 	}
 
-	private static final Set<Set<Kind>> MATES = Set.of(Set.of(Kind.HOLE, Kind.CLICKER_TIP), Set.of(Kind.DIMPLE, Kind.BALL),
-			Set.of(Kind.CROSS_POCKET, Kind.CLICKER_BASE), Set.of(Kind.ROUND_POCKET, Kind.CLICKER_BASE));
+	/**
+	 * The kinds that go together, and how far apart along their axis (mm) the two points may be. 0 means at the same
+	 * position. The bearing has 0.1 mm of play to each plate's seat (see {@link JointRecipes}).
+	 */
+	private static final Map<Set<Kind>, Double> MATES = Map.of(Set.of(Kind.HOLE, Kind.CLICKER_TIP), 0.0,
+			Set.of(Kind.DIMPLE, Kind.BALL), 0.0, Set.of(Kind.CROSS_POCKET, Kind.CLICKER_BASE), 0.0,
+			Set.of(Kind.ROUND_POCKET, Kind.CLICKER_BASE), 0.0, Set.of(Kind.HOLE, Kind.INSERT_BOSS), 0.0,
+			Set.of(Kind.INSERT_POCKET, Kind.INSERT_KEY), 0.0, Set.of(Kind.BEARING_SEAT, Kind.BEARING), 0.1);
 
 	private final JavaCSG csg;
 	private final List<Placed> parts = new ArrayList<>();
@@ -131,9 +145,20 @@ public final class JointRule
 		throw new IllegalArgumentException("No part named " + name);
 	}
 
-	private static boolean mates(Kind a, Kind b)
+	private static boolean mates(ConnectionPoint a, ConnectionPoint b)
 	{
-		return a != b && MATES.contains(Set.of(a, b));
+		if (a.kind() == b.kind() || a.direction() != b.direction().opposite())
+		{
+			return false;
+		}
+		Double play = MATES.get(Set.of(a.kind(), b.kind()));
+		if (play == null || !Axis.of(a).equals(Axis.of(b)))
+		{
+			return false;
+		}
+		Direction d = a.direction();
+		double apart = Math.abs((a.x() - b.x()) * d.x + (a.y() - b.y()) * d.y + (a.z() - b.z()) * d.z);
+		return play == 0 ? apart == 0 : apart <= play + 1e-5;
 	}
 
 	/** Every contact between two different parts. */
@@ -148,8 +173,7 @@ public final class JointRule
 				{
 					for (ConnectionPoint pb : parts.get(b).points())
 					{
-						if (pa.x() == pb.x() && pa.y() == pb.y() && pa.z() == pb.z()
-								&& pa.direction() == pb.direction().opposite() && mates(pa.kind(), pb.kind()))
+						if (mates(pa, pb))
 						{
 							all.add(new Contact(a, b, pa, pb));
 						}
@@ -191,25 +215,80 @@ public final class JointRule
 		while (merged)
 		{
 			merged = false;
-			for (Map.Entry<List<Integer>, List<Contact>> e : between(body, contacts).entrySet())
+			Map<List<Integer>, List<Contact>> between = between(body, contacts);
+			for (Map.Entry<List<Integer>, List<Contact>> e : between.entrySet())
 			{
 				if (turnAxis(e.getValue()) == null)
 				{
-					int keep = Math.min(e.getKey().get(0), e.getKey().get(1));
-					int drop = Math.max(e.getKey().get(0), e.getKey().get(1));
-					for (int i = 0; i < body.length; i++)
-					{
-						if (body[i] == drop)
-						{
-							body[i] = keep;
-						}
-					}
+					merge(body, e.getKey());
 					merged = true;
 					break;
 				}
 			}
+			if (!merged)
+			{
+				List<Integer> held = heldByTwoAxes(between);
+				if (held != null)
+				{
+					merge(body, held);
+					merged = true;
+				}
+			}
 		}
 		return body;
+	}
+
+	private static void merge(int[] body, List<Integer> pair)
+	{
+		int keep = Math.min(pair.get(0), pair.get(1)), drop = Math.max(pair.get(0), pair.get(1));
+		for (int i = 0; i < body.length; i++)
+		{
+			if (body[i] == drop)
+			{
+				body[i] = keep;
+			}
+		}
+	}
+
+	/**
+	 * For each axis some bodies turn about, the bodies joined by such turns: each body's group, named by its smallest
+	 * body. Every pair in {@code between} must turn (none hold).
+	 */
+	private static Map<Axis, Map<Integer, Integer>> turningGroups(Map<List<Integer>, List<Contact>> between)
+	{
+		Map<Axis, Map<Integer, Integer>> groups = new LinkedHashMap<>();
+		for (Map.Entry<List<Integer>, List<Contact>> e : between.entrySet())
+		{
+			Map<Integer, Integer> group = groups.computeIfAbsent(turnAxis(e.getValue()), k -> new TreeMap<>());
+			int a = e.getKey().get(0), b = e.getKey().get(1);
+			int ga = group.getOrDefault(a, a), gb = group.getOrDefault(b, b);
+			group.put(a, ga);
+			group.put(b, gb);
+			int to = Math.min(ga, gb);
+			group.replaceAll((k, g) -> g == ga || g == gb ? to : g);
+		}
+		return groups;
+	}
+
+	/** Two bodies joined about two different axes, directly or through others, so neither turn can happen; or null. */
+	private static List<Integer> heldByTwoAxes(Map<List<Integer>, List<Contact>> between)
+	{
+		Set<List<Integer>> joined = new HashSet<>();
+		for (Map<Integer, Integer> group : turningGroups(between).values())
+		{
+			List<Integer> bodies = List.copyOf(group.keySet());
+			for (int i = 0; i < bodies.size(); i++)
+			{
+				for (int k = i + 1; k < bodies.size(); k++)
+				{
+					if (group.get(bodies.get(i)).equals(group.get(bodies.get(k))) && !joined.add(List.of(bodies.get(i), bodies.get(k))))
+					{
+						return List.of(bodies.get(i), bodies.get(k));
+					}
+				}
+			}
+		}
+		return null;
 	}
 
 	/** The contacts between each pair of different bodies, keyed by the pair (smaller body first). */
@@ -227,7 +306,10 @@ public final class JointRule
 		return m;
 	}
 
-	/** The axis two parts turn about against each other, or null when they are in one rigid body or do not touch. */
+	/**
+	 * The axis two parts turn about against each other, directly or through others turning about the same axis; null when
+	 * they are in one rigid body or no one axis joins them.
+	 */
 	public Axis turnAxisBetween(int a, int b)
 	{
 		int[] body = bodies();
@@ -235,7 +317,15 @@ public final class JointRule
 		{
 			return null;
 		}
-		return turnAxis(between(body, contacts()).get(List.of(Math.min(body[a], body[b]), Math.max(body[a], body[b]))));
+		for (Map.Entry<Axis, Map<Integer, Integer>> e : turningGroups(between(body, contacts())).entrySet())
+		{
+			Integer ga = e.getValue().get(body[a]);
+			if (ga != null && ga.equals(e.getValue().get(body[b])))
+			{
+				return e.getKey();
+			}
+		}
+		return null;
 	}
 
 	/** A readable account of the bodies and how they move against each other. */
