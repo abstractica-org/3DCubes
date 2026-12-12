@@ -6,6 +6,7 @@ import org.abstractica.smartcubes.base.Clickers;
 import org.abstractica.smartcubes.base.MadePart;
 import org.abstractica.smartcubes.base.bricks.BasicBricks;
 import org.abstractica.smartcubes.base.plates.PlatesOld;
+import org.abstractica.smartcubes.structure.JointRule;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

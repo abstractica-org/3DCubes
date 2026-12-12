@@ -1,7 +1,7 @@
 ---
 id: 2026-12-11-the-two-motor-bricks-are-each-printed
 title: The two motor bricks are each printed as several pieces in one file — should they declare their joins as one assembled brick, as separate pieces, or not yet?
-status: ruled
+status: done
 stakes: low
 confidence: 75
 opened: 2026-12-11
@@ -62,3 +62,7 @@ The two motor bricks declare no points and are listed as phase 7's exception bes
 ## Ruling
 
 **One assembled brick** (`one-assembled-brick`). Tog, 2026-12-12, from the project pages.
+
+## Done
+
+2026-12-12 (run 18): both bricks are one part, the assembled brick, with their points on it: the TT brick's two end cells (10 holes, 40 dimples) and the servo brick's mount (31 holes, 64 dimples). A layout step makes the print files, which are the same bytes as before. One correction to the problem above: the servo file holds three pieces, not five. The mount and the lower clamp halves are one body; the two upper halves are loose lids.

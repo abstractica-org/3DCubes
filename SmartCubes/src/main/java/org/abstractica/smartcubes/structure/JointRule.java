@@ -1,8 +1,12 @@
-package org.abstractica.smartcubes.base.connection;
+package org.abstractica.smartcubes.structure;
 
 import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.javacsg.Transform3D;
 import org.abstractica.smartcubes.base.MadePart;
+import org.abstractica.smartcubes.base.connection.ConnectionPoint;
+import org.abstractica.smartcubes.base.connection.Direction;
+import org.abstractica.smartcubes.base.connection.Kind;
+import org.abstractica.smartcubes.base.connection.Turn;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -13,40 +17,47 @@ import java.util.Set;
 /**
  * A small evaluator of the joint rule (PLAN.md, "The model behind phases 7–9", layer 4; Tog's ruling in
  * decisions/2026-12-11-should-a-connection-point-s-turn-rule-describe.md), working from declared points only.
+ * Written as test code in run 9 for Tog's three assemblies; main code since phase 8, so a {@link Structure} can be
+ * judged by it.
  * <p>
- * Parts are placed by a transform. Two placed parts touch where a point of one and a point of the other sit at
- * the same position, face opposite ways and are of kinds that go together (a clicker's tip in a hole, a ball in
- * a dimple, a clicker's base in a pocket). The rule: two parts can turn about an axis only if every contact
- * between them lies on that axis and lets it turn; a contact on the axis lets it turn if either side is
- * {@link Turn#FREE}. So a contact off the axis (a ball in a dimple, beside the clicker) holds.
+ * Parts are placed by a transform, or given with their points already moved. Two placed parts touch where a point of
+ * one and a point of the other sit at the same position, face opposite ways and are of kinds that go together (a
+ * clicker's tip in a hole, a ball in a dimple, a clicker's base in a pocket). The rule: two parts can turn about an
+ * axis only if every contact between them lies on that axis and lets it turn; a contact on the axis lets it turn if
+ * either side is {@link Turn#FREE}. So a contact off the axis (a ball in a dimple, beside the clicker) holds.
  * <p>
  * Applied to a structure: parts that hold each other are one rigid body, and a rigid body acts as one part, so
  * the rule is applied again between bodies (their contacts together) until no two bodies hold each other. Two
  * parts in the same body are rigid; two bodies that touch turn about the axis their contacts share.
  * <p>
- * It does not find a loop of rotating joints that locks, or a joint another join holds still through a third
- * body; that is the structure check of phase 8.
+ * A rotating joint that another join holds still (its two parts end up in one body, through a third part or a
+ * second joint) is reported by {@link Structure#check}. Not found yet: a loop of rotating joints that locks (each
+ * pair of bodies may turn, the loop as a whole cannot).
  */
-final class JointRule
+public final class JointRule
 {
 	/** A part placed in the structure, and its points moved there. */
-	record Placed(String name, List<ConnectionPoint> points)
+	public record Placed(String name, List<ConnectionPoint> points)
 	{
+		public Placed
+		{
+			points = List.copyOf(points);
+		}
 	}
 
 	/** Two points of two parts that join. */
-	record Contact(int a, int b, ConnectionPoint pa, ConnectionPoint pb)
+	public record Contact(int a, int b, ConnectionPoint pa, ConnectionPoint pb)
 	{
-		boolean letsTurn()
+		public boolean letsTurn()
 		{
 			return pa.turn() == Turn.FREE || pb.turn() == Turn.FREE;
 		}
 	}
 
 	/** An axis line: its direction (one of three) and the two coordinates across it. */
-	record Axis(int along, double u, double v)
+	public record Axis(int along, double u, double v)
 	{
-		static Axis of(ConnectionPoint p)
+		public static Axis of(ConnectionPoint p)
 		{
 			Direction d = p.direction();
 			int along = d.x != 0 ? 0 : d.y != 0 ? 1 : 2;
@@ -68,13 +79,20 @@ final class JointRule
 	private final JavaCSG csg;
 	private final List<Placed> parts = new ArrayList<>();
 
-	JointRule(JavaCSG csg)
+	/** A rule whose parts are placed by transforms ({@link #place(String, MadePart, Transform3D...)}). */
+	public JointRule(JavaCSG csg)
 	{
 		this.csg = csg;
 	}
 
+	/** A rule whose parts come with their points already moved ({@link #place(String, List)}). */
+	public JointRule()
+	{
+		this(null);
+	}
+
 	/** Places a part, moved by the steps in order; returns its index. */
-	int place(String name, MadePart part, Transform3D... steps)
+	public int place(String name, MadePart part, Transform3D... steps)
 	{
 		List<ConnectionPoint> moved = new ArrayList<>();
 		for (ConnectionPoint p : part.points())
@@ -85,13 +103,32 @@ final class JointRule
 			}
 			moved.add(p);
 		}
-		parts.add(new Placed(name, moved));
+		return place(name, moved);
+	}
+
+	/** Places a part whose points are already where it sits; returns its index. */
+	public int place(String name, List<ConnectionPoint> points)
+	{
+		parts.add(new Placed(name, points));
 		return parts.size() - 1;
 	}
 
-	String name(int i)
+	public String name(int i)
 	{
 		return parts.get(i).name();
+	}
+
+	/** The index of the part of that name; fails if there is none. */
+	public int index(String name)
+	{
+		for (int i = 0; i < parts.size(); i++)
+		{
+			if (parts.get(i).name().equals(name))
+			{
+				return i;
+			}
+		}
+		throw new IllegalArgumentException("No part named " + name);
 	}
 
 	private static boolean mates(Kind a, Kind b)
@@ -100,7 +137,7 @@ final class JointRule
 	}
 
 	/** Every contact between two different parts. */
-	List<Contact> contacts()
+	public List<Contact> contacts()
 	{
 		List<Contact> all = new ArrayList<>();
 		for (int a = 0; a < parts.size(); a++)
@@ -124,9 +161,9 @@ final class JointRule
 	}
 
 	/** The axis the contacts let turn about, or null when they hold (or there are none). */
-	static Axis turnAxis(List<Contact> contacts)
+	public static Axis turnAxis(List<Contact> contacts)
 	{
-		if (contacts.isEmpty())
+		if (contacts == null || contacts.isEmpty())
 		{
 			return null;
 		}
@@ -142,7 +179,7 @@ final class JointRule
 	}
 
 	/** The rigid bodies: for each part, the index of its body (the smallest part index in it). */
-	int[] bodies()
+	public int[] bodies()
 	{
 		int[] body = new int[parts.size()];
 		for (int i = 0; i < body.length; i++)
@@ -176,7 +213,7 @@ final class JointRule
 	}
 
 	/** The contacts between each pair of different bodies, keyed by the pair (smaller body first). */
-	Map<List<Integer>, List<Contact>> between(int[] body, List<Contact> contacts)
+	public Map<List<Integer>, List<Contact>> between(int[] body, List<Contact> contacts)
 	{
 		Map<List<Integer>, List<Contact>> m = new LinkedHashMap<>();
 		for (Contact c : contacts)
@@ -190,8 +227,19 @@ final class JointRule
 		return m;
 	}
 
+	/** The axis two parts turn about against each other, or null when they are in one rigid body or do not touch. */
+	public Axis turnAxisBetween(int a, int b)
+	{
+		int[] body = bodies();
+		if (body[a] == body[b])
+		{
+			return null;
+		}
+		return turnAxis(between(body, contacts()).get(List.of(Math.min(body[a], body[b]), Math.max(body[a], body[b]))));
+	}
+
 	/** A readable account of the bodies and how they move against each other. */
-	String describe()
+	public String describe()
 	{
 		int[] body = bodies();
 		StringBuilder sb = new StringBuilder();

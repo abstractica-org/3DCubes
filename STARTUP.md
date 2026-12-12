@@ -1,10 +1,10 @@
 # STARTUP — 3dcubes
 
-Handoff from driven run 17 (2026-12-11, session 29dbf2da): phase 7 for the printer foot, name plates and motor adapters merged; the two motor bricks wait on Tog. Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0017.md` first.
+Handoff from driven run 18 (2026-12-11 session 0dad3321, finished 2026-12-12 session ffb04f6f): Tog ruled the motor bricks, which closed phase 7 and with it phase 8's gate; the bricks and phase 8's first step are merged in one pull request (#34). Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0018.md` first.
 
 ## Where it stands
 
-- Phases 1–6 done. **Phase 7: bars, clickers (run 8), plates (run 9), diagonal braces (run 10), the bearing joint (run 11), the axles (run 12) the bearing housing (run 13: `BBExtension`, rings A–D, `BBSingleSupportPlate`) the thin spacer (run 14: `BBSpacer`, two `AXLE_HOLE`s, HALF, by hand in `BBAxlesAndPlatesOld.bbThinSpacerPart`) the axle lock (run 15: `BBAxlesAndPlates.axleLockPart`, one `AXLE_LOCK`) the wheel and tyre (run 16: `Wheels.wheelPart`, `tirePart`), and the printer foot, name plates and motor adapters (run 17: `PrinterStand.printerStandPart`, `NamePlate.namePlatePart`, `Features.ttMotorAxleAdapterPart`, `servoMotorClickerPart`, `servoMotorAxleMountPart`, `servoMotorBallBearingClickerPart`) declare their points. Left: the two motor bricks (decision record below).**
+- Phases 1–7 done. **Phase 7: bars, clickers (run 8), plates (run 9), diagonal braces (run 10), the bearing joint (run 11), the axles (run 12) the bearing housing (run 13: `BBExtension`, rings A–D, `BBSingleSupportPlate`) the thin spacer (run 14: `BBSpacer`, two `AXLE_HOLE`s, HALF, by hand in `BBAxlesAndPlatesOld.bbThinSpacerPart`) the axle lock (run 15: `BBAxlesAndPlates.axleLockPart`, one `AXLE_LOCK`) the wheel and tyre (run 16: `Wheels.wheelPart`, `tirePart`), and the printer foot, name plates and motor adapters (run 17: `PrinterStand.printerStandPart`, `NamePlate.namePlatePart`, `Features.ttMotorAxleAdapterPart`, `servoMotorClickerPart`, `servoMotorAxleMountPart`, `servoMotorBallBearingClickerPart`) declare their points, and the two motor bricks (run 18: `TTMotorBrick8x1x1Bolts.madePart`, `MG996RBrick.madePart`, the assembled brick; `MadePart.printLayout` is the print file).**
   - Run 17: the name plates' text inlays declare none. New kinds `CLICKER_TAIL` (servo clicker's tail end, z = -4, -z, HALF) and `TAIL_SLOT` (servo adapter's slot floor, z = 5.6, +z, HALF), in `MotorAndBambuConnectionsTest.MOTOR_KINDS`. Three probes made stricter after scans found false fits: `HOLE` wants room 0.2–2 mm past the opening (blind hole's cone), `CLICKER_TIP` room round the base's neck (TT adapter's long tail), `AXLE_HOLE` room at 45°, radius 3.3 (servo spline hole). The motor adapters mix scaled and fixed sizes; only scale 1 is checked for them.
   - Run 14 narrowed the `AXLE_HOLE` probe's wall band to 1–1.3 mm in (was 1–2) so the 1.4 mm spacer fits; it cannot start nearer the face (the inserts' coned top fails). `ProbesCanFailTest.axleHoleProbe_…` proves wrong washers are still rejected.
   - Model: in `base/connection/` (`ConnectionPoint` = `Kind` + position + `Direction` + `Turn`; `Feature` = shape + points) and `base/MadePart`.
@@ -28,12 +28,12 @@ Handoff from driven run 17 (2026-12-11, session 29dbf2da): phase 7 for the print
   - `WheelConnectionsTest`: scans near the axis only (holes and dimples within 16 mm, rim and tyre within 8 mm); the `RIM`/`TYRE` probes reach about 97 mm out and use the 200 mm wheel's sizes.
   - Scale 0.5 for the core parts; the bearing parts take no scale.
   - `ThreeAssembliesTest`.
-  - `ShapeCheck`: 110 parts, zero tolerance. Runs 9–17 all the same bytes.
+  - `ShapeCheck`: 110 parts, zero tolerance. Runs 9–18 all the same bytes.
   - Limits: `knowledge/connections/proofs/`.
-- Turn rule (ruled 2026-12-11): the symmetry of the touching surface. `JointRule` (test code) does not detect locking loops (phase 8).
-- From `SmartCubes/`: `mvn -q -o verify` runs **317 tests in about 11 minutes**, with no OpenSCAD needed.
+- Turn rule (ruled 2026-12-11): the symmetry of the touching surface. `JointRule` (main code, `structure/`) does not detect locking loops (phase 8).
+- From `SmartCubes/`: `mvn -q -o verify` runs **526 tests in about 19 minutes**, with no OpenSCAD needed.
   - It takes over 10 minutes, so run it with `run_in_background` and a timeout above the 10-minute default.
-  - Never `pkill -f` a pattern that is also in your own command line: it kills itself.
+  - Never `pkill -f` or wait on `pgrep -f`: the pattern matches your own command line (a wait then never ends), and other projects' Maven builds run on this machine at the same time. Kill by pid.
 - Generate (Manifold, into `build/parts/`): `mvn -q -o compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java -Dexec.mainClass=org.abstractica.smartcubes.Generate [-Dexec.args="[--backend openscad] [<path substring>|--list]"]`.
   - ShapeCheck works the same way, with `-Dexec.mainClass=org.abstractica.smartcubes.baseline.ShapeCheck -Dexec.args="save <dir>"` or `"compare <before> <after>"`.
   - Save "before" from a `git worktree add /tmp/x origin/main`, and "after" from a worktree of the branch, so it does not share `target/` with a running verify.
@@ -47,9 +47,17 @@ Handoff from driven run 17 (2026-12-11, session 29dbf2da): phase 7 for the print
 - README is at the 400-word limit (`kt check` fails at 401): trim when you change it.
 - Session logs are git-ignored here (public repo); crystallized markers live only on disk.
 
+## Phase 8, first step (run 18)
+
+- `SmartCubes/src/main/java/org/abstractica/smartcubes/structure/`: `Vec3i` (cells or quarter cells), `Rotation` (the 24), `Placement` (a part in whole cells, turned about its first cell's centre (12,12,12)·scale), `PlacedPart` (quarter-cell lattice, what recipes place), `Joint(a, b, cell, toward, kind)` (b's cell = cell + 2·toward; b turns), `JointKind`, `JointRecipes` (fixed, plain; bearing throws), `Structure` (`rule()`, `check()`), `JointRule` (moved from test code). Facts: `knowledge/structures/`.
+- The quarter turn is not stored (read from placements) — pending `decisions/2026-12-11-should-a-joint-in-a-saved-structure.md`.
+- Tests: `JointRecipesTest` (192), `StructureCheckTest` (7), `RotationAndPlacementTest` (3).
+- Nit left: two assertions in `JointRecipesTest` (around line 168) that cannot fail.
+- Lessons: a phase waiting on Tog holds back every later phase; a run's handoff cannot open that gate. `decide` and the pages answer records on `main` only: a record on a branch that does not merge cannot be ruled, so land it by its own pull request before ending `blocked`. Tog may rule just after a run starts: `git fetch` before concluding nothing is ruled.
+
 ## Open decision records (Tog's)
 
-- `decisions/2026-12-11-the-two-motor-bricks-are-each-printed.md` — the TT motor brick and the servo brick are each several bolted pieces in one print file: declare their joins as one assembled brick (recommended, 75), as separate pieces, or not yet. If unruled: they declare none, phase 8 goes ahead.
+- `decisions/2026-12-11-should-a-joint-in-a-saved-structure.md` — quarter turn read from placements (recommended, 80), stored in the joint, or both. Saving to files waits on it; the rest of phase 8 does not.
 
 ## Later questions, Tog's, not yet records
 
@@ -58,8 +66,8 @@ Handoff from driven run 17 (2026-12-11, session 29dbf2da): phase 7 for the print
 
 ## Next run's scope
 
-1. If Tog has ruled the motor-brick record, carry it out (one pull request, `ShapeCheck` zero difference, fresh review). The TT brick's bar joins are all on its bottom piece's two end cells (x = 32 and -80): holes along x, y, z and dimples at (±8, ±8) on every face; the lid joins only the motor and bolts. The servo brick's mount is a 5×3-cell brick of holes and dimples; its four clamp halves join only the servo, its bearing and bolts.
-2. Then phase 7's "done" in `PLAN.md`'s progress (the motor bricks as the stated exception if he chose "not yet" or has not ruled), and **phase 8** starts: read `PLAN.md`'s phase 8 and "The model behind phases 7–9" and plan its first step — structures of parts in cells joined by fixed or turning joints, saved as files, with the printer stand as the test. A decision record first where the plan names one.
+1. Phase 8's next step: the bearing joint's recipe (`BBPlate` + 16 mm thrust bearing + `BBPlate`, 7.8 mm in the 8 mm half cell, per grid size; the axle and inserts as `PLAN.md` says), with its tests and `Structure.check` no longer reporting it as uncheckable. Then the overlap check (Manifold). `JointRecipesTest` shows the pattern.
+2. If the quarter-turn record is ruled, carry it out: saving a structure to a file, then the printer stand as one.
 3. If Tog answers either glance (the axle lock's point in run 15's report, the tyre's FREE turn in run 16's), carry it out.
 4. Optional: a `HOLE` probe that checks the click ridge; colours for the new kinds in `points.py`.
 

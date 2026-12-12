@@ -1,7 +1,7 @@
 ---
 type: project-node
-summary: "Open before declaring a part's connection points (phase 7) — the ruled point model, the Features helpers returning shape and points, the wheel, tyre, motor adapters, printer stand and name plates. Two children — proofs and bearings."
-verified: 2026-12-11
+summary: "Open before declaring a part's connection points (phase 7) — the ruled point model, the Features helpers returning shape and points, the wheel, tyre, motor bricks and adapters, printer stand and name plates. Two children — proofs and bearings."
+verified: 2026-12-12
 ---
 
 # Connection points (phase 7)
@@ -12,7 +12,7 @@ bars and the clickers, run 9 for the plates, run 10 for the diagonal braces, run
 bearing joint's plates, inserts and bearing stand-in, run 12 for the axles, run 13 for the bearing
 housing, its rings and support plate (their facts: `bearings/`), run 14 for the thin spacer, run 15 for the axle lock,
 run 16 for the wheel and tyre (phase 7's last family), run 17 for the single-piece motor adapters, the printer stand
-and the name plates.
+and the name plates, run 18 for the two motor bricks: every part in the catalogue is done (`PlateOfCorners` and the text inlays declare none, on purpose).
 
 ## The model (`base/connection/`, `base/MadePart`)
 
@@ -50,7 +50,14 @@ and the name plates.
   base plane then meets the adapter's top, 9.6); `ServoBallBearingClicker` base and tip facing -z at -9 and -13. All but
   the adapter print turned 90° about x. Where a part meets a bought one (D shaft, spline, 22 mm bearing, the printer's
   foot): no point. `PrinterStand`: four blind `HOLE`s and 16 `DIMPLE`s on its bottom face; `NamePlateP1S_n`: two rows
-  of `BALL`s on top and two `CROSS_POCKET`s, as a plate; the `TextP1S_n` inlays declare none (fused in the print). The older `Part` interface (motor bricks; the plate instances keep it as a thin wrapper over `madePart`) grows into this later.
+  of `BALL`s on top and two `CROSS_POCKET`s, as a plate; the `TextP1S_n` inlays declare none (fused in the print). The older `Part` interface is a thin wrapper over `madePart` for the motor bricks and the plate instances.
+- The motor bricks (run 18): each file holds several pieces bolted into one brick, and Tog ruled (2026-12-12) that the part is
+  the assembled brick. Its `shape` and points are the assembled one's; `MadePart.printLayout` is the pieces on the bed, what
+  the STL holds (`null` for every other part). Both sit in the bars' frame, first cell centred on (12, 12, 12), so a structure
+  places them like a bar. `TTMotorBrick8x1x1Bolts.madePart`: an 8 by 1 by 1 bar with points on its two end cells only.
+  `MG996RBrick.madePart`: a mount of 1 by 5 by 3 cells, its arms reaching on along +x from x = 24, where it has no points.
+  The servo file is three bodies: the mount with both lower clamp halves, and two lids. A hole open at one end only keeps
+  that end's point (`Feature.onlyFacing`). `TTMotorBrick8x1x1` (no bolts, never printed) declares none.
 
 ## The proofs
 
