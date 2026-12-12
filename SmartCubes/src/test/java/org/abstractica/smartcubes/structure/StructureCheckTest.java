@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -103,5 +104,14 @@ class StructureCheckTest
 		s.place("upper", LONG, new Vec3i(0, 0, 2), Rotation.IDENTITY);
 		s.join("lower", "upper", Vec3i.ZERO, Direction.Z_PLUS, JointKind.ROTATING_BEARING);
 		assertEquals(List.of("joint 0: the bearing joint has no recipe yet, so it cannot be checked"), s.check(RECIPES));
+	}
+
+	/** A joint names its own parts "joint 0: double clicker" and so on: a placed part may not take such a name. */
+	@Test
+	void aPartMayNotTakeAJointPartsName()
+	{
+		Structure s = new Structure(1.0);
+		assertThrows(IllegalArgumentException.class, () -> s.place("joint 0: double clicker", LONG, Vec3i.ZERO, Rotation.IDENTITY));
+		s.place("joint cover", LONG, Vec3i.ZERO, Rotation.IDENTITY);
 	}
 }

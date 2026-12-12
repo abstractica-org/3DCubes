@@ -45,8 +45,13 @@ public final class Structure
 		return cellSize() / 4;
 	}
 
+	/** Places a part; its name must be its own, and not one a joint's parts could have ({@link #jointPrefix}). */
 	public Placement place(String name, MadePart part, Vec3i cell, Rotation rotation)
 	{
+		if (name.matches("joint \\d+: .*"))
+		{
+			throw new IllegalArgumentException("The name " + name + " is kept for a joint's own parts");
+		}
 		for (Placement p : placements)
 		{
 			if (p.name().equals(name))
