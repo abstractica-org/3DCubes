@@ -292,3 +292,4 @@ the editor.
   adds up turns about one axis through other parts, so two joints on
   different axes hold each other also through a bearing. The structure check
   reports any two parts that overlap (Manifold). No part's code changed.
+  `mvn verify`: 581 tests.

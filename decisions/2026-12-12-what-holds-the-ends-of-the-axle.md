@@ -3,7 +3,7 @@ id: 2026-12-12-what-holds-the-ends-of-the-axle
 title: What holds the ends of the axle that keeps a ball-bearing joint together?
 status: proposed
 stakes: medium
-confidence: 75
+confidence: 70
 opened: 2026-12-12
 repo: 3dcubes
 by: 01576f0a-54f4-41a8-9077-b216f5de7266
@@ -26,7 +26,7 @@ I tried the axle lengths in code, measured between head and snap end. The printe
 - Fits by the numbers with 0.4 mm of play in total, with the printed Axle9 (or Axle7) for two one-cell bars
 - The same arrangement suits the printed 37.2 mm axle (one 24 mm bar) and the 101.2 mm ones (an 88 mm stack)
 - The axle's ends rest on bearings, so it turns easily even when the joint is pulled
-- The snap end gets its best grip: it is 9.3 mm wide and the bearing's hole 8.4 mm, so it catches by about 0.45 mm on each side
+- The snap end gets its best grip: it is 9.3 mm wide and the bearing's hole 8.4 mm (the printed stand-in's size in the code, not measured on a real bearing), so it catches by about 0.45 mm on each side
 
 **Cons:**
 - Three bearings and four bearing plates for one joint
@@ -51,9 +51,10 @@ I tried the axle lengths in code, measured between head and snap end. The printe
 - Needs only one bearing
 - Fits the printed Axle6 (61.2 mm)
 - A 10.1 mm axle head (Axle6 has one) rests well on the insert, 0.55 mm on each side
+- With the thin spacer you have printed (BBSpacer) under the snap end, that end catches by about 0.5 mm on each side too, and the play drops to 1.0 mm
 
 **Cons:**
-- The snap end barely catches here too: the insert's hole is 9 mm, so 0.15 mm on each side
+- Without that spacer the snap end barely catches: the insert's hole is 9 mm, so 0.15 mm on each side
 - 2.4 mm of play unless a thin spacer is added
 - The axle's ends rub on plastic, with no bearing to take the pull between the bars
 
@@ -69,7 +70,7 @@ I tried the axle lengths in code, measured between head and snap end. The printe
 
 ## Recommendation
 
-It holds the axle best: the snap end catches by about 0.45 mm on each side, against 0.15 mm in the other two. It also fits most closely, with 0.4 mm of play against 2.4 mm, and keeps the joint turning easily when the bars are pulled apart. It works with an axle you have printed, but so does the plate and insert without outer bearings (Axle6), which is cheaper, so the lengths alone do not prove which one you designed. That is why I am not more certain. The cost in bearings is real: if you use a simpler way in practice, say so, because your built joints outrank my numbers. In all cases the axle would be worked out from the bars it passes through, since the same joint needs a longer axle when the bars are thicker. If you have a built joint at hand, one sentence on what its axle's head rests on settles this.
+It holds the axle best: the snap end catches by about 0.45 mm on each side, against 0.15 mm in the other two (a thin spacer under the snap end evens this out for the plate and insert). It also fits most closely, with 0.4 mm of play against 1.0 mm with that spacer and 2.4 mm without, and keeps the joint turning easily when the bars are pulled apart. It works with an axle you have printed, but so does the plate and insert without outer bearings (Axle6), which is cheaper, so the lengths alone do not prove which one you designed. That is why I am not more certain. The cost in bearings is real: if you use a simpler way in practice, say so, because your built joints outrank my numbers. In all cases the axle would be worked out from the bars it passes through, since the same joint needs a longer axle when the bars are thicker. If you have a built joint at hand, one sentence on what its axle's head rests on settles this.
 
 ## If nothing is decided
 
