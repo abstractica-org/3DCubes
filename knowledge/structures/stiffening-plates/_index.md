@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open before changing or adding a stiffening plate round a joint — which four plates there are and where each sits, why whole-cell parts never block one, how its tile stands in for another joint's plate, and what is left out."
+summary: "Open before changing or adding a stiffening plate round a joint — the four plates and where each sits, what can block one, how its tile stands in for another joint's plate, and what is left out."
 verified: 2026-12-12
 ---
 
@@ -28,10 +28,10 @@ A joint along one axis has 36 such places (4 long, 16 side, 8 inside, 8 outside)
 ## Facts
 
 - Plates are chosen by whoever builds, never added by the recipe. `stiffenersThatFit` lists what there is room for, each alone; none for a rotating joint, which any of them holds still (`check` says so if one is put there).
-- A part placed in whole cells is never in a plate's way: the plate lies in the half cell the grid leaves free. What can be in the way is another joint's plates an odd number of cells along, or another stiffening plate.
+- A bar placed in whole cells is never in a plate's way: one that reached into the plate would also reach into the bar under it. A diagonal brace can: its 45° face reaches into the half cell (run 21's reviewer built one that overlaps a long plate by 192 mm³). So can another joint's own parts an odd number of cells along, and another stiffening plate.
 - A tile may lie on a face another joint uses, if its pocket is the one that joint's own plate has there. The tile then replaces the plate, and the joint's double clicker goes through it instead of a base clicker. A cross tile replaces a square plate (the same shape), a round one the turn plate, which still turns. Nothing replaces a bearing plate. `check` names every other case.
 - A base clicker in a round pocket can spin in its hole. It is its own body in the joint rule, and that is harmless: the plate's balls hold the parts.
-- The side and outside corners reach 4 mm past their last tile, so two of them meet halfway across the 8 mm between neighbouring tiles.
+- The side, inside and outside corners reach 4 mm past their last tile, so two of them meet halfway across the 8 mm between neighbouring tiles.
 
 ## Left out
 

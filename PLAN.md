@@ -302,5 +302,6 @@ the editor.
   corner), each with its base clickers, and the structure lists the ones
   there is room for. A plate's tile can stand in for another joint's own
   plate. Picture: `docs/pictures/phase-8/stiffening-plates.png`. No part's
-  code changed. What is left of phase 8 waits on the two open records in
-  `decisions/` (the axle's ends, the quarter turn in a saved structure).
+  code changed. What is left of phase 8 waits on three open records in
+  `decisions/` (the axle's ends, the quarter turn in a saved structure, the
+  printer stand's layout).

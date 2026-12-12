@@ -1,6 +1,6 @@
 # STARTUP — 3dcubes
 
-Handoff from driven run 20 (2026-12-12, session 7ae7247b): the structure check reports loops of turning joints that lock, and a structure gives its parts list and print files. Two questions still wait on Tog. Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0020.md` first.
+Handoff from driven run 21 (2026-12-12, session 3128c3bc): a joint can be given stiffening plates, and the structure lists those that fit. Everything left in phase 8 waits on the three open records. Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0021.md` first.
 
 ## Where it stands
 
@@ -28,10 +28,10 @@ Handoff from driven run 20 (2026-12-12, session 7ae7247b): the structure check r
   - `WheelConnectionsTest`: scans near the axis only (holes and dimples within 16 mm, rim and tyre within 8 mm); the `RIM`/`TYRE` probes reach about 97 mm out and use the 200 mm wheel's sizes.
   - Scale 0.5 for the core parts; the bearing parts take no scale.
   - `ThreeAssembliesTest`.
-  - `ShapeCheck`: 110 parts, zero tolerance. Runs 9–18 all the same bytes; runs 19 and 20 touched no part's code, so it was not run.
+  - `ShapeCheck`: 110 parts, zero tolerance. Runs 9–18 all the same bytes; runs 19–21 touched no part's code, so it was not run.
   - Limits: `knowledge/connections/proofs/`.
 - Turn rule (ruled 2026-12-11): the symmetry of the touching surface. `JointRule` (main code, `structure/`) asks `TurningLoops` about locking loops (run 20).
-- From `SmartCubes/`: `mvn -q -o verify` runs **608 tests in about 19 minutes**, with no OpenSCAD needed.
+- From `SmartCubes/`: `mvn -q -o verify` runs **625 tests in about 20 minutes**, with no OpenSCAD needed.
   - It takes over 10 minutes, so run it with `run_in_background` and a timeout above the 10-minute default.
   - Never `pkill -f` or wait on `pgrep -f`: the pattern matches your own command line (a wait then never ends), and other projects' Maven builds run on this machine at the same time. Kill by pid.
 - Generate (Manifold, into `build/parts/`): `mvn -q -o compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java -Dexec.mainClass=org.abstractica.smartcubes.Generate [-Dexec.args="[--backend openscad] [<path substring>|--list]"]`.
@@ -47,22 +47,25 @@ Handoff from driven run 20 (2026-12-12, session 7ae7247b): the structure check r
 - README is at the 400-word limit (`kt check` fails at 401): trim when you change it.
 - Session logs are git-ignored here (public repo); crystallized markers live only on disk.
 
-## Phase 8 so far (runs 18–20)
+## Phase 8 so far (runs 18–21)
 
 - `SmartCubes/src/main/java/org/abstractica/smartcubes/structure/`: `Vec3i` (cells or quarter cells), `Rotation` (the 24), `Placement` (a part in whole cells, turned about its first cell's centre (12,12,12)·scale), `PlacedPart` (quarter-cell lattice, what recipes place), `Joint(a, b, cell, toward, kind)` (b's cell = cell + 2·toward; b turns), `JointKind`, `JointRecipes` (fixed, plain, bearing without its axle), `Structure` (`rule()`, `check()`, `overlaps()`), `JointRule` (moved from test code). Facts: `knowledge/structures/`.
 - The quarter turn is not stored (read from placements) — pending `decisions/2026-12-11-should-a-joint-in-a-saved-structure.md`.
 - Run 19: `PlacedPart.lift` (mm, for the bearing parts) and `PlacedPart.solid`; `JointRule` composes turns about one axis through other parts; `check()` includes `overlaps()`. Parts at resolution 32 or finer.
 - Run 20: `TurningLoops` (a numerical search; used by `JointRule.lockedByLoop` and `Structure.check`) and `PartsList` (counts, `text()`, `save(csg, dir)`). Read `knowledge/structures/locking-loops/` before changing a constant: four reviews rejected four versions on single cases, and only counting errors on random families with a known answer settled it. Its known weak spots are listed there. Do not go on tuning it without a real structure that it gets wrong.
+- Run 21: `Stiffener` (four plates, chosen per joint with `Structure.stiffen(i, s)`; `stiffenersThatFit(i, recipes)` lists them). A tile may stand in for another joint's square or turn plate. Read `knowledge/structures/stiffening-plates/` first. The longer plates and `SquarePlate` are left out (they lie over several joints).
 - A bearing joint passes `check()` though nothing holds it along its axis: a known gap until the axle is ruled (the parts list says the axle is missing).
-- Tests (`structure/`, about 40 s: `-Dtest='org.abstractica.smartcubes.structure.*Test'`): `JointRecipesTest`, `BearingRecipeTest`, `StructureCheckTest`, `OverlapTest`, `RotationAndPlacementTest`, `TurningLoopsTest`, `PartsListTest`. Facts and what was broken on purpose: `knowledge/structures/proofs/`.
+- Tests (`structure/`, about 80 s: `-Dtest='org.abstractica.smartcubes.structure.*Test'`): `JointRecipesTest`, `BearingRecipeTest`, `StructureCheckTest`, `OverlapTest`, `RotationAndPlacementTest`, `TurningLoopsTest`, `PartsListTest`, `StiffenerTest`. Facts and what was broken on purpose: `knowledge/structures/proofs/`.
 - Nit left: two assertions in `JointRecipesTest` (around line 168) that cannot fail.
 - Lessons: a phase waiting on Tog holds back every later phase; a run's handoff cannot open that gate. `decide` and the pages answer records on `main` only: a record on a branch that does not merge cannot be ruled, so land it by its own pull request before ending `blocked`. Tog may rule just after a run starts: `git fetch` before concluding nothing is ruled.
 
 ## Open decision records (Tog's)
 
-- `decisions/2026-12-11-should-a-joint-in-a-saved-structure.md` — quarter turn read from placements (recommended, 80), stored in the joint, or both. Saving to files waits on it; the rest of phase 8 does not.
+- `decisions/2026-12-11-should-a-joint-in-a-saved-structure.md` — quarter turn read from placements (recommended, 80), stored in the joint, or both. Saving to files, and so the printer stand, waits on it.
 
 - `decisions/2026-12-12-what-holds-the-ends-of-the-axle.md` — a plate and bearing on each outer face (recommended, 70), the holes' own ridge, a plate and insert, or axles placed by hand. The bearing joint's axle waits on it.
+
+- `decisions/2026-12-12-what-does-your-printer-stand-look-like.md` — the printer stand's layout: Tog describes it (recommended, 85), a run designs one, or another structure. The end of phase 8 waits on it.
 
 ## Later questions, Tog's, not yet records
 
@@ -71,9 +74,8 @@ Handoff from driven run 20 (2026-12-12, session 7ae7247b): the structure check r
 
 ## Next run's scope
 
-1. If a record above is ruled, carry it out: the axle (its length from the parts it passes through; a check that a bearing joint has one), or saving a structure to a file and then the printer stand as one.
-2. Otherwise, the one piece of phase 8 that waits on nothing: the stiffening plates round a fixed joint (corner and side plates where the layout allows). Which plates fit round which joint is partly Tog's design: read the print projects and `docs/parts.md` first, and ask with a record if the choice is not clear from the plates themselves.
-   After that, phase 8 waits on the two records: if neither is ruled and the plates are done, end `blocked` on them.
+1. Carry out the ruled records: the axle (its length from the parts it passes through; a check that a bearing joint has one), and saving a structure to a file with each joint's kind and stiffening plates, then the printer stand as one. The printer stand's layout is not in the repo (only its foot, `PrinterStand`): `decisions/2026-12-12-what-does-your-printer-stand-look-like.md` asks for it.
+2. If neither is ruled, nothing in phase 8 is left to do without Tog: end `blocked` on all the open ones, do not invent work.
 3. If Tog answers either glance (the axle lock's point in run 15's report, the tyre's FREE turn in run 16's), carry it out.
 4. Optional: a `HOLE` probe that checks the click ridge; colours for the new kinds in `points.py`.
 

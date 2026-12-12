@@ -213,8 +213,21 @@ class StiffenerTest
 		assertEquals(Set.of(Stiffener.longPlate(Y_PLUS), Stiffener.longPlate(Y_MINUS)), Set.copyOf(t.stiffenersThatFit(0, RECIPES)));
 	}
 
+	/** A joint elsewhere without its holes is that joint's problem: the plates that fit are the same. */
+	@Test
+	void aProblemElsewhereDoesNotHideThePlatesThatFit()
+	{
+		Structure s = ell(1, Z_PLUS, X_PLUS, false, JointKind.FIXED);
+		List<Stiffener> fit = s.stiffenersThatFit(0, RECIPES);
+		s.place("far one", CUBE, new Vec3i(20, 0, 0), Rotation.IDENTITY);
+		s.place("far two", CUBE, new Vec3i(25, 0, 0), Rotation.IDENTITY);
+		s.join("far one", "far two", new Vec3i(20, 0, 0), X_PLUS, JointKind.FIXED);
+		assertFalse(s.jointProblems().isEmpty());
+		assertEquals(fit, s.stiffenersThatFit(0, RECIPES));
+	}
+
 	/**
-	 * Parts in whole cells leave the plates their half cell; what can be in the way is another joint's own plate. A
+	 * Bars in whole cells leave the plates their half cell; what can be in the way is another joint's own plate. A
 	 * second cube three cells along, fixed to the bar: its square plate (x 48 to 72) and the inside corner (x 24 to 60).
 	 */
 	@Test
