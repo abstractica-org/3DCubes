@@ -1,7 +1,7 @@
 ---
 type: project-node
 summary: "Open before proving declared points — probes per kind, the lattice scans and their blind spots (45° faces, a cell's clicker tip, off-lattice bearing and motor heights, the wheel scanned near its axis), scale 0.5, three assemblies, the zero-difference ShapeCheck."
-verified: 2026-12-11
+verified: 2026-12-12
 ---
 
 # The proofs of the connection points (phase 7)
@@ -46,6 +46,11 @@ verified: 2026-12-11
   opening reaches 2 mm (the blind hole's closing cone), `CLICKER_TIP` wants room round the base's neck (the TT
   adapter's long tail behind a plane 1.2 mm under its tip), `AXLE_HOLE` wants room at 45°, radius 3.3 (the servo's
   5.8 mm spline hole).
+- Motor bricks (run 18, `MotorBrickConnectionsTest`): points written from the grid (50 and 95), probed on the assembled
+  brick, `scanLattice` without the clicker tip (as the braces). The assembly is checked against the print file: the same
+  volume, the box its cells say, and an M3 bolt passing straight through each bolt hole (the only check that sees a lid
+  4 mm off its place). Scale 1 only. The servo's scan takes about 4 minutes, nearly all of it in the probes: cutting the
+  part into slabs first saved little.
 - Scale 0.5: every part's points halve and fit half-size probes, except `SimplePlates.generatePlate`,
   whose cells, offsets and thickness are literal millimetres (left out, stated in the test), and run 17's parts
   (the motor adapters fit bought motors; the stand's foot hole and the name plate's 48 mm are literal millimetres).
@@ -60,6 +65,6 @@ verified: 2026-12-11
 - `baseline/ShapeCheck`: every part (91 + 14 plate instances + the `SimplePlates` demo + 4
   extra bar shapes) saved before and after a step, compared by bytes, else by Manifold's
   symmetric-difference volume, zero tolerance. Run 8's bar and clicker step, run 9's plates, run 10's braces and
-  run 11's bearing parts, run 16's wheel and tyre and run 17's motor adapters, stand and name plates: all 110 the same bytes; a 4 mm dimple shift fails it.
+  run 11's bearing parts, run 16's wheel and tyre and run 17's motor adapters, stand and name plates, run 18's motor bricks: all 110 the same bytes; a 4 mm dimple shift fails it.
 - Probe at resolution 32 (points do not depend on resolution; the test checks that): the 12
   catalogue bars at 128 took two minutes, at 32 about 30 s.

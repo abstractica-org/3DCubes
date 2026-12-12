@@ -272,12 +272,15 @@ the editor.
   `decisions/2026-12-11-the-two-motor-bricks-are-each-printed.md`. Then
   phase 7 is done. `ShapeCheck`: all 110 parts the same bytes. `mvn verify`:
   317 tests.
-- 2026-12-11 (run 18, phase 8 first step, waiting on Tog's gate): the
+- 2026-12-12 (run 18, phase 7 done): Tog ruled the two motor bricks are each
+  one assembled brick. Both declare their points on the assembled brick, in
+  the bars' frame; a layout step makes the print files. `ShapeCheck`: all 110
+  parts the same bytes. Every part in the catalogue declares its connections.
+- 2026-12-12 (run 18, phase 8 first step, built 2026-12-11): the
   structure model in `structure/` — bars in grid cells at one of 24 turns,
   joints (fixed, turning plain, turning with bearing) taking the half cell,
   recipes for fixed and plain, the joint rule moved into main, and a check
   that reports a turning joint held still. 192 recipe cases at scale 1 and
-  0.5; `ShapeCheck` all 110 the same bytes; `mvn verify` 518 tests. Not
-  merged: the phase gate waits on
-  `decisions/2026-12-11-phase-8-s-first-step-is-built-while.md`; saving to
-  files waits on `decisions/2026-12-11-should-a-joint-in-a-saved-structure.md`.
+  0.5. Merged after the motor-brick ruling closed phase 7. `mvn verify`:
+  VERIFYN tests. Saving to files waits on
+  `decisions/2026-12-11-should-a-joint-in-a-saved-structure.md`.
