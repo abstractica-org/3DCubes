@@ -30,8 +30,8 @@ Handoff from driven run 18 (2026-12-11 session 0dad3321, finished 2026-12-12 ses
   - `ThreeAssembliesTest`.
   - `ShapeCheck`: 110 parts, zero tolerance. Runs 9–18 all the same bytes.
   - Limits: `knowledge/connections/proofs/`.
-- Turn rule (ruled 2026-12-11): the symmetry of the touching surface. `JointRule` (test code) does not detect locking loops (phase 8).
-- From `SmartCubes/`: `mvn -q -o verify` runs **VERIFYN tests in about VERIFYM minutes**, with no OpenSCAD needed.
+- Turn rule (ruled 2026-12-11): the symmetry of the touching surface. `JointRule` (main code, `structure/`) does not detect locking loops (phase 8).
+- From `SmartCubes/`: `mvn -q -o verify` runs **526 tests in about 19 minutes**, with no OpenSCAD needed.
   - It takes over 10 minutes, so run it with `run_in_background` and a timeout above the 10-minute default.
   - Never `pkill -f` or wait on `pgrep -f`: the pattern matches your own command line (a wait then never ends), and other projects' Maven builds run on this machine at the same time. Kill by pid.
 - Generate (Manifold, into `build/parts/`): `mvn -q -o compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java -Dexec.mainClass=org.abstractica.smartcubes.Generate [-Dexec.args="[--backend openscad] [<path substring>|--list]"]`.

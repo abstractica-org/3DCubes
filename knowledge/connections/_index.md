@@ -12,7 +12,7 @@ bars and the clickers, run 9 for the plates, run 10 for the diagonal braces, run
 bearing joint's plates, inserts and bearing stand-in, run 12 for the axles, run 13 for the bearing
 housing, its rings and support plate (their facts: `bearings/`), run 14 for the thin spacer, run 15 for the axle lock,
 run 16 for the wheel and tyre (phase 7's last family), run 17 for the single-piece motor adapters, the printer stand
-and the name plates, run 18 for the two motor bricks: every part in the catalogue is done.
+and the name plates, run 18 for the two motor bricks: every part in the catalogue is done (`PlateOfCorners` and the text inlays declare none, on purpose).
 
 ## The model (`base/connection/`, `base/MadePart`)
 

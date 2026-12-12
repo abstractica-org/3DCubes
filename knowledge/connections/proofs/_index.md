@@ -48,8 +48,8 @@ verified: 2026-12-12
   5.8 mm spline hole).
 - Motor bricks (run 18, `MotorBrickConnectionsTest`): points written from the grid (50 and 95), probed on the assembled
   brick, `scanLattice` without the clicker tip (as the braces). The assembly is checked against the print file: the same
-  volume, the box its cells say, and an M3 bolt passing straight through each bolt hole (the only check that sees a lid
-  4 mm off its place). Scale 1 only. The servo's scan takes about 4 minutes, nearly all of it in the probes: cutting the
+  volume, the box its cells say, and an M3 bolt passing straight through each bolt hole (the only check that saw a servo
+  lid 4 mm off along y). Scale 1 only. The servo's scan takes about 4 minutes, nearly all of it in the probes: cutting the
   part into slabs first saved little.
 - Scale 0.5: every part's points halve and fit half-size probes, except `SimplePlates.generatePlate`,
   whose cells, offsets and thickness are literal millimetres (left out, stated in the test), and run 17's parts
