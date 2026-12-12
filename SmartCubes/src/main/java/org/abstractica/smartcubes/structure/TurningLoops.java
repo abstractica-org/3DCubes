@@ -22,7 +22,7 @@ import java.util.TreeSet;
  * <p>
  * The question is asked of the motion itself: can the two bodies stand a small angle ({@link #STEP}) away from where they are,
  * with every loop still closed and every other body near its place? It is answered by looking for such a position
- * numerically, from many starting points (always the same ones). Counting or first-order (velocity) tests are not enough on a
+ * numerically, from many starting points, near and far (always the same ones). Counting or first-order (velocity) tests are not enough on a
  * grid: three joints in one straight line look loose to first order and are locked, and a crank at its dead point
  * looks locked to first order and turns.
  * <p>
@@ -33,13 +33,14 @@ import java.util.TreeSet;
  * <p>
  * Limits. It is a search, not a proof: a joint is called locked when no start reaches a position. Parts are taken as
  * exact, so the small play of real joints, which lets a locked loop wobble, does not count; and bodies that bump into each other on
- * the way are not seen. A joint that moves far slower than another in its loop is called locked, and the
+ * the way are not seen. A joint that moves far slower than another in its loop can be called locked, and the
  * answer spreads to the joints around it, since its two bodies are then taken as one. Slowness multiplies through dead points in
- * a row. Measured: one dead point is answered right up to a rocker 500 times as long as its crank, two in a row for bars up to
- * 11 cells; what remains are rare folded chains with several axes in one place (found by a reviewer, such as hinges at (4,2),
- * (0,2), (4,2), (3,2) closed by (0,2), (0,6), (0,4)). The other way round, loops that only lock each other, none of them
- * locked in itself, may miss closing by too little to notice, and look loose. Time: well under a second for a braced lattice of
- * 161 bars, 10 to 20 s for an unbraced one of 112, which moves.
+ * a row. Measured: one dead point is answered right up to a rocker 1000 times as long as its crank; two in a row wrongly in 3
+ * of 12,000 random cases with bars up to 11 cells (none of 9,000 up to 8 cells); folded chains with several axes in one place are
+ * the hardest, and some may remain. The other way round, loops that only lock each other, none of them locked in itself, may miss
+ * closing by too little to notice, and look loose (not seen: none of 12,000 mechanisms held by one locked loop did). "Can turn" may also mean
+ * after another joint of the loop has swung a good way first. Time: under a second for a braced lattice of 161 bars, about 10 s
+ * for an unbraced one of 112, which moves.
  */
 final class TurningLoops
 {
@@ -59,12 +60,12 @@ final class TurningLoops
 	 */
 	private static final double STEP = 0.001;
 	/** How far (radians) any other body may turn about its hinge meanwhile: further off is another way to assemble the loop, not a motion of it. */
-	private static final double NEAR = 1.5;
+	private static final double NEAR = 2.5;
 	/** A loop is closed when its ends meet within this (lengths relative to the mechanism's size). A loop locked in itself misses by about STEP² times its own share of that size; loops that lean on each other by less (see above). */
 	private static final double CLOSED = 1e-10;
-	private static final int STARTS = 30, ITERATIONS = 60;
+	private static final int STARTS = 90, ITERATIONS = 60;
 	/** The widths (radians) of the spread of starting points, used in turn. */
-	private static final double[] SPREAD = {0.01, 0.05, 0.15, 0.3};
+	private static final double[] SPREAD = {0.01, 0.05, 0.15, 0.3, 0.6, 1.0, 1.5};
 
 	/** The hinges between the bodies as they now stand: bodies that cannot turn against each other are one. */
 	private List<Hinge> hinges;

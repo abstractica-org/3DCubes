@@ -196,6 +196,56 @@ class TurningLoopsTest
 	}
 
 	/**
+	 * Two dead points in a row, at random sizes up to 8 cells. Crank and coupler lie in one line, folded back or not; the rocker,
+	 * square to them, drives a second coupler in line with it and a second rocker square to that. All of them move: each dead point
+	 * gives way to one side. With a link and a ground pin in one line with the rocker added, the rocker is held, and so is all the rest.
+	 */
+	@Test
+	void twoDeadPointsInARow_atManySizes_turn_andLockWhenTheRockerIsHeld()
+	{
+		java.util.Random random = new java.util.Random(5);
+		int max = 8, tried = 0;
+		while (tried < 400)
+		{
+			int crank = 1 + random.nextInt(max), coupler = 1 + random.nextInt(max), rocker = 2 + random.nextInt(max - 1);
+			int pin = 1 + random.nextInt(rocker), coupler2 = 1 + random.nextInt(max), rocker2 = 1 + random.nextInt(max);
+			int held = 1 + random.nextInt(rocker), link = 1 + random.nextInt(max), way = random.nextBoolean() ? 1 : -1;
+			int x = way * crank + coupler, pivot = -rocker, end = pivot + pin - coupler2;
+			if (x == 0 || end == pivot || x + rocker2 == 0)
+			{
+				continue; // two ground pins in one place
+			}
+			tried++;
+			List<Hinge> hinges = new ArrayList<>(List.of(new Hinge(z(0, 0), Set.of(0, 1)), new Hinge(z(way * crank, 0), Set.of(1, 2)),
+					new Hinge(z(x, 0), Set.of(2, 3)), new Hinge(z(x, pivot), Set.of(3, 0)), new Hinge(z(x, pivot + pin), Set.of(3, 4)),
+					new Hinge(z(x, end), Set.of(4, 5)), new Hinge(z(x + rocker2, end), Set.of(5, 0))));
+			if (pin == rocker) // both couplers on one pin
+			{
+				hinges.remove(4);
+				hinges.set(2, new Hinge(z(x, 0), Set.of(2, 3, 4)));
+			}
+			int[][] pairs = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {3, 4}, {4, 5}, {5, 0}};
+			String which = "crank " + way * crank + ", coupler " + coupler + ", rocker " + rocker + ", pin " + pin + ", coupler " + coupler2
+					+ ", rocker " + rocker2;
+			TurningLoops free = new TurningLoops(hinges);
+			for (int[] pair : pairs)
+			{
+				assertTrue(free.canTurn(pair[0], pair[1]), pair[0] + " " + pair[1] + ": " + which);
+			}
+			if (tried % 4 == 0)
+			{
+				hinges.add(new Hinge(z(x, pivot + held), Set.of(3, 6)));
+				hinges.add(new Hinge(z(x, pivot + held + link), Set.of(6, 0)));
+				TurningLoops locked = new TurningLoops(hinges);
+				for (int[] pair : pairs)
+				{
+					assertTrue(!locked.canTurn(pair[0], pair[1]), pair[0] + " " + pair[1] + " held at " + held + " by " + link + ": " + which);
+				}
+			}
+		}
+	}
+
+	/**
 	 * Two locked loops that lean on each other. The rocker (body 3) is held by a link and a post in one line with it; so crank and
 	 * coupler, in one line too, are held as well. The crank may seem to turn: it needs the rocker to give only very little.
 	 */
@@ -385,6 +435,27 @@ class TurningLoopsTest
 		turning(s, "rocker 2", "coupler 2", 3, 0, 4, JointKind.ROTATING_PLAIN);
 		turning(s, "post", "rocker 2", 6, 0, 2, JointKind.ROTATING_PLAIN);
 		assertEquals(7, s.joints().stream().filter(Joint::rotating).count());
+		assertEquals(List.of(), s.check(RECIPES));
+	}
+
+	/** The second coupler on a pin of its own, near the rocker's pivot: found by a reviewer, with every other joint turning 0.8 rad. */
+	@Test
+	void twoDeadPointsInARowWithAPinNearThePivotTurn_inRealBars()
+	{
+		Structure s = new Structure(1.0);
+		place(s, "base", 7, 10, 1, Vec3i.ZERO);
+		place(s, "crank", 2, 1, 1, new Vec3i(0, 9, 2));
+		place(s, "coupler", 6, 1, 1, new Vec3i(0, 9, 4));
+		place(s, "rocker", 1, 6, 1, new Vec3i(5, 4, 2));
+		place(s, "coupler 2", 1, 6, 1, new Vec3i(5, 0, 4));
+		place(s, "rocker 2", 2, 1, 1, new Vec3i(5, 0, 2));
+		turning(s, "base", "crank", 1, 9, 0, JointKind.ROTATING_PLAIN);
+		turning(s, "crank", "coupler", 0, 9, 2, JointKind.ROTATING_PLAIN);
+		turning(s, "rocker", "coupler", 5, 9, 2, JointKind.ROTATING_PLAIN);
+		turning(s, "base", "rocker", 5, 4, 0, JointKind.ROTATING_PLAIN);
+		turning(s, "rocker", "coupler 2", 5, 5, 2, JointKind.ROTATING_PLAIN);
+		turning(s, "rocker 2", "coupler 2", 5, 0, 2, JointKind.ROTATING_PLAIN);
+		turning(s, "base", "rocker 2", 6, 0, 0, JointKind.ROTATING_PLAIN);
 		assertEquals(List.of(), s.check(RECIPES));
 	}
 
