@@ -293,3 +293,7 @@ the editor.
   different axes hold each other also through a bearing. The structure check
   reports any two parts that overlap (Manifold). No part's code changed.
   `mvn verify`: 581 tests.
+- 2026-12-12 (run 20, phase 8, third step): the structure check reports a
+  loop of turning joints that locks (`TurningLoops`). `PartsList` counts
+  what a structure is built from and writes one print file per printed
+  part. No part's code changed. `mvn verify`: 608 tests.
