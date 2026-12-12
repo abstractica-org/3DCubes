@@ -3,7 +3,7 @@ id: 2026-12-12-what-holds-the-ends-of-the-axle
 title: What holds the ends of the axle that keeps a ball-bearing joint together?
 status: proposed
 stakes: medium
-confidence: 80
+confidence: 70
 opened: 2026-12-12
 repo: 3dcubes
 by: 01576f0a-54f4-41a8-9077-b216f5de7266
@@ -14,17 +14,17 @@ recommends: a-bearing-plate-and-a-bearing-on-each-outer-face-the-axle-s-ends-on-
 
 A ball-bearing joint lets one bar turn on another. Between the two bars sit two bearing plates (BBPlate), the bought 16 mm thrust bearing between them, and a small free insert in each plate. This run built that in code, and by the numbers everything fits. But nothing in it stops the two bars from being pulled apart. The plan says an axle runs through both bars and holds the stack together, with its head on one side and its snap end on the other. It does not say what the head and the snap end rest on.
 
-The head cannot sit inside the joint, on the inserts. A bar's hole is 11 mm wide at the face but narrows to 9 mm a little way in (the ridge the clickers snap behind), and the axle's head is 10.1 mm wide. So the axle must go all the way through both bars and end on the outside. Two bars joined this way are 56 mm thick (24 + 8 + 24), when each is one cell thick along the axle.
+The head cannot sit inside the joint, on the inserts. A bar's hole is 11 mm wide at the face but narrows to 9 mm a little way in (the ridge the clickers snap behind), and the axle's head is wider than that (10.1 mm in today's code, 9.3 mm on the printed Axle5, Axle9 and Axle13). So the axle must go all the way through both bars and end on the outside. Two bars joined this way are 56 mm thick (24 + 8 + 24), when each is one cell thick along the axle.
 
-I tried the axle lengths in code. Axle5, Axle9 and Axle13, which you have printed, are exactly the lengths for a bar or stack 24, 56 or 88 mm thick with a bearing plate and a bearing on each outer face: Axle9 is 69.2 mm between head and snap end, and 56 mm plus a plate and bearing on both sides is 68.8 mm. That looks like your design, but it is my reading of the numbers. You have built these joints and I have not. The answer decides which parts the joint adds to the parts list, and which axle length it picks.
+I tried the axle lengths in code, measured between head and snap end. The printed axles are 21.2 mm (Axle1), 37.2 (Axle5), 61.2 (Axle6), 69.2 (Axle7 and Axle9), 77.2 (Axle8) and 101.2 (Axle11 and Axle13). Two of them suit this joint, in two different ways. 69.2 fits closely when each outer face also gets a bearing plate and a bearing (68.8 mm). 61.2 fits loosely when each outer face gets a bearing plate and a free insert (58.8 mm). So the numbers do not settle which one you meant. You have built these joints and I have not. The answer decides which parts the joint adds to the parts list, and which axle length it picks.
 
 ## Options
 
 ### A bearing plate and a bearing on each outer face, the axle's ends on those bearings
 
 **Pros:**
-- Fits by the numbers with 0.4 mm of play in total, with Axle9 for two one-cell bars
-- Explains the lengths of the printed Axle5, Axle9 and Axle13
+- Fits by the numbers with 0.4 mm of play in total, with the printed Axle9 (or Axle7) for two one-cell bars
+- The same arrangement suits the printed 37.2 mm axle (one 24 mm bar) and the 101.2 mm ones (an 88 mm stack)
 - The axle's ends rest on bearings, so it turns easily even when the joint is pulled
 
 **Cons:**
@@ -47,10 +47,11 @@ I tried the axle lengths in code. Axle5, Axle9 and Axle13, which you have printe
 
 **Pros:**
 - Needs only one bearing
+- Fits the printed Axle6 (61.2 mm)
 - The axle's ends rest on a flat insert and not on the narrow ridge
 
 **Cons:**
-- The nearest length is Axle8 in the newer counting (61.2 mm), also not among the printed parts
+- The axle's ends are held only by plates and inserts, with no bearing to take the pull between the bars
 - 2.4 mm of play unless a thin spacer is added
 - The axle's ends rub on plastic
 
@@ -66,7 +67,7 @@ I tried the axle lengths in code. Axle5, Axle9 and Axle13, which you have printe
 
 ## Recommendation
 
-It is the only one of the arrangements I tried that fits closely with an axle you have printed, and the same sum gives Axle5 for one bar and Axle13 for an 88 mm stack. Three matches are unlikely to be chance. The cost in bearings is real, so if you use the simpler way in practice, say so: your printed joints outrank my numbers. In all cases the axle would be worked out from the bars it passes through, since the same joint needs a longer axle when the bars are thicker. If you have a built joint at hand, a single sentence on what its axle's head rests on settles this.
+It fits most closely, with 0.4 mm of play against 2.4 mm for the other two, and it keeps the joint turning easily when the bars are pulled apart. It also works with an axle you have printed. But so does the plate and insert without outer bearings (Axle6), which is cheaper, so the lengths alone do not prove which one you designed. That is why I am not more certain. The cost in bearings is real: if you use a simpler way in practice, say so, because your built joints outrank my numbers. In all cases the axle would be worked out from the bars it passes through, since the same joint needs a longer axle when the bars are thicker. If you have a built joint at hand, one sentence on what its axle's head rests on settles this.
 
 ## If nothing is decided
 

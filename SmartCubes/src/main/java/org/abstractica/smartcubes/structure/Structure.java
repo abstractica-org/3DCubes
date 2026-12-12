@@ -155,7 +155,8 @@ public final class Structure
 	/**
 	 * Every two parts whose solids share volume, one line each: placed parts and the joints' own. Measured on the shapes
 	 * themselves, so it needs the Manifold backend. A snap fit that is squeezed in as designed must come out at zero
-	 * too, and the recipes' do.
+	 * too, and the recipes' do. Make the parts at an angular resolution of 32 or finer: a coarse circle's corners reach
+	 * into a hole that clears the real round part, and report an overlap that is not there.
 	 */
 	public List<String> overlaps(JointRecipes recipes)
 	{

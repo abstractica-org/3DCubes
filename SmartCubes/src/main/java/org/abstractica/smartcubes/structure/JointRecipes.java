@@ -34,7 +34,7 @@ import java.util.List;
  * so the bearing has 0.1 mm of play on each side.
  * <p>
  * Not here yet: the axle that holds a bearing joint together along its axis. Nothing in this recipe does. The axle cannot
- * end inside the joint: a part's hole narrows to 9 mm from 3 mm in, and the axle's head is 10.1 mm across. It runs through
+ * end inside the joint: a part's hole narrows to 9 mm from 3 mm in, and the axle's head is wider (10.1 mm). It runs through
  * both parts, so its length comes from them and not from the joint; how its ends are held waits on Tog
  * ({@code decisions/2026-12-12-what-holds-the-ends-of-the-axle.md}). Also not yet: the driven bearing joint (a lock
  * insert on the side that passes the turning force), and the stiffening plates round a fixed joint (corner and side
