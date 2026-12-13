@@ -1,10 +1,11 @@
 ---
 id: 2026-12-11-should-a-joint-in-a-saved-structure
 title: Should a joint in a saved structure store its quarter turn, or take it from where the two parts are placed?
-status: proposed
+status: ruled
 stakes: low
 confidence: 80
 opened: 2026-12-11
+ruled: 2026-12-13
 repo: 3dcubes
 by: 0dad3321-5cd3-4399-a35b-fbca5a48aaae
 recommends: each-part-is-placed-the-quarter-turn-is-read-from-the-placements-as-built
@@ -54,3 +55,7 @@ Place each part and read the quarter turn from the placements. Frames like the p
 ## If nothing is decided
 
 Runs keep the model as built (each part placed, no stored quarter turn) and do not build saving to files on it until this is ruled.
+
+## Ruling
+
+**Each part is placed; the quarter turn is read from the placements (as built)** (`each-part-is-placed-the-quarter-turn-is-read-from-the-placements-as-built`). Tog, 2026-12-13, from the project pages.
