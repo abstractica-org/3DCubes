@@ -1,10 +1,11 @@
 ---
 id: 2026-12-12-what-holds-the-ends-of-the-axle
 title: What holds the ends of the axle that keeps a ball-bearing joint together?
-status: proposed
+status: ruled
 stakes: medium
 confidence: 70
 opened: 2026-12-12
+ruled: 2026-12-13
 repo: 3dcubes
 by: 01576f0a-54f4-41a8-9077-b216f5de7266
 recommends: a-bearing-plate-and-a-bearing-on-each-outer-face-the-axle-s-ends-on-those-bearings
@@ -75,3 +76,7 @@ It holds the axle best: the snap end catches by about 0.45 mm on each side, agai
 ## If nothing is decided
 
 The ball-bearing joint stays in the code without its axle, and says so. Runs go on with the rest of this phase (the check that no parts overlap, saving once you have ruled on it). The printer stand does not wait on this unless it uses a bearing joint.
+
+## Ruling
+
+**A bearing plate and a bearing on each outer face, the axle's ends on those bearings** (`a-bearing-plate-and-a-bearing-on-each-outer-face-the-axle-s-ends-on-those-bearings`). Tog, 2026-12-13, from the project pages.
