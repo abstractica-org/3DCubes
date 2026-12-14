@@ -309,4 +309,6 @@ the editor.
 - 2026-12-13: Tog ruled two of them from the project pages. The quarter
   turn is read from the placements, as built. The axle's ends rest on a
   bearing plate and a bearing on each outer face. Both the axle and saving
-  to files can now be built; the printer stand's layout is still open.
+  to files can now be built.
+- 2026-12-14: Tog described the printer stand (a photo, corrected on a 3D
+  model); its layout is in `knowledge/structures/printer-stand/`.

@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open when building or judging a structure (phase 8) — parts in cells, joints, the recipes (axle ruled, not built), the joint rule, the held-still, locked-loop and overlap checks, the parts list. Three children — proofs, locking-loops, stiffening-plates."
+summary: "Open when building or judging a structure (phase 8) — parts in cells, joints, the recipes (axle ruled, not built), the joint rule, the held-still, locked-loop and overlap checks, the parts list. Four children — proofs, locking-loops, stiffening-plates, printer-stand."
 verified: 2026-12-14
 ---
 

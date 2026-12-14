@@ -1,6 +1,6 @@
 # STARTUP — 3dcubes
 
-Handoff from driven run 21 (2026-12-12, session 3128c3bc): a joint can be given stiffening plates, and the structure lists those that fit. Two of the three records it waited on were ruled 2026-12-13; only the printer stand's layout is still open. Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0021.md` first.
+Handoff from driven run 21 (2026-12-12, session 3128c3bc): a joint can be given stiffening plates, and the structure lists those that fit. All three records it waited on are now ruled (2026-12-13 and 14). Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0021.md` first.
 
 ## Where it stands
 
@@ -63,7 +63,7 @@ Handoff from driven run 21 (2026-12-12, session 3128c3bc): a joint can be given 
 
 - `decisions/2026-12-12-what-holds-the-ends-of-the-axle.md` — ruled 2026-12-13: a bearing plate and a bearing on each outer face, the axle's ends on those bearings. Not built yet.
 
-- `decisions/2026-12-12-what-does-your-printer-stand-look-like.md` — the printer stand's layout: Tog describes it (recommended, 85), a run designs one, or another structure. The end of phase 8 waits on it.
+- `decisions/2026-12-12-what-does-your-printer-stand-look-like.md` — ruled 2026-12-14: Tog described it; the layout is in `knowledge/structures/printer-stand/`. Not built yet. One detail open: which way the 12-long bars run.
 
 ## Later questions, Tog's, not yet records
 
@@ -72,7 +72,7 @@ Handoff from driven run 21 (2026-12-12, session 3128c3bc): a joint can be given 
 
 ## Next run's scope
 
-1. Carry out the ruled records: the axle (its length from the parts it passes through; a check that a bearing joint has one), and saving a structure to a file with each joint's kind and stiffening plates, then the printer stand as one. The printer stand's layout is not in the repo (only its foot, `PrinterStand`): `decisions/2026-12-12-what-does-your-printer-stand-look-like.md` asks for it.
+1. Carry out the ruled records: the axle (its length from the parts it passes through; a check that a bearing joint has one), and saving a structure to a file with each joint's kind and stiffening plates, then the printer stand as one. The stand's layout, and the plates the code cannot place yet: `knowledge/structures/printer-stand/`.
 2. If neither is ruled, nothing in phase 8 is left to do without Tog: end `blocked` on all the open ones, do not invent work.
 3. If Tog answers either glance (the axle lock's point in run 15's report, the tyre's FREE turn in run 16's), carry it out.
 4. Optional: a `HOLE` probe that checks the click ridge; colours for the new kinds in `points.py`.
