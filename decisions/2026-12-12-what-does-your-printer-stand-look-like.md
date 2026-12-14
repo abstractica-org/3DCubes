@@ -1,10 +1,11 @@
 ---
 id: 2026-12-12-what-does-your-printer-stand-look-like
 title: What does your printer stand look like, so it can be the first structure saved as a file?
-status: proposed
+status: ruled
 stakes: medium
 confidence: 85
 opened: 2026-12-12
+ruled: 2026-12-14
 repo: 3dcubes
 by: 3128c3bc-8899-44c7-bdb5-3ad4b4f8eb46
 recommends: you-describe-the-real-stand-in-a-few-lines-or-with-a-photo
@@ -53,3 +54,11 @@ The point of the test is to hold the code against something that works in your m
 ## If nothing is decided
 
 Runs build saving to files once that question is ruled, and test it on small made-up structures. The printer stand, and with it the end of phase 8, waits.
+
+## Ruling
+
+**You describe the real stand, in a few lines or with a photo** (`you-describe-the-real-stand-in-a-few-lines-or-with-a-photo`). Tog, 2026-12-14, in conversation with session dfda3a33.
+
+Tog's words: “It is a cubic frame, same lenght on all three sides. [...] When the stands are put together, that is done with double-clickers between them. [...] 1. both will actually work, but I think to remember making it with 12 long that runs throug. 2. There is not on the picture, but there should be. 3. yes, two square plates and the recess points inward. 4. yes, you did that correctly. 5. yes where two bars connect to make a longer bar it is strengthend with plates on all four sides. 6. yes, exactly 28”
+
+What it means, as the session reads it (not Tog's words): Tog sent a photo and corrected a 3D model made from it. The numbers answer: (1) cube or 12-long bars in the corners, (2) an inside corner plate in each corner of the open front, (3) the feet, (4) a square plate on the closed sides' corners that also holds the brace's end, (5) long plates where two bars meet, (6) how many double clickers join two stands. The layout is in knowledge/structures/printer-stand/; which way the 12-long bars run was not said.
