@@ -1,12 +1,12 @@
 ---
 type: project-node
-summary: "Open before choosing or adding a stiffening plate — Tog's rules (plates on every side that fits, none past its beam), the four plates and where each sits, what blocks one, tiles standing in, what is left out."
+summary: "Open before choosing or adding a stiffening plate — Tog's rules (plates on every side that fits, none past its beam), the four plates round a joint, the flush flat plates over several joints (TWO, THREE, L, T, X), the plate chooser (candidates, collisions, exact choice, bare joints), tiles standing in, what is left out."
 verified: 2026-12-15
 ---
 
-# Stiffening plates round a joint (run 21)
+# Stiffening plates (runs 21 and 22)
 
-Code: `structure/Stiffener.java`, `JointRecipes.stiffenerParts`, `Structure.stiffen` and `Structure.stiffenersThatFit`. Tests: `StiffenerTest`.
+Code: `structure/Stiffener.java`, `JointRecipes.stiffenerParts`, `Structure.stiffen` and `Structure.stiffenersThatFit` (run 21); `structure/FlatPlate.java`, `JointRecipes.flatPlateParts`, `Structure.addPlate`, `structure/PlateChooser.java` (run 22). Tests: `StiffenerTest`, `FlatPlateTest`, `PlateChooserTest`.
 Picture of the four: `docs/pictures/phase-8/stiffening-plates.png`.
 
 ## Why the fit was clear from the plates
@@ -46,9 +46,43 @@ The code makes them, and the code is the source of truth, not the STL files (Tog
 
 How a structure's plates are chosen: `decisions/2026-12-15-how-should-a-structure-s-stiffening-plates-be-chosen.md`.
 
-`stiffenersThatFit` lists each place alone and checks neither rule. Rule 1 asks for the largest set of places that fit together, and rule 2 asks for an area check. A throwaway check that measures a plate's area outside the parts under it (limit 15 mm²) is `over` in `~/incoming/buggy/Buggy.java` on Tog's machine. On the five ideas-page models it found no plate past its beam, and 6 of 165 fixed joints without plates.
+`stiffenersThatFit` lists each place alone and checks neither rule. `PlateChooser` (below) does both. A throwaway check that measures a plate's area outside the parts under it (limit 15 mm²) is `over` in `~/incoming/buggy/Buggy.java` on Tog's machine. On the five ideas-page models it found no plate past its beam, and 6 of 165 fixed joints without plates.
+
+## The flat plates over several joints (run 22)
+
+`FlatPlate`: a flush flat plate, its faces looking `facing`, its tiles on cells' faces two cells apart in one plane. A structure holds a list of them (`Structure.addPlate`, `plates()`); their parts are named "plate k: ..." (a placed part may not be named so).
+
+| Shape | Part | Tiles | Weight |
+|---|---|---|---|
+| TWO | `FlatPlate2` | 2 in a line | 1 |
+| THREE | `FlatPlate3` | 3 in a line | 2 |
+| L | `FlatPlateL` | a centre and 2 arms at a right angle | 3 |
+| T | `FlatPlateT` | a centre and 3 arms | 4 |
+| X | `FlatPlateX` | a centre and 4 arms | 5 |
+
+- Each is `SimplePlates.plate(filled, holes)`: the tiles and the cell between each two neighbouring tiles filled, a cross pocket at every tile. They end flush: no 4 mm extra. New parts: no existing part's code changed.
+- Placed by matching the made tiles' pockets to a quarter cell out from each tile's face, +z into the parts; the first of the four turns in the plane that matches is used (a TWO or THREE matches two, which give the same plate).
+- Their tiles go through the same checks as a stiffening plate's (`jointProblems`: hole, dimples, a face covered twice, standing in), with a cross pocket. Each tile gets a base clicker, but a tile on a joint's face stands in for its square plate and the joint's double clicker goes through it.
+- 16 mm grid only: `SimplePlates` gives its squares in millimetres, not through the scale. At another scale `jointProblems` says so and the chooser offers only corners.
+
+## The plate chooser (run 22; Tog's ruling 2026-12-15)
+
+`PlateChooser` does what the ruling asks, in three steps.
+
+1. **Candidates.** Every flat plate of each shape and turn whose tiles all lie on faces with a hole and four dimples; each two neighbouring tiles on one part, or on the two parts of a fixed joint at its two cells on the axis (the plate spans that joint); at least one joint spanned; every filled cell over a face with a hole or over a spanned joint's gap (rule 2, on the lattice); all its parts fixed to each other through fixed joints. Plus each fixed joint's inside and outside corner, kept only where both 4 mm extra edges lie over the next cell's face of a part: for the inside corner the cell past its tile along the corner's part (facing n) and the cell past the other part's tile (facing along); the outside corner the same, facing -n and -along. Each candidate alone must add no `jointProblems` line and overlap nothing (Manifold, against the parts whose boxes meet its own).
+2. **Collisions** between every two: a shared tile face, shared volume, or together a `jointProblems` line.
+3. **The exact choice.** The set, no two colliding, that has first the most fixed joints with a plate, then the most (joint, side) pairs covered, then the largest weight sum (table above; corners 1). A flat plate covers each joint it spans on its `facing` side; a corner covers its own joint, the inside one on side `along`, the outside one on `-along`. Branch and bound, take or leave each candidate, heaviest first. Its bound splits the free candidates into cliques that all collide with each other (at most one of each can be taken) and adds up each clique's best for each part of the score. Groups that share no collision and no uncovered joint or side are solved apart, at the top and again inside the search.
+
+Then `choose()` names each fixed joint left bare: "no candidate at all" or "every candidate is taken by a better set". `Choice.applyTo` adds the chosen plates and corners to a structure.
+
+What it costs (resolution 32, on this machine): two cubes 4 candidates; a cross (a cube with four 3-long bars) 58 candidates in 2.3 s, their collisions 1 s, the choice 15 ms; a 3 by 3 grid of cubes, 12 joints, 122 candidates in 4.8 s, collisions 2.5 s, the choice 1.5 s (0.45 million nodes). The choice grows fast with a large group of candidates that all touch each other; see the run 22 report for the 4 by 4 grid.
+
+On the cross it finds a pinwheel: an X on top and bottom and on each side a THREE from the cube along one bar, each turned a quarter from the last, so the four side plates miss each other at the cube's corners.
 
 ## Left out
 
-- The longer plates (`LongPlate2_el`, `LongPlate3_el`, `LongPlate4_el`, `SquarePlate`): they lie over more than one joint, so they are not one joint's choice. How a structure names them is open until a real structure needs one.
-- A tile's face must belong to one of the joint's two parts.
+- The longer plates (`LongPlate2_el`, `LongPlate3_el`, `LongPlate4_el`, `SquarePlate`) and `sidePlatePart`'s L, T and X with the 4 mm extra: the flush flat plates do their work.
+- The chooser does not offer `Stiffener` LONG or SIDE_CORNER: the flush TWO and L replace them.
+- A corner's extra edge where another plate meets it ("or another plate meets them", rule 2) is not allowed: only a part's face under it.
+- The weights (X 5, T 4, L 3, THREE 2, TWO and corners 1) are a judgement Tog may want to tune; they decide only between sets that plate the same joints and sides.
+- A tile's face must belong to one of the joint's two parts (a `Stiffener`); a flat plate's tiles may lie on any parts fixed to each other.
