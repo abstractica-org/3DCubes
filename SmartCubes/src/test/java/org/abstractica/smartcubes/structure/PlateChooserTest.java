@@ -95,19 +95,24 @@ class PlateChooserTest
 		return c;
 	}
 
-	/** (joints plated, (joint, side) pairs covered, weight) of a set of candidates. */
+	/** (joints plated, (joint, side) pairs covered, minus the plates not printed, weight) of a set of candidates. */
 	private static List<Integer> score(List<PlateChooser.Candidate> set)
 	{
 		Set<Integer> joints = new HashSet<>(), sides = new HashSet<>();
-		int w = 0;
+		int w = 0, fresh = 0;
 		for (PlateChooser.Candidate c : set)
 		{
 			joints.addAll(c.joints());
 			sides.addAll(c.sides());
 			w += c.weight();
+			fresh += c.printed() ? 0 : 1;
 		}
-		return List.of(joints.size(), sides.size(), w);
+		return List.of(joints.size(), sides.size(), -fresh, w);
 	}
+
+	/** The scores in the order the choice ranks them: each part in turn. */
+	private static final Comparator<List<Integer>> RANK = Comparator.<List<Integer>, Integer>comparing(l -> l.get(0)).thenComparing(l -> l.get(1))
+			.thenComparing(l -> l.get(2)).thenComparing(l -> l.get(3));
 
 	/** The chosen set applied: nothing wrong with the structure, and no chosen two collide. */
 	private static void assertApplies(Structure s, PlateChooser chooser, PlateChooser.Choice c)
@@ -138,20 +143,23 @@ class PlateChooserTest
 		assertApplies(s, chooser, c);
 	}
 
-	/** Two 3-long bars end to end: a THREE on each side (it covers the joint as a TWO does, and weighs more). */
+	/**
+	 * Two 3-long bars end to end: a LONG_EL on each side. It covers the joint as a TWO or a THREE does, its 4 mm ends lie on
+	 * the bars, it weighs more than the TWO, and it is printed where the THREE is not (Tog's ruling of 2026-12-15).
+	 */
 	@Test
-	void twoBarsEndToEndGetAThreeOnEachSide()
+	void twoBarsEndToEndGetALongPlateWithEndsOnEachSide()
 	{
 		Structure s = new Structure(1);
 		s.place("a", BRICKS.bar(3, 1, 1), Vec3i.ZERO, Rotation.IDENTITY);
 		s.place("b", BRICKS.bar(3, 1, 1), new Vec3i(4, 0, 0), Rotation.IDENTITY);
 		s.join("a", "b", new Vec3i(2, 0, 0), X_PLUS, JointKind.FIXED);
 		PlateChooser chooser = new PlateChooser(s, RECIPES);
-		// on each side a TWO and two THREEs; a TWO on one bar alone spans no joint
-		assertEquals(12, chooser.candidates().size(), chooser.candidates().toString());
+		// on each side a TWO, a LONG_EL and two THREEs; a TWO on one bar alone spans no joint
+		assertEquals(16, chooser.candidates().size(), chooser.candidates().toString());
 		PlateChooser.Choice c = choose(chooser);
-		assertEquals("{THREE Y_MINUS=1, THREE Y_PLUS=1, THREE Z_MINUS=1, THREE Z_PLUS=1}", shapes(c));
-		assertEquals(List.of(1, 4, 8), score(c.chosen()));
+		assertEquals("{LONG_EL Y_MINUS=1, LONG_EL Y_PLUS=1, LONG_EL Z_MINUS=1, LONG_EL Z_PLUS=1}", shapes(c));
+		assertEquals(List.of(1, 4, 0, 8), score(c.chosen()));
 		assertApplies(s, chooser, c);
 	}
 
@@ -169,16 +177,19 @@ class PlateChooserTest
 		assertApplies(s, chooser, c);
 	}
 
-	/** A cube with three bars: a T on both faces; with two at a right angle, an L. */
+	/**
+	 * A cube with three bars: a T on both faces; with two at a right angle, the printed side corner (an L whose 4 mm arm ends
+	 * lie on the bars' middle cells), not the new L.
+	 */
 	@Test
-	void aTGetsTsAndAnLGetsLs()
+	void aTGetsTsAndAnLGetsSideCorners()
 	{
 		for (Direction[] arms : new Direction[][] {{X_PLUS, X_MINUS, Y_PLUS}, {X_PLUS, Y_PLUS}})
 		{
 			Structure s = star(arms);
 			PlateChooser chooser = new PlateChooser(s, RECIPES);
 			PlateChooser.Choice c = choose(chooser);
-			String shape = arms.length == 3 ? "T" : "L", got = shapes(c);
+			String shape = arms.length == 3 ? "T" : "SIDE_CORNER", got = shapes(c);
 			assertTrue(got.contains(shape + " Z_PLUS=1") && got.contains(shape + " Z_MINUS=1"), got);
 			assertEquals(List.of(), c.bare());
 			assertApplies(s, chooser, c);
@@ -228,11 +239,12 @@ class PlateChooserTest
 		assertEquals(2, score(greedy).get(0), "big plates first: " + greedy);
 
 		PlateChooser.Choice c = choose(chooser);
-		assertEquals(List.of(3, 8, 8), score(c.chosen()), c.chosen().toString());
+		// one THREE covers the middle joint on one side; the other three sides take two TWOs each (printed)
+		assertEquals(List.of(3, 8, -1, 8), score(c.chosen()), c.chosen().toString());
 		assertEquals(List.of(), c.bare());
 		assertApplies(s, chooser, c);
 		// and nothing better exists: every set of candidates, no two colliding
-		List<Integer> best = List.of(0, 0, 0);
+		List<Integer> best = List.of(0, 0, 0, 0);
 		for (int mask = 0; mask < 1 << all.size(); mask++)
 		{
 			List<PlateChooser.Candidate> set = new ArrayList<>();
@@ -249,7 +261,7 @@ class PlateChooserTest
 				}
 			}
 			List<Integer> sc = score(set);
-			if (ok && Comparator.<List<Integer>, Integer>comparing(l -> l.get(0)).thenComparing(l -> l.get(1)).thenComparing(l -> l.get(2)).compare(sc, best) > 0)
+			if (ok && RANK.compare(sc, best) > 0)
 			{
 				best = sc;
 			}
@@ -289,7 +301,7 @@ class PlateChooserTest
 		spinners(s, "lone2", new Vec3i(22, 0, 0), Y_PLUS, Y_MINUS, Z_PLUS, Z_MINUS);
 		PlateChooser chooser = new PlateChooser(s, RECIPES);
 		PlateChooser.Choice c = choose(chooser);
-		assertEquals(List.of(2, 2, 2), score(c.chosen()), c.chosen().toString());
+		assertEquals(List.of(2, 2, 0, 2), score(c.chosen()), c.chosen().toString());
 		assertEquals(2, c.bare().size(), c.bare().toString());
 		PlateChooser.Bare taken = c.bare().get(0);
 		assertTrue(taken.joint() < 3 && taken.why().startsWith("every candidate"), taken.toString());
@@ -375,14 +387,75 @@ class PlateChooserTest
 	}
 
 	/**
-	 * The choice alone is exact: on 400 made-up sets of candidates (up to 14, on up to 6 joints, random sides, weights and
-	 * collisions) it scores the same as trying every set.
+	 * Tog's ruling of 2026-12-15: a printed plate beats a new one that covers the same joints and sides, however much the new
+	 * one weighs; only more joints or more sides beat a printed set. Here a printed TWO and a new X on one side of one joint
+	 * (they collide); then a new THREE that covers a second side as well.
+	 */
+	@Test
+	void aPrintedPlateBeatsANewOneCoveringTheSameSides()
+	{
+		PlateChooser.Candidate two = PlateChooser.Candidate.abstractOne(List.of(0), List.of(0), 1, true);
+		PlateChooser.Candidate x = PlateChooser.Candidate.abstractOne(List.of(0), List.of(0), 5, false);
+		List<BitSet> coll = List.of(BitSet.valueOf(new long[] {2}), BitSet.valueOf(new long[] {1}));
+		assertEquals(List.of(two), PlateChooser.best(List.of(two, x), coll).chosen());
+		assertEquals(List.of(two), PlateChooser.best(List.of(x, two), coll).chosen());
+		PlateChooser.Candidate three = PlateChooser.Candidate.abstractOne(List.of(0, 1), List.of(0, 6), 2, false);
+		assertEquals(List.of(three), PlateChooser.best(List.of(two, three), coll).chosen());
+	}
+
+	/**
+	 * A LONG_EL ({@code LongPlate2_el}) is offered only where both its 4 mm ends lie over the next cell's face of a part (rule
+	 * 2, "only where the beam goes on"): two 3-long bars end to end, one on each free side; a 3-long bar and a cube, or two
+	 * cubes, none (an end would reach past the cube).
+	 */
+	@Test
+	void aLongPlateWithEndsIsOfferedOnlyWhereItsEndsLieOnBeams()
+	{
+		MadePart bar = BRICKS.bar(3, 1, 1);
+		for (int kind = 0; kind < 3; kind++)
+		{
+			Structure s = new Structure(1);
+			s.place("a", kind == 2 ? CUBE : bar, kind == 2 ? new Vec3i(2, 0, 0) : Vec3i.ZERO, Rotation.IDENTITY);
+			s.place("b", kind == 0 ? bar : CUBE, new Vec3i(4, 0, 0), Rotation.IDENTITY);
+			s.join("a", "b", new Vec3i(2, 0, 0), X_PLUS, JointKind.FIXED);
+			Set<Direction> sides = new PlateChooser(s, RECIPES).candidates().stream()
+					.filter(k -> k.plate() != null && k.plate().shape() == FlatPlate.Shape.LONG_EL).map(k -> k.plate().facing()).collect(Collectors.toSet());
+			assertEquals(kind == 0 ? Set.of(Y_PLUS, Y_MINUS, Z_PLUS, Z_MINUS) : Set.of(), sides, "case " + kind);
+		}
+	}
+
+	/**
+	 * A SQUARE ({@code SquarePlate}) is found where it fits: two 3-long bars side by side two cells apart, fixed at both ends.
+	 * Its tiles lie on the bars' end cells, its sides over the bars' middle cells and the two joints' gaps, its centre amid
+	 * them (over nothing, but past no beam). It covers both joints on top and below, where two TWOs would too but weigh less.
+	 */
+	@Test
+	void aSquarePlateIsFoundWhereItFits()
+	{
+		Structure s = new Structure(1);
+		s.place("front", BRICKS.bar(3, 1, 1), Vec3i.ZERO, Rotation.IDENTITY);
+		s.place("back", BRICKS.bar(3, 1, 1), new Vec3i(0, 2, 0), Rotation.IDENTITY);
+		s.join("front", "back", Vec3i.ZERO, Y_PLUS, JointKind.FIXED);
+		s.join("front", "back", new Vec3i(2, 0, 0), Y_PLUS, JointKind.FIXED);
+		PlateChooser chooser = new PlateChooser(s, RECIPES);
+		Set<Direction> squares = chooser.candidates().stream().filter(k -> k.plate() != null && k.plate().shape() == FlatPlate.Shape.SQUARE)
+				.map(k -> k.plate().facing()).collect(Collectors.toSet());
+		assertEquals(Set.of(Z_PLUS, Z_MINUS), squares);
+		PlateChooser.Choice c = choose(chooser);
+		assertEquals("{SQUARE Z_MINUS=1, SQUARE Z_PLUS=1, TWO X_MINUS=1, TWO X_PLUS=1}", shapes(c));
+		assertEquals(List.of(), c.bare());
+		assertApplies(s, chooser, c);
+	}
+
+	/**
+	 * The choice alone is exact: on 400 made-up sets of candidates (up to 14, on up to 6 joints, random sides, weights, printed
+	 * or not, and collisions) it scores the same as trying every set.
 	 */
 	@Test
 	void theChoiceIsTheBestOfEverySetOnMadeUpCandidates()
 	{
 		java.util.Random random = new java.util.Random(20261215);
-		Comparator<List<Integer>> lex = Comparator.<List<Integer>, Integer>comparing(l -> l.get(0)).thenComparing(l -> l.get(1)).thenComparing(l -> l.get(2));
+		Comparator<List<Integer>> lex = RANK;
 		for (int round = 0; round < 400; round++)
 		{
 			int n = 1 + random.nextInt(14), joints = 1 + random.nextInt(6);
@@ -399,7 +472,7 @@ class PlateChooserTest
 						sides.add(6 * j + random.nextInt(6));
 					}
 				}
-				all.add(PlateChooser.Candidate.abstractOne(js, sides, 1 + random.nextInt(5)));
+				all.add(PlateChooser.Candidate.abstractOne(js, sides, 1 + random.nextInt(5), random.nextBoolean()));
 			}
 			List<BitSet> coll = new ArrayList<>();
 			for (int i = 0; i < n; i++)
@@ -418,7 +491,7 @@ class PlateChooserTest
 					}
 				}
 			}
-			List<Integer> best = List.of(0, 0, 0);
+			List<Integer> best = List.of(0, 0, 0, 0);
 			for (int mask = 0; mask < 1 << n; mask++)
 			{
 				List<PlateChooser.Candidate> set = new ArrayList<>();

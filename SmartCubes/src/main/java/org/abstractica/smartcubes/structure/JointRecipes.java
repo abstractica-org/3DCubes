@@ -204,8 +204,10 @@ public final class JointRecipes
 	public static final double FLAT_PLATE_SCALE = 1;
 
 	/**
-	 * The flat plate of a shape as made ({@code SimplePlates.plate}): its outline filled, a cross pocket at every tile, named
-	 * {@link FlatPlate.Shape#partName}. Made for the 16 mm grid only ({@link #FLAT_PLATE_SCALE}).
+	 * The flat plate of a shape as made, named {@link FlatPlate.Shape#partName}: a printed one by its printed generator
+	 * ({@code PlatesOld}: {@code longPlatePart(2, false)}, {@code longPlatePart(2, true)}, {@code squarePlatePart()},
+	 * {@code sidePlatePart(0, 1, 0, 1)}), a new one by {@code SimplePlates.plate}, its outline filled and a cross pocket at
+	 * every tile. Made for the 16 mm grid only ({@link #FLAT_PLATE_SCALE}).
 	 */
 	public MadePart flatPlate(FlatPlate.Shape shape)
 	{
@@ -215,18 +217,31 @@ public final class JointRecipes
 		}
 		return flatPlates.computeIfAbsent(shape, s ->
 		{
-			Set<Vector2i> filled = new HashSet<>(), holes = new HashSet<>();
-			for (int[] c : s.outline())
+			PlatesOld printed = new PlatesOld(csg, scale, angularResolution);
+			MadePart made = switch (s)
 			{
-				filled.add(new Vector2i(c[0], c[1]));
-			}
-			for (int[] c : s.tileCells())
-			{
-				holes.add(new Vector2i(c[0], c[1]));
-			}
-			MadePart made = new SimplePlates(csg, new Features(csg, scale, angularResolution)).plate(filled, holes);
+				case TWO -> printed.longPlatePart(2, false);
+				case LONG_EL -> printed.longPlatePart(2, true);
+				case SQUARE -> printed.squarePlatePart();
+				case SIDE_CORNER -> printed.sidePlatePart(0, 1, 0, 1);
+				case THREE, L, T, X -> newFlatPlate(s);
+			};
 			return new MadePart(s.partName, made.shape(), made.points(), made.printTurn());
 		});
+	}
+
+	private MadePart newFlatPlate(FlatPlate.Shape s)
+	{
+		Set<Vector2i> filled = new HashSet<>(), holes = new HashSet<>();
+		for (int[] c : s.outline())
+		{
+			filled.add(new Vector2i(c[0], c[1]));
+		}
+		for (int[] c : s.tileCells())
+		{
+			holes.add(new Vector2i(c[0], c[1]));
+		}
+		return new SimplePlates(csg, new Features(csg, scale, angularResolution)).plate(filled, holes);
 	}
 
 	/**
