@@ -205,6 +205,16 @@ public final class ShapeCheck
 		return volume(csg.union3D(csg.difference3D(a, b), csg.difference3D(b, a)));
 	}
 
+	/** A Manifold geometry's bounding box, {min x, min y, min z, max x, max y, max z} as Manifold gives it; fails loudly for any other backend. */
+	public static double[] boundingBox(Geometry3D g)
+	{
+		if (!(g instanceof JavaCSGBaseManifoldImpl.Geometry3DImpl m))
+		{
+			throw new IllegalArgumentException("Not a Manifold geometry: " + g.getClass().getName());
+		}
+		return m.getManifold().boundingBox();
+	}
+
 	/** A Manifold geometry's volume, in-process; fails loudly for any other backend. */
 	public static double volume(Geometry3D g)
 	{

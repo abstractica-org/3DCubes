@@ -460,7 +460,8 @@ public final class Structure
 	/**
 	 * Every two parts whose solids share volume, one line each: placed parts and the joints' own. Measured on the shapes
 	 * themselves, so it needs the Manifold backend. A snap fit that is squeezed in as designed must come out at zero
-	 * too, and the recipes' do. Make the parts at an angular resolution of 32 or finer: a coarse dimple's flat
+	 * too, and the recipes' do. Pairs whose bounding boxes share no volume are not measured. Make the parts at an angular
+	 * resolution of 32 or finer: a coarse dimple's flat
 	 * sides cut inside the ball that clears the real round one, and report an overlap that is not there.
 	 */
 	public List<String> overlaps(JointRecipes recipes)
@@ -473,9 +474,12 @@ public final class Structure
 	{
 		List<PlacedPart> parts = parts(recipes);
 		List<Geometry3D> solids = new ArrayList<>();
+		List<double[]> boxes = new ArrayList<>();
 		for (PlacedPart p : parts)
 		{
-			solids.add(p.solid(recipes.csg(), quarter()));
+			Geometry3D g = p.solid(recipes.csg(), quarter());
+			solids.add(g);
+			boxes.add(ShapeCheck.boundingBox(g));
 		}
 		List<String> found = new ArrayList<>();
 		for (int i = 0; i < parts.size(); i++)
@@ -486,6 +490,10 @@ public final class Structure
 				{
 					continue;
 				}
+				if (apart(boxes.get(i), boxes.get(k)))
+				{
+					continue; // bounding boxes that share no volume: the solids share none either
+				}
 				double shared = ShapeCheck.volume(recipes.csg().intersection3D(solids.get(i), solids.get(k)));
 				if (shared > OVERLAP_LIMIT)
 				{
@@ -494,6 +502,19 @@ public final class Structure
 			}
 		}
 		return found;
+	}
+
+	/** Whether two bounding boxes ({min x, y, z, max x, y, z}) share no volume: apart, or touching, along some axis. */
+	private static boolean apart(double[] a, double[] b)
+	{
+		for (int k = 0; k < 3; k++)
+		{
+			if (a[k + 3] <= b[k] || b[k + 3] <= a[k])
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** What is wrong with the structure, one line each; empty when nothing is. */
