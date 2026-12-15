@@ -49,6 +49,7 @@ public final class PlateChooser
 		private final Stiffener stiffener;
 		private final List<Integer> joints;
 		private final List<Integer> sides;
+		private final int weight;
 		private final Set<Stiffener.Face> faces = new HashSet<>();
 		private final List<Geometry3D> solids = new ArrayList<>();
 		private final List<double[]> boxes = new ArrayList<>();
@@ -60,6 +61,7 @@ public final class PlateChooser
 			this.stiffener = stiffener;
 			this.joints = List.copyOf(joints);
 			this.sides = List.copyOf(sides);
+			this.weight = plate != null ? plate.shape().weight : 1;
 			for (Stiffener.Tile t : tiles)
 			{
 				faces.add(t.face());
@@ -99,13 +101,30 @@ public final class PlateChooser
 		/** X 5, T 4, L 3, THREE 2, TWO and corners 1. */
 		public int weight()
 		{
-			return plate != null ? plate.shape().weight : 1;
+			return weight;
+		}
+
+		/** A candidate described only by what it covers and weighs, to try the choice on its own. */
+		static Candidate abstractOne(List<Integer> joints, List<Integer> sides, int weight)
+		{
+			return new Candidate(joints, sides, weight);
+		}
+
+		private Candidate(List<Integer> joints, List<Integer> sides, int weight)
+		{
+			this.plate = null;
+			this.joint = -1;
+			this.stiffener = null;
+			this.joints = List.copyOf(joints);
+			this.sides = List.copyOf(sides);
+			this.weight = weight;
 		}
 
 		@Override
 		public String toString()
 		{
-			return plate != null ? plate.toString() : "joint " + joint + "'s " + stiffener;
+			return plate != null ? plate.toString() : stiffener != null ? "joint " + joint + "'s " + stiffener
+					: "candidate on joints " + joints + ", sides " + sides + ", weight " + weight;
 		}
 	}
 
@@ -610,7 +629,32 @@ public final class PlateChooser
 	public Choice choose()
 	{
 		List<Candidate> cs = candidates();
-		List<BitSet> coll = collisions();
+		Choice best = best(cs, collisions());
+		List<Candidate> chosen = best.chosen();
+		Set<Integer> plated = new HashSet<>();
+		for (Candidate c : chosen)
+		{
+			plated.addAll(c.joints());
+		}
+		List<Bare> bare = new ArrayList<>();
+		List<Joint> joints = structure.joints();
+		for (int j = 0; j < joints.size(); j++)
+		{
+			if (joints.get(j).rotating() || plated.contains(j))
+			{
+				continue;
+			}
+			final int jj = j;
+			List<Candidate> could = cs.stream().filter(c -> c.joints().contains(jj)).toList();
+			bare.add(new Bare(j, could.isEmpty() ? "no candidate at all: no plate fits there alone"
+					: "every candidate (" + could.size() + ") is taken by a better set: each collides with a chosen plate"));
+		}
+		return new Choice(chosen, List.copyOf(bare), best.groups(), best.largestGroup(), best.nodes());
+	}
+
+	/** The exact best set of {@code cs}, no two colliding by {@code coll}; no bare joints named. */
+	static Choice best(List<Candidate> cs, List<BitSet> coll)
+	{
 		int n = cs.size();
 		// groups: candidates joined by a collision or by plating the same joint
 		int[] group = new int[n];
@@ -657,25 +701,7 @@ public final class PlateChooser
 			}
 		}
 		chosen.sort(Comparator.comparingInt(cs::indexOf));
-		Set<Integer> plated = new HashSet<>();
-		for (Candidate c : chosen)
-		{
-			plated.addAll(c.joints());
-		}
-		List<Bare> bare = new ArrayList<>();
-		List<Joint> joints = structure.joints();
-		for (int j = 0; j < joints.size(); j++)
-		{
-			if (joints.get(j).rotating() || plated.contains(j))
-			{
-				continue;
-			}
-			final int jj = j;
-			List<Candidate> could = cs.stream().filter(c -> c.joints().contains(jj)).toList();
-			bare.add(new Bare(j, could.isEmpty() ? "no candidate at all: no plate fits there alone"
-					: "every candidate (" + could.size() + ") is taken by a better set: each collides with a chosen plate"));
-		}
-		return new Choice(List.copyOf(chosen), List.copyOf(bare), groups.size(), largest, nodes);
+		return new Choice(List.copyOf(chosen), List.of(), groups.size(), largest, nodes);
 	}
 
 	private static int find(int[] p, int i)

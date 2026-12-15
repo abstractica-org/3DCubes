@@ -373,4 +373,79 @@ class PlateChooserTest
 			assertEquals(!withCube, offered, withCube ? "with the cube" : "alone");
 		}
 	}
+
+	/**
+	 * The choice alone is exact: on 400 made-up sets of candidates (up to 14, on up to 6 joints, random sides, weights and
+	 * collisions) it scores the same as trying every set.
+	 */
+	@Test
+	void theChoiceIsTheBestOfEverySetOnMadeUpCandidates()
+	{
+		java.util.Random random = new java.util.Random(20261215);
+		Comparator<List<Integer>> lex = Comparator.<List<Integer>, Integer>comparing(l -> l.get(0)).thenComparing(l -> l.get(1)).thenComparing(l -> l.get(2));
+		for (int round = 0; round < 400; round++)
+		{
+			int n = 1 + random.nextInt(14), joints = 1 + random.nextInt(6);
+			List<PlateChooser.Candidate> all = new ArrayList<>();
+			for (int i = 0; i < n; i++)
+			{
+				List<Integer> js = new ArrayList<>(), sides = new ArrayList<>();
+				for (int k = 1 + random.nextInt(3); k > 0; k--)
+				{
+					int j = random.nextInt(joints);
+					if (!js.contains(j))
+					{
+						js.add(j);
+						sides.add(6 * j + random.nextInt(6));
+					}
+				}
+				all.add(PlateChooser.Candidate.abstractOne(js, sides, 1 + random.nextInt(5)));
+			}
+			List<BitSet> coll = new ArrayList<>();
+			for (int i = 0; i < n; i++)
+			{
+				coll.add(new BitSet());
+			}
+			double p = random.nextDouble() * 0.6;
+			for (int i = 0; i < n; i++)
+			{
+				for (int k = i + 1; k < n; k++)
+				{
+					if (random.nextDouble() < p)
+					{
+						coll.get(i).set(k);
+						coll.get(k).set(i);
+					}
+				}
+			}
+			List<Integer> best = List.of(0, 0, 0);
+			for (int mask = 0; mask < 1 << n; mask++)
+			{
+				List<PlateChooser.Candidate> set = new ArrayList<>();
+				boolean ok = true;
+				for (int i = 0; i < n && ok; i++)
+				{
+					if ((mask & 1 << i) != 0)
+					{
+						final int m = mask;
+						ok = coll.get(i).stream().noneMatch(k -> (m & 1 << k) != 0);
+						set.add(all.get(i));
+					}
+				}
+				if (ok && lex.compare(score(set), best) > 0)
+				{
+					best = score(set);
+				}
+			}
+			List<PlateChooser.Candidate> chosen = PlateChooser.best(all, coll).chosen();
+			for (PlateChooser.Candidate a : chosen)
+			{
+				for (PlateChooser.Candidate b : chosen)
+				{
+					assertFalse(coll.get(all.indexOf(a)).get(all.indexOf(b)), "round " + round + ": two colliding chosen");
+				}
+			}
+			assertEquals(best, score(chosen), "round " + round + ": " + all + " colliding " + coll);
+		}
+	}
 }
