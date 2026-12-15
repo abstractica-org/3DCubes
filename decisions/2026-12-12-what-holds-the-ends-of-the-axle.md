@@ -1,7 +1,7 @@
 ---
 id: 2026-12-12-what-holds-the-ends-of-the-axle
 title: What holds the ends of the axle that keeps a ball-bearing joint together?
-status: ruled
+status: done
 stakes: medium
 confidence: 70
 opened: 2026-12-12
@@ -80,3 +80,7 @@ The ball-bearing joint stays in the code without its axle, and says so. Runs go 
 ## Ruling
 
 **A bearing plate and a bearing on each outer face, the axle's ends on those bearings** (`a-bearing-plate-and-a-bearing-on-each-outer-face-the-axle-s-ends-on-those-bearings`). Tog, 2026-12-13, from the project pages.
+
+## Done
+
+2026-12-15 (run 23): built as ruled. Each bearing joint gets a `BBPlate` and a thrust bearing on each part's far face and the newer axle through both, its head on one bearing and its snap lip 0.4 mm past the other; its length comes from the parts (two one-cell bars take Axle9). Bearing joints in a line on one axis share one axle (decided in the run: two axles could not both pass through the middle part). `JointRecipes.axleParts`, `Structure.axles`, `AxleTest`.
