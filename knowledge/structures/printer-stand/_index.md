@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open when building the printer stand as a saved structure — its layout cell by cell as Tog confirmed it, the parts counts, how stands are joined side by side, what fits inside it, and what the structure code cannot place yet."
+summary: "Open when building the printer stand as a saved structure — its layout cell by cell as Tog confirmed it, the parts counts, joining stands, what fits inside, and what the structure code cannot place yet."
 verified: 2026-12-15
 ---
 
