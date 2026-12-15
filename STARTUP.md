@@ -1,6 +1,6 @@
 # STARTUP — 3dcubes
 
-Handoff from driven run 25 (2026-12-15/16, session 2304ffdc): carried out Tog's ruling on the stand's plates — `PlateChooser` now offers his printed plates and prefers them, and `SmartCubes/structures/printer-stand.txt` is regenerated. Tog's other ruling, the editor's server (Javalin + Jackson), is not carried out yet: it is the next run's work. Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0025.md` first.
+Handoff from driven run 26 (2026-12-16, session e65dcb5a): carried out Tog's ruling on the editor's server as phase 9's first step — the `editor/` module (Javalin 7.3.0, Jackson 2, slf4j-simple) loads `SmartCubes/structures/printer-stand.txt` and a three.js r128 page draws its 624 parts (`docs/pictures/editor/first-view.png`). Nothing can be edited yet. Read `PLAN.md` (especially "The model behind phases 7–9" and "9. The editor"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md`, `tools/autopilot/runs/0026.md` and `knowledge/editor/` first.
 
 ## Where it stands
 
@@ -31,7 +31,7 @@ Handoff from driven run 25 (2026-12-15/16, session 2304ffdc): carried out Tog's 
   - `ShapeCheck`: 110 parts, zero tolerance. Runs 9–18 all the same bytes; runs 19–23 touched no part's code, so it was not run.
   - Limits: `knowledge/connections/proofs/`.
 - Turn rule (ruled 2026-12-11): the symmetry of the touching surface. `JointRule` (main code, `structure/`) asks `TurningLoops` about locking loops (run 20).
-- From `SmartCubes/`: `mvn -q -o verify` runs **667 tests in about 20 minutes** (up to 35 with other builds running), with no OpenSCAD needed.
+- From `SmartCubes/`: `mvn -q -o verify` runs **672 tests in about 20 minutes** (up to 35 with other builds running), with no OpenSCAD needed.
   - It takes over 10 minutes, so run it with `run_in_background` and a timeout above the 10-minute default.
   - Never `pkill -f` or wait on `pgrep -f`: the pattern matches your own command line (a wait then never ends), and other projects' Maven builds run on this machine at the same time. Kill by pid.
 - Generate (Manifold, into `build/parts/`): `mvn -q -o compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java -Dexec.mainClass=org.abstractica.smartcubes.Generate [-Dexec.args="[--backend openscad] [<path substring>|--list]"]`.
@@ -66,9 +66,12 @@ Handoff from driven run 25 (2026-12-15/16, session 2304ffdc): carried out Tog's 
 
 - `decisions/2026-12-15-should-a-plate-that-takes-the-place.md` — proposed (low, blocks nothing): should a plate standing in for several joints' own small plates count as stiffening them? "Yes" (recommended, 80) gives the stand's feet their second SquarePlate (on the foot's faces; it spans no joint today, so it is never a candidate).
 
-## Ruled, not yet carried out
+## Phase 9 so far (run 26)
 
-- `decisions/2026-12-15-what-should-the-editor-s-server-be-built.md` — ruled 2026-12-15: Javalin + Jackson. The ruling also approves the shared design in its Problem: an editor Maven module beside `SmartCubes/`, server keeps the structure and answers each click, meshes made once and reused by the page, three.js release 128 (as csgworkshop's overview page, with OrbitControls and GLTFLoader from `examples/js`) kept in the repo, localhost first. Review note for the build: SLF4J needs a backend (e.g. slf4j-simple).
+- `editor/` beside `SmartCubes/`, under a root aggregator `pom.xml` (modules only; `SmartCubes/pom.xml` unchanged and has no parent). Classes: `EditorServer` (routes `/`, `/api/structure`, `/api/mesh/{id}`; `start(port)`, port 0 = free), `EditorStructure` (loads at resolution 32, mesh id = MadePart name, GLBs made once at load), `PartMatrix` (column-major 4×4 = lift, then rotation, then quarter·offset, as `PlacedPart.solid`), `TriangleMesh` (through a temp binary STL: JavaCSG has no public triangle access), `GlbWriter`. Page: `editor/src/main/resources/web/` (`index.html`, `app.js`, `three/` r128 + OrbitControls + GLTFLoader + LICENSE, sha256 equal to unpkg `three@0.128.0`), one `InstancedMesh` per shape, Z up.
+- Build and test from the root: `mvn -q -o install -pl SmartCubes -DskipTests` (again after any change under `SmartCubes/src` — the editor builds against `~/.m2`'s copy), then `mvn -o verify -pl editor` (9 tests, ~10 s). A plain `mvn verify` at the root also runs SmartCubes' 20-minute suite. Run: see `editor/README.md` (plain `java`, `localhost:7070`).
+- Headless picture: Playwright's `chrome-headless-shell` in `~/.cache/ms-playwright/` with `--use-angle=swiftshader --enable-unsafe-swiftshader --screenshot=... --virtual-time-budget=20000`.
+- Optional nit: no unit test pins that -0.0 and 0.0 are one vertex (`TriangleMesh`).
 
 ## Later questions, Tog's, not yet records
 
@@ -79,10 +82,9 @@ Handoff from driven run 25 (2026-12-15/16, session 2304ffdc): carried out Tog's 
 
 ## Next run's scope
 
-1. Carry out the editor ruling: the editor module, a Javalin server over `Structure`/`StructureFile`/`PartsList`, and a first page that shows the printer stand from its file. One step per run, test first.
+1. Phase 9, step 2 — the first clicks, test first: pick a part on the page; add, turn and remove a bar; the server keeps the structure, answers each click with what changed (placements and check results), and offers undo. Keep the page thin; everything that matters in Java.
 2. If Tog rules on the feet record, carry it out (a tile standing in for a fixed joint's own plate counts as plating that joint; regenerate the stand by `PrinterStandStructure`'s `main`).
 3. If Tog answers any of run 25's "decided on your behalf" (rule-2 reading for the square's centre, `LongPlate3_el`/`4_el` left out, the weights), carry it out.
-4. Optional: the chooser on the buggy (92 fixed joints, `~/incoming/buggy/`); a `HOLE` probe that checks the click ridge.
 
 Facts:
 - The core parts' features are axis-aligned on a 4 mm lattice. The bearing parts are fixed millimetres and sit off it in z.
