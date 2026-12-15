@@ -1,10 +1,11 @@
 ---
 id: 2026-12-15-what-should-the-editor-s-server-be-built
 title: "What should the editor's server be built on?"
-status: proposed
+status: ruled
 stakes: high
 confidence: 80
 opened: 2026-12-15
+ruled: 2026-12-15
 repo: 3dcubes
 by: d3f4c94f-019b-4f81-884a-a94ed502820b
 recommends: javalin-a-small-web-library-with-jackson-for-json
@@ -82,3 +83,7 @@ Confidence: 80.
 ## If nothing is decided
 
 Phase 9 waits. Runs carry out the open record on the printer stand's plates if you rule it, and otherwise do only housekeeping and the optional items (for example, trying the plate chooser on the buggy).
+
+## Ruling
+
+**Javalin, a small web library, with Jackson for JSON** (`javalin-a-small-web-library-with-jackson-for-json`). Tog, 2026-12-15, from the project pages.
