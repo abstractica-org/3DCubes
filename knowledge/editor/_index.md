@@ -1,0 +1,44 @@
+---
+type: project-node
+summary: "Open when working on the editor (phase 9) — the editor/ Maven module, how to build, test and run it, its routes, the mesh and matrix convention, the versions chosen, and the gotchas met in run 26."
+verified: 2026-12-16
+---
+
+# The editor (phase 9)
+
+Tog's ruling: `decisions/2026-12-15-what-should-the-editor-s-server-be-built.md` (Javalin with Jackson; own module; three.js r128 in the repo; no npm, no build step; localhost). Run 26 built the first step: the server keeps a structure loaded from a file and the page shows it. No clicks, editing or checks yet. Picture: `docs/pictures/editor/first-view.png`.
+
+## Layout
+
+- `pom.xml` at the root: an aggregator only (packaging `pom`, modules `SmartCubes` and `editor`). `SmartCubes/pom.xml` has no parent and is unchanged, so `mvn verify` from `SmartCubes/` works as before.
+- `editor/pom.xml`: `org.example:editor`, Java 22, depends on `org.example:SmartCubes:1.0-SNAPSHOT` (from `~/.m2`), Javalin, Jackson databind, slf4j-simple; JUnit 5 and Surefire as SmartCubes (with `--enable-native-access=ALL-UNNAMED`). It repeats the JitPack repository, since SmartCubes' JavaCSG comes from there.
+- `editor/src/main/java/org/abstractica/smartcubes/editor/`: `EditorServer` (routes, `main`, `start(port)` / `port()` / `stop()`; port 0 is any free port), `EditorStructure` (loads the file at resolution 32, `structure.parts(recipes)`, mesh ids, GLBs made once at load, the JSON records), `PartMatrix`, `TriangleMesh`, `GlbWriter`.
+- `editor/src/main/resources/web/`: `index.html`, `app.js`, `three/` (`three.min.js`, `OrbitControls.js`, `GLTFLoader.js` from the r128 tag's `build/` and `examples/js/`, and `LICENSE`).
+
+## Build, test, run
+
+From the repo root: `mvn -q -o install -pl SmartCubes -DskipTests` (the library into `~/.m2`; again after any change under `SmartCubes/src`), then `mvn -o verify -pl editor` (the editor's 9 tests only, about 10 s). `mvn verify` from the root would also run SmartCubes' 20-minute suite. Run: from `editor/`, `mvn -q -o dependency:build-classpath -Dmdep.outputFile=target/classpath.txt`, then `java --enable-native-access=ALL-UNNAMED -cp target/classes:$(cat target/classpath.txt) org.abstractica.smartcubes.editor.EditorServer [file] [port]`; defaults `../SmartCubes/structures/printer-stand.txt` and 7070; it listens on `localhost` only. Loading the stand takes about 2 s.
+
+## Routes
+
+- `GET /`: the page (Javalin static files from the classpath folder `/web`).
+- `GET /api/structure`: `{name, file, quarter, meshes: [{id, part}], parts: [{name, mesh, matrix}]}`. `parts` is `structure.parts(recipes)` in its order (624 for the stand).
+- `GET /api/mesh/{id}`: the GLB of one made part, `model/gltf-binary`; 404 for an unknown id.
+
+## Conventions
+
+- **Mesh id** = the `MadePart`'s name. A second `MadePart` object with the same name and a different shape object would get `name~2`, and so on. In the stand every name is one object: 12 meshes (`Cube10x1x1`, `Cube12x1x1`, `CrossBrick10x1x1`, `PrinterStand`, `BaseClicker`, `DoubleBaseClicker`, five plates, `FlatPlateL`).
+- **Mesh** = `part.shape()` in the part's own frame, in mm. GLB: positions (float) and indices (uint32), no normals, so GLTFLoader flat-shades it; padded chunks, POSITION min/max.
+- **Matrix** = 16 numbers, column-major (three.js `Matrix4.fromArray`), mm: T(quarter · offset) · R · T(0, 0, lift), exactly what `PlacedPart.solid` does. `PartMatrixTest` checks it against JavaCSG's own placed solid, corner by corner, on every turned part kind of the stand and on lifted clickers (the stand has no lift).
+- The page: Z up (`THREE.Object3D.DefaultUp` set before the camera), one `InstancedMesh` per mesh, colour by the made part's name (bars blue, clickers orange, plates green, axles red, anything else purple; `PrinterStand` is purple).
+
+## Versions (checked 2026-12-16)
+
+Javalin 7.3.0, the newest on Maven Central; it works on Java 22 (it needs 17). Its default JSON mapper is `JavalinJackson`, which is Jackson 2 (`com.fasterxml`); Javalin 7 also has `JavalinJackson3` for Jackson 3 (`tools.jackson`), not used. Jackson databind 2.23.0 and slf4j-simple 2.0.20 are the versions Javalin 7.3.0 is built against. Javalin brings Jetty 12.1 and Kotlin's standard library. JUnit 5.11.4 and Surefire 3.5.2, as SmartCubes.
+
+## Gotchas
+
+- Javalin 7 puts routes in the config: `Javalin.create(config -> config.routes.get(...))`, not `app.get(...)` as in 6.
+- JavaCSG's public interface gives a solid's triangles only as a file: `TriangleMesh.of` writes a binary STL to a temporary file and reads it back, merging corners at the same position.
+- Comparing meshes corner by corner needs a tolerance (0.001 mm), not rounding: float corners at 300 mm fall on both sides of a rounding boundary.
+- A headless picture: `chrome-headless-shell --headless --use-angle=swiftshader --enable-unsafe-swiftshader --screenshot=out.png --window-size=1200,900 --virtual-time-budget=20000 http://localhost:PORT/` (Playwright's shell under `~/.cache/ms-playwright/`). The page sets `preserveDrawingBuffer`.
