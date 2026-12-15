@@ -312,3 +312,13 @@ the editor.
   to files can now be built.
 - 2026-12-14: Tog described the printer stand (a photo, corrected on a 3D
   model); its layout is in `knowledge/structures/printer-stand/`.
+- 2026-12-15 (run 22): flush flat plates over several joints and the plate
+  chooser, as Tog ruled that morning.
+- 2026-12-15 (run 23, phase 8): the bearing joint's axle, as ruled (a
+  bearing plate and a bearing on each far face; bearing joints on one axis
+  share one axle); structures saved to and read from a text file
+  (`StructureFile`); the printer stand built from Tog's layout and saved as
+  `SmartCubes/structures/printer-stand.txt` with the chooser's plates. It
+  passes every check. Its plates are the chooser's flush ones, not the
+  square and long plates Tog's own stand has: whether the file should hold
+  his is open. No part's code changed.
