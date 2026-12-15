@@ -16,11 +16,11 @@ Phase 9 of the plan is the editor. In it you place bars in grid cells, pick each
 
 You already decided the outline (2026-12-10). It runs in the browser. A Java server owns the parts, the rules and the geometry. The page is a thin 3D view in plain JavaScript, written and kept up by AI, that you never have to read.
 
-The rest of the design is the same whichever option you choose. A ruling on this record is taken to approve these points too (the first is a build change, which is yours), unless you say otherwise:
+The rest of the design is the same whichever option you choose. A ruling on this record is taken to approve these points too (the new module and the three.js copy are build changes, which are yours), unless you say otherwise:
 - The editor gets its own Maven module beside `SmartCubes/`, which it uses as a library. The parts library gains no web dependency.
 - The server keeps the structure you are building. Each click (add a bar, set a joint, turn, remove, undo) is one small request. The answer carries the changed placements and the check results (overlaps, a joint held still, a loop that locks).
 - The server makes each part's shape once with Manifold, as it does today, and sends it to the page as a mesh. The page keeps it and only moves copies around, so a click never waits for geometry.
-- three.js, the 3D library, is a copy of release 128 kept in the repo under its MIT licence. That is the release csgworkshop's overview page loads from the web, so the page can show parts the way that page does, as the plan says. The old viewer's copy in `SmartCubes/out/html/deps/` is release 122 (2020) and is not reused. There is no npm and no build step, so the page is a few plain files.
+- three.js, the 3D library, is a copy of release 128 (2021), with the two add-ons the overview page also uses (turning the view with the mouse, and loading meshes), kept in the repo under its MIT licence. That is the release csgworkshop's overview page loads from the web, so the page can show parts the way that page does, as the plan says. The old viewer's copy in `SmartCubes/out/html/deps/` is release 122 (2020) and is not reused. There is no npm and no build step, so the page is a few plain files.
 - It runs on your machine at first (`localhost`). Going online comes after the plan.
 
 What is left to choose is what the Java server itself is built on. That is a dependency choice, which is also yours. It decides how much plumbing code there is, and what going online later starts from.
