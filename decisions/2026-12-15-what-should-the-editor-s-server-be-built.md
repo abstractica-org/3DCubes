@@ -1,7 +1,7 @@
 ---
 id: 2026-12-15-what-should-the-editor-s-server-be-built
 title: "What should the editor's server be built on?"
-status: ruled
+status: done
 stakes: high
 confidence: 80
 opened: 2026-12-15
@@ -87,3 +87,7 @@ Phase 9 waits. Runs carry out the open record on the printer stand's plates if y
 ## Ruling
 
 **Javalin, a small web library, with Jackson for JSON** (`javalin-a-small-web-library-with-jackson-for-json`). Tog, 2026-12-15, from the project pages.
+
+## Done
+
+2026-12-16 (run 26): the `editor/` Maven module is built on Javalin 7.3.0 with Jackson 2 and slf4j-simple, beside `SmartCubes/` under a root aggregator pom; its server serves the printer stand from its file and the page (three.js r128 with OrbitControls and GLTFLoader, kept in the repo) draws it. The rest of phase 9 (clicks, editing, checks) builds on it in later runs.
