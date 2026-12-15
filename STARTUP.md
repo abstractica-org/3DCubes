@@ -1,6 +1,6 @@
 # STARTUP — 3dcubes
 
-Handoff from driven run 23 (2026-12-15, session cb1a6186): both ruled records are built and merged — the bearing joint's axle, and saving structures to files — and Tog's printer stand exists as `SmartCubes/structures/printer-stand.txt`, passing every check, its plates chosen by `PlateChooser`. Phase 8's stated goal is met for the frame; one record asks Tog whether the stand should carry his printed plates. Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0023.md` first.
+Handoff from driven run 24 (2026-12-15, session d3f4c94f): nothing was ruled since run 23, so this run put the editor's technology (phase 9) to Tog as a decision record and gave `points.py` a colour for every connection point kind. Phase 8 is met for the frame (run 23: the printer stand saved as `SmartCubes/structures/printer-stand.txt`, passing every check). Both open records wait on Tog. Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0024.md` first.
 
 ## Where it stands
 
@@ -41,7 +41,7 @@ Handoff from driven run 23 (2026-12-15, session cb1a6186): both ruled records ar
   - The short `exec:java` fails offline.
 - Builder agents in a worktree cannot write outside it, and cannot check out the run branch.
 - Pictures: `tools/pictures/render.py` (the catalogue) and `tools/pictures/points.py` (the points).
-  - `points.py` has no colours for the plates' three kinds, the bearing kinds or `RIM`/`TYRE`: it stops with a KeyError.
+  - `points.py` has a colour for all 21 kinds (run 24) and stops with a plain message on a new one; `ShowPoints` writes only a bar and two clickers today.
   - Both use their own Xvfb on :97; kill it by pid.
 - A 3D page of the bars' and clickers' points: https://claude.ai/artifact/AUvJwhYUkjcJqKQzgREpuP (Tog's, private).
 - README is at the 400-word limit (`kt check` fails at 401): trim when you change it.
@@ -63,6 +63,7 @@ Handoff from driven run 23 (2026-12-15, session cb1a6186): both ruled records ar
 
 ## Open decision records (Tog's)
 
+- `decisions/2026-12-15-what-should-the-editor-s-server-be-built.md` — proposed (stakes high, blocks phase 9): Javalin + Jackson (recommended, 80), Java's built-in server, Spring Boot, or decide later. A ruling also approves the shared design in its Problem: an editor Maven module beside `SmartCubes/`, server keeps the structure and answers each click, meshes made once and reused by the page, three.js release 128 (as csgworkshop's overview page, with OrbitControls and GLTFLoader from `examples/js`) kept in the repo, localhost first. Review note for the build: SLF4J needs a backend (e.g. slf4j-simple).
 - `decisions/2026-12-15-should-the-saved-printer-stand-use-the.md` — proposed: keep the chooser's flush plates on the stand, teach the chooser Tog's printed plates (SquarePlate, LongPlate2, LongPlate2_el, corners) and prefer them (recommended), or write his plates in by hand. Blocks nothing.
 
 ## Later questions, Tog's, not yet records
@@ -75,9 +76,9 @@ Handoff from driven run 23 (2026-12-15, session cb1a6186): both ruled records ar
 ## Next run's scope
 
 1. If Tog ruled on the stand's plates, carry it out (for "teach the chooser": a flush or catalogue 2×2 `SquarePlate` over four joints, the printed `LongPlate2` for the TWO, `LongPlate2_el` and the corners where the beam goes on; regenerate `structures/printer-stand.txt` by `PrinterStandStructure`'s `main`).
-2. Otherwise: put the editor's technology (phase 9) to Tog as a decision record — the delegation keeps it for him; `PLAN.md` phase 9 has his words on it (Java server, thin plain-JavaScript 3D page). Land the record by its own pull request so it can be ruled.
+2. If Tog ruled on the editor's server, carry it out: the editor module, the server on the chosen base over `Structure`/`StructureFile`/`PartsList`, and a first page that shows the printer stand from its file. One step per run, test first.
 3. If Tog answers any of run 22's or 23's "decided on your behalf" (e.g. `LongPlate2` for the 2-long plate, the `-newer` name), carry it out.
-4. Optional: the chooser on the buggy (92 fixed joints, `~/incoming/buggy/`); a `HOLE` probe that checks the click ridge; colours for the new kinds in `points.py`.
+4. Optional: the chooser on the buggy (92 fixed joints, `~/incoming/buggy/`); a `HOLE` probe that checks the click ridge.
 
 Facts:
 - The core parts' features are axis-aligned on a 4 mm lattice. The bearing parts are fixed millimetres and sit off it in z.
