@@ -33,7 +33,10 @@ class BearingRecipeTest
 	private static final int RES = 32;
 	private static final String A = "bar A", B = "bar B", J = Structure.jointPrefix(0);
 	private static final String PLATE_A = J + "bearing plate on " + A, PLATE_B = J + "bearing plate on " + B,
-			INSERT_A = J + "free insert in " + A, INSERT_B = J + "free insert in " + B, BEARING = J + "thrust bearing";
+			INSERT_A = J + "free insert in " + A, INSERT_B = J + "free insert in " + B, BEARING = J + "thrust bearing",
+			X = Structure.axlePrefix(0), FAR_PLATE_A = X + "bearing plate on " + A + "'s far face",
+			FAR_PLATE_B = X + "bearing plate on " + B + "'s far face", FAR_BEARING_A = X + "thrust bearing on " + A + "'s far face",
+			FAR_BEARING_B = X + "thrust bearing on " + B + "'s far face", AXLE = X + "axle";
 	private static final MadePart BAR_A = new BasicBricks(CSG, 1, RES).bar(2, 1, 3),
 			BAR_B = new BasicBricks(CSG, 1, RES).bar(1, 2, 3);
 	private static final JointRecipes RECIPES = new JointRecipes(CSG, 1, RES);
@@ -83,7 +86,9 @@ class BearingRecipeTest
 		Structure s = twoBars(d, q);
 		assertEquals(List.of(), s.jointProblems());
 		Map<String, List<String>> found = new TreeMap<>();
-		for (PlacedPart p : s.jointParts(0, RECIPES))
+		List<PlacedPart> added = new ArrayList<>(s.jointParts(0, RECIPES));
+		added.addAll(s.axleParts(0, RECIPES));
+		for (PlacedPart p : added)
 		{
 			found.put(p.name(), along(p, d));
 		}
@@ -93,6 +98,13 @@ class BearingRecipeTest
 		want.put(INSERT_A, List.of("AXLE_HOLE -3.0 to A", "AXLE_HOLE 1.4 to B", "INSERT_BOSS 0.0 to A", "INSERT_KEY 0.0 to B"));
 		want.put(INSERT_B, List.of("AXLE_HOLE 11.0 to B", "AXLE_HOLE 6.6 to A", "INSERT_BOSS 8.0 to B", "INSERT_KEY 8.0 to A"));
 		want.put(BEARING, List.of("AXLE_HOLE 1.5 to A", "AXLE_HOLE 6.5 to B", "BEARING 1.5 to A", "BEARING 6.5 to B"));
+		// the axle (Tog's ruling, 2026-12-13): A and B are each three cells (56 mm) along the axis, so their far faces are at
+		// -56 and 64; a plate and a bearing on each, the head on A's far bearing, the snap lip 0.4 mm past B's
+		want.put(FAR_PLATE_A, List.of("BALL -56.0 to B", "BALL -56.0 to B", "BALL -56.0 to B", "BALL -56.0 to B", "BEARING_SEAT -57.4 to A", "INSERT_POCKET -56.0 to B"));
+		want.put(FAR_PLATE_B, List.of("BALL 64.0 to A", "BALL 64.0 to A", "BALL 64.0 to A", "BALL 64.0 to A", "BEARING_SEAT 65.4 to B", "INSERT_POCKET 64.0 to A"));
+		want.put(FAR_BEARING_A, List.of("AXLE_HOLE -57.4 to B", "AXLE_HOLE -62.4 to A", "BEARING -57.4 to B", "BEARING -62.4 to A"));
+		want.put(FAR_BEARING_B, List.of("AXLE_HOLE 65.4 to A", "AXLE_HOLE 70.4 to B", "BEARING 65.4 to A", "BEARING 70.4 to B"));
+		want.put(AXLE, List.of("AXLE_HEAD -62.4 to B", "AXLE_SNAP 70.8 to A"));
 		assertEquals(want, found);
 
 		Map<String, Integer> touch = new TreeMap<>();
@@ -104,6 +116,12 @@ class BearingRecipeTest
 		touch(touch, PLATE_B, INSERT_B, 1);
 		touch(touch, PLATE_A, BEARING, 1); // ring in seat
 		touch(touch, PLATE_B, BEARING, 1);
+		touch(touch, A, FAR_PLATE_A, 4);
+		touch(touch, B, FAR_PLATE_B, 4);
+		touch(touch, FAR_PLATE_A, FAR_BEARING_A, 1);
+		touch(touch, FAR_PLATE_B, FAR_BEARING_B, 1);
+		touch(touch, AXLE, FAR_BEARING_A, 1); // head on the bearing
+		touch(touch, AXLE, FAR_BEARING_B, 1); // snap lip behind the other
 		assertEquals(touch, JointRecipesTest.contacts(s.rule(RECIPES)));
 	}
 
@@ -112,7 +130,7 @@ class BearingRecipeTest
 		m.put(x.compareTo(y) < 0 ? x + "|" + y : y + "|" + x, count);
 	}
 
-	/** Each plate and insert is held to its own bar; the two bars and the bearing turn about the joint's axis. */
+	/** Each plate and insert is held to its own bar; the two bars, the three bearings and the axle turn about the joint's axis. */
 	@ParameterizedTest(name = "toward {0}, quarter turn {1}")
 	@MethodSource("cases")
 	void theBarsTurnOnTheBearing(Direction d, int q)
@@ -121,12 +139,12 @@ class BearingRecipeTest
 		JointRule rule = s.rule(RECIPES);
 		assertEquals(List.of(), s.check(RECIPES), rule.describe());
 		int[] body = rule.bodies();
-		for (String[] held : new String[][] {{A, PLATE_A}, {A, INSERT_A}, {B, PLATE_B}, {B, INSERT_B}})
+		for (String[] held : new String[][] {{A, PLATE_A}, {A, INSERT_A}, {B, PLATE_B}, {B, INSERT_B}, {A, FAR_PLATE_A}, {B, FAR_PLATE_B}})
 		{
 			assertEquals(body[rule.index(held[0])], body[rule.index(held[1])], rule.describe());
 		}
 		JointRule.Axis axis = new JointRule.Axis(d.x != 0 ? 0 : d.y != 0 ? 1 : 2, 12, 12);
-		String[] free = {A, B, BEARING};
+		String[] free = {A, B, BEARING, FAR_BEARING_A, FAR_BEARING_B, AXLE};
 		for (int i = 0; i < free.length; i++)
 		{
 			for (int k = i + 1; k < free.length; k++)

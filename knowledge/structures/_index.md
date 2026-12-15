@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open when building or judging a structure (phase 8) — parts in cells, joints, the recipes (axle ruled, not built), the joint rule, the held-still, locked-loop and overlap checks, the parts list. Four children — proofs, locking-loops, stiffening-plates, printer-stand."
+summary: "Open when building or judging a structure (phase 8) — parts in cells, joints, the recipes and the axle, the joint rule, the held-still, locked-loop and overlap checks, the parts list, saving to a file. Four children — proofs, locking-loops, stiffening-plates, printer-stand."
 verified: 2026-12-15
 ---
 
@@ -19,12 +19,19 @@ The model is `PLAN.md`'s "The model behind phases 7–9", layers 2–4. Code: `S
 - `TurningLoops` (run 20): `check` also reports a rotating joint in a loop of rotating joints that locks (a triangle, or three axes in one line; a four-sided frame moves). How it works, its limits and what went wrong on the way: `locking-loops/`.
 - `PartsList` (run 20): each different part with its count, the placed parts and the joints' own, the thrust bearing as bought; `save` writes one STL per printed part (`printShape`) and `parts.txt`. Parts are told apart by name and two shapes under one name are refused (the older and the newer axles share names with different lengths). It is not a lookup in the catalogue, for that reason. A bar made as 1 by 3 by 1 is its own row: place `Cube3x1x1` turned. It says when bearing joints lack their axle.
 
-## The axle (ruled 2026-12-13, not built yet)
+## The axle (ruled 2026-12-13, built in run 23)
 
-Ruled: a `BBPlate` and a bearing on each outer face, the axle's ends on those bearings (`decisions/2026-12-12-what-holds-the-ends-of-the-axle.md`).
+Ruled: a `BBPlate` and a bearing on each outer face, the axle's ends on those bearings (`decisions/2026-12-12-what-holds-the-ends-of-the-axle.md`). The axle cannot end inside the joint (the hole narrows to 9 mm, the head is 10.1 mm), so it runs through the parts.
 
-Nothing in the bearing recipe holds the two parts together along the axis, and `check` does not say so. The axle cannot end inside the joint: the clicker hole is 11 mm wide but narrows to 9 mm from 3 to 5 mm in, and the axle's head is 10.1 mm (9.3 on the printed Axle5, 9 and 13): its solid overlaps the bar there by 14–16 mm³. So it runs through both parts and its length comes from them. Head to snap lip is 8n - 2.8 mm (newer axles). Axle5, 9 and 13 (37.2, 69.2, 101.2) match a 24, 56 or 88 mm stack with a `BBPlate` and a bearing on each outer face (+12.8), 0.4 mm of play in all. The printed Axle6 (older counting, also 61.2) fits with a `BBPlate` and insert on each outer face instead, 2.4 mm of play, so the lengths do not settle it; Tog's ruling does. The snap lip (9.3 mm) catches by 0.45 mm a side on the bearing (8.4 bore) but only 0.15 on an insert or the ridge (9).
+- `Structure.axles()`: one `Axle` per line of bearing joints on one axis (a far face that is another bearing joint's face continues the line), named "axle k: ...". It leaves the outermost parts by their nearest hole opening facing away; `JointRecipes.axleParts` puts a `BBPlate` (balls into the part) and a bearing (on the seat, 1.4 mm out) on each, and the newer axle (`axlePart(n, false)`) along the first joint's direction, its head on the bearing on a's side.
+- Length: `axleLength(stack)`, head to snap lip 8n − 2.8 = stack + 2·(1.4 + 5) + 0.4. Two one-cell parts: Axle9; any line of whole-cell parts fits a whole length.
+- `JointRule` mates the head with a bearing face (0 play) and the snap lip with one (0.4): the axle touches both far bearings and turns with them.
+- `jointProblems` (16 mm grid only) reports a line with no hole through, no whole length, a far face another joint or a plate tile takes, or a part whose hole opens back at the far face across the half cell: the head reaches 8.2 mm out and the snap tip 9, past the half cell, into that hole's mouth without sharing volume (so the overlap check alone misses it), and Tog's ruling says nothing else may sit there. Such a line has no axle; `PartsList` counts it as a bearing joint without one. A newer axle whose number an older printed axle has (Axle11; `Generate`'s 6, 7, 8, 11) is named `Axle<n>-newer`.
+- Decided for Tog (run 23): bearing joints on one axis share one axle rather than one each, which could not both pass through; the `-newer` name.
+- A part named like a catalogue part but made otherwise is saved under that name and read back as the catalogue's part.
 
-Rejected: the ends on the ridge in the bars' own holes, or on a plate and insert (weak catch, 2.4 mm of play; a thin spacer improves the second to about 0.5 mm a side and 1.0 mm); and axles placed by hand (the parts list stays incomplete until one is placed).
+## Saving (built in run 23)
+
+`StructureFile`: plain text, one line per part (quoted name, catalogue name, first cell, turn as the images of +x and +y), joint (a, b, cell, toward, kind), stiffener (after its joint: shape, corner a or b, along, side, `-` for none) and flat plate (facing, then part and face per tile). No quarter turn and no recipe parts: loading makes them again. `PartCatalogue` remakes a part from its name: bars (`Cube<x>x<y>x<z>`), braces (`CrossBrick<l>x<w>x<h>`) and `PrinterStand`; saving refuses other parts. Errors on reading name the line.
 
 The proofs, and what was shown to fail: `proofs/`.

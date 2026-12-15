@@ -30,6 +30,11 @@ public record Vec3i(int x, int y, int z)
 		return new Vec3i(k * x, k * y, k * z);
 	}
 
+	public int dot(Vec3i o)
+	{
+		return x * o.x + y * o.y + z * o.z;
+	}
+
 	public int get(int axis)
 	{
 		return axis == 0 ? x : axis == 1 ? y : z;

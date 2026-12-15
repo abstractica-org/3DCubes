@@ -29,6 +29,12 @@ One stand: 8 `Cube12x1x1`, 16 `Cube10x1x1`, 20 braces, 4 feet, 104 double clicke
 
 Built from the real parts in a throwaway script, all three directions and the cube version: `jointProblems()` is empty and no two parts share volume (parts at resolution 32; a brace moved 4 mm was reported). Not checked: the overlaps between joined stands, and `check()`'s other rules.
 
+## As a saved structure (run 23)
+
+`PrinterStandStructure` (main code) builds it from this layout, the 12-long bars as the uprights (z), and its `main` lets `PlateChooser` choose the plates and writes `SmartCubes/structures/printer-stand.txt`; `PrinterStandStructureTest` checks that the file holds the builder's parts and joints, passes `check` and is one rigid body. 48 parts, 104 fixed joints (Tog's 104 double clickers). `check` on the bare stand takes 6 s (the overlap check skips pairs whose bounding boxes are apart).
+
+The chooser's plates are not Tog's: 14 `FlatPlate2`, 68 `FlatPlate3`, 54 `FlatPlateL`, 12 `FlatPlateT` and 334 base clickers, where Tog has `SquarePlate`s, `LongPlate2_el`s and corner plates. It leaves the feet's 16 joints bare (no plate fits beside a 16 mm foot); each keeps its two `SinglePlate`s, where Tog has two `SquarePlate`s per foot. Whether the stand's file should hold Tog's own plates is open for Tog.
+
 ## What fits inside (session dfda3a33, 2026-12-15)
 
 - **Inside, 360 mm each way** (408 mm outer less the bars): one row of about five spools, not two.

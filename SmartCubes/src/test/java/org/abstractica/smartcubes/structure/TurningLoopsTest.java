@@ -384,12 +384,39 @@ class TurningLoopsTest
 	/** The rail carries a post (fixed), so that arm and lid reach back to it: three axes, in a triangle or in one line. */
 	private static Structure threeAxes(double scale, boolean inLine, JointKind kind)
 	{
+		if (kind == JointKind.ROTATING_BEARING)
+		{
+			return threeAxesOnBearings(inLine);
+		}
 		Structure s = new Structure(scale);
 		place(s, "rail", 5, 1, 1, Vec3i.ZERO);
 		place(s, "post", 1, 1, 1, new Vec3i(4, 0, 2));
 		s.join("rail", "post", new Vec3i(4, 0, 0), Direction.Z_PLUS, JointKind.FIXED);
 		place(s, "arm", inLine ? 3 : 1, inLine ? 1 : 3, 1, new Vec3i(0, 0, 2));
 		place(s, "lid", 5, inLine ? 1 : 3, 1, new Vec3i(0, 0, 4));
+		turning(s, "rail", "arm", 0, 0, 0, kind);
+		turning(s, "arm", "lid", inLine ? 2 : 0, inLine ? 0 : 2, 2, kind);
+		return s;
+	}
+
+	/**
+	 * {@link #threeAxes} on bearing joints. A bearing joint's axle reaches past each part's far face, where nothing else may
+	 * sit (Tog's ruling on the axle, 2026-12-13), and in the stack above a part on the next joint's axis turns about another
+	 * one. So here nothing lies on an axis beyond its joint: the rail is a short bar under the arm only, fixed to a ground bar
+	 * beside the row, which holds the post from the side; the lid lies over the arm's second axis and the post only. The
+	 * three axes: (0, 0), (2, 0), (4, 0) in a line; (0, 0), (0, 2), (4, 2) in a triangle.
+	 */
+	private static Structure threeAxesOnBearings(boolean inLine)
+	{
+		JointKind kind = JointKind.ROTATING_BEARING;
+		Structure s = new Structure(1.0);
+		place(s, "rail", 1, 3, 1, new Vec3i(0, -2, 0));
+		place(s, "ground", 5, 1, 1, new Vec3i(0, -2, 2));
+		s.join("rail", "ground", new Vec3i(0, -2, 0), Direction.Z_PLUS, JointKind.FIXED);
+		place(s, "post", 1, inLine ? 1 : 3, 1, new Vec3i(4, 0, 2));
+		s.join("ground", "post", new Vec3i(4, -2, 2), Direction.Y_PLUS, JointKind.FIXED);
+		place(s, "arm", inLine ? 3 : 1, inLine ? 1 : 3, 1, new Vec3i(0, 0, 2));
+		place(s, "lid", inLine ? 3 : 5, 1, 1, inLine ? new Vec3i(2, 0, 4) : new Vec3i(0, 2, 4));
 		turning(s, "rail", "arm", 0, 0, 0, kind);
 		turning(s, "arm", "lid", inLine ? 2 : 0, inLine ? 0 : 2, 2, kind);
 		return s;
@@ -405,10 +432,12 @@ class TurningLoopsTest
 				String which = (inLine ? "in a line, " : "in a triangle, ") + kind;
 				Structure s = threeAxes(1.0, inLine, kind);
 				assertEquals(List.of(), s.check(RECIPES), which + ": open, it turns");
-				turning(s, "post", "lid", 4, 0, 2, kind);
-				assertEquals(List.of("joint 1 (" + kind + ", rail to arm) cannot turn: it is in a loop of turning joints that locks",
-						"joint 2 (" + kind + ", arm to lid) cannot turn: it is in a loop of turning joints that locks",
-						"joint 3 (" + kind + ", post to lid) cannot turn: it is in a loop of turning joints that locks"),
+				boolean bearing = kind == JointKind.ROTATING_BEARING;
+				turning(s, "post", "lid", 4, bearing && !inLine ? 2 : 0, 2, kind);
+				int first = bearing ? 2 : 1; // the bearing layout has two fixed joints before the turning ones
+				assertEquals(List.of("joint " + first + " (" + kind + ", rail to arm) cannot turn: it is in a loop of turning joints that locks",
+						"joint " + (first + 1) + " (" + kind + ", arm to lid) cannot turn: it is in a loop of turning joints that locks",
+						"joint " + (first + 2) + " (" + kind + ", post to lid) cannot turn: it is in a loop of turning joints that locks"),
 						s.check(RECIPES), which);
 			}
 		}

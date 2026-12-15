@@ -47,7 +47,8 @@ class PartsListTest
 	@Test
 	void countsPlacedPartsAndTheJointsParts()
 	{
-		// fixed: 1 clicker, 2 square plates; plain: 1 clicker, 1 square plate, 1 turn plate; bearing: 2 plates, 2 inserts, 1 bearing
+		// fixed: 1 clicker, 2 square plates; plain: 1 clicker, 1 square plate, 1 turn plate; bearing: 2 plates, 2 inserts, 1 bearing,
+		// but no axle: it would leave upper where the fixed joint is (AxleTest has bearing joints with their axles)
 		assertEquals("""
 				2 x BBPlate
 				2 x BBPlateAxelFree
@@ -57,7 +58,7 @@ class PartsListTest
 				3 x SinglePlate
 				1 x TurnPlate
 				1 x 16 mm thrust ball bearing (bought)
-				Not in the list: the axle of each bearing joint (1)
+				Not in the list: the axle of each bearing joint that cannot have one (1)
 				""", PartsList.of(three(), RECIPES).text());
 	}
 
