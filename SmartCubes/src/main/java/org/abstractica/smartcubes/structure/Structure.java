@@ -33,6 +33,7 @@ public final class Structure
 	private final double scale;
 	private final List<Placement> placements = new ArrayList<>();
 	private final List<Joint> joints = new ArrayList<>();
+	private final List<FlatPlate> plates = new ArrayList<>();
 
 	public Structure(double scale)
 	{
@@ -56,12 +57,15 @@ public final class Structure
 		return cellSize() / 4;
 	}
 
-	/** Places a part; its name must be its own, and not one a joint's parts could have ({@link #jointPrefix}). */
+	/**
+	 * Places a part; its name must be its own, and not one a joint's or a flat plate's parts could have ({@link #jointPrefix},
+	 * {@link #platePrefix}).
+	 */
 	public Placement place(String name, MadePart part, Vec3i cell, Rotation rotation)
 	{
-		if (name.matches("joint \\d+: .*"))
+		if (name.matches("(joint|plate) \\d+: .*"))
 		{
-			throw new IllegalArgumentException("The name " + name + " is kept for a joint's own parts");
+			throw new IllegalArgumentException("The name " + name + " is kept for a joint's or a flat plate's own parts");
 		}
 		for (Placement p : placements)
 		{
@@ -111,9 +115,7 @@ public final class Structure
 		int before = jointProblems().size();
 		for (Stiffener s : Stiffener.around(j.toward()))
 		{
-			Structure with = new Structure(scale);
-			with.placements.addAll(placements);
-			with.joints.addAll(joints);
+			Structure with = copy();
 			with.stiffen(i, s);
 			if (with.jointProblems().size() > before)
 			{
@@ -132,8 +134,33 @@ public final class Structure
 		return fit;
 	}
 
+	/**
+	 * Adds a flat plate lying over several joints ({@link FlatPlate}); {@link PlateChooser} lists and chooses those there is
+	 * room for. Returns its number k: its parts are named "plate k: ...".
+	 */
+	public int addPlate(FlatPlate plate)
+	{
+		plates.add(plate);
+		return plates.size() - 1;
+	}
+
+	public List<FlatPlate> plates()
+	{
+		return List.copyOf(plates);
+	}
+
+	/** A copy with the same parts, joints and plates, to try something on. */
+	public Structure copy()
+	{
+		Structure c = new Structure(scale);
+		c.placements.addAll(placements);
+		c.joints.addAll(joints);
+		c.plates.addAll(plates);
+		return c;
+	}
+
 	/** Every face a joint takes. */
-	private Set<Stiffener.Face> jointFaces()
+	Set<Stiffener.Face> jointFaces()
 	{
 		Set<Stiffener.Face> faces = new HashSet<>();
 		for (Joint j : joints)
@@ -155,6 +182,13 @@ public final class Structure
 				{
 					tiles.put(t.face(), s.shape().pocket);
 				}
+			}
+		}
+		for (FlatPlate p : plates)
+		{
+			for (Stiffener.Tile t : p.tiles())
+			{
+				tiles.put(t.face(), Kind.CROSS_POCKET);
 			}
 		}
 		return tiles;
@@ -214,7 +248,23 @@ public final class Structure
 		return "joint " + i + ": ";
 	}
 
-	/** Every part: the placed ones, then each joint's. */
+	public static String platePrefix(int k)
+	{
+		return "plate " + k + ": ";
+	}
+
+	/** The parts of flat plate {@code k}: the plate and its base clickers, each name prefixed "plate k: ". */
+	public List<PlacedPart> plateParts(int k, JointRecipes recipes)
+	{
+		List<PlacedPart> parts = new ArrayList<>();
+		for (PlacedPart p : recipes.flatPlateParts(plates.get(k), jointFaces()))
+		{
+			parts.add(p.named(platePrefix(k) + p.name()));
+		}
+		return parts;
+	}
+
+	/** Every part: the placed ones, then each joint's, then each flat plate's. */
 	public List<PlacedPart> parts(JointRecipes recipes)
 	{
 		List<PlacedPart> all = new ArrayList<>();
@@ -225,6 +275,10 @@ public final class Structure
 		for (int i = 0; i < joints.size(); i++)
 		{
 			all.addAll(jointParts(i, recipes));
+		}
+		for (int k = 0; k < plates.size(); k++)
+		{
+			all.addAll(plateParts(k, recipes));
 		}
 		return all;
 	}
@@ -252,7 +306,7 @@ public final class Structure
 	}
 
 	/** {@link #overlaps(JointRecipes)}, only the pairs with a part named in {@code of}; every pair when it is null. */
-	private List<String> overlaps(JointRecipes recipes, Set<String> of)
+	List<String> overlaps(JointRecipes recipes, Set<String> of)
 	{
 		List<PlacedPart> parts = parts(recipes);
 		List<Geometry3D> solids = new ArrayList<>();
@@ -317,7 +371,8 @@ public final class Structure
 	 * Each joint whose holes are not there ({@code a}'s opening on its face toward {@code b}, and {@code b}'s back), each
 	 * bearing joint on another grid than 16 mm (the bought bearing does not scale), and each stiffening plate with a tile
 	 * where its part has no hole with four dimples, on a face another stiffening plate covers, or on the face of a joint
-	 * whose plate there has another pocket ({@link JointRecipes#plateOn}).
+	 * whose plate there has another pocket ({@link JointRecipes#plateOn}); the same for each flat plate's tiles, and flat
+	 * plates on another grid than 16 mm ({@code SimplePlates} is in millimetres).
 	 */
 	public List<String> jointProblems()
 	{
@@ -346,36 +401,52 @@ public final class Structure
 			{
 				for (Stiffener.Tile t : s.tiles(joints.get(i)))
 				{
-					String what = "joint " + i + ": the " + s.shape().label + "'s tile on " + t.part() + " at " + t.face().at()
-							+ " quarter cells facing " + t.face().facing();
-					if (!hasHole(t.part(), t.face().at(), t.face().facing()))
-					{
-						problems.add(what + " finds no hole opening");
-					}
-					else if (!hasDimples(t.part(), t.face()))
-					{
-						problems.add(what + " finds no four dimples");
-					}
-					if (!covered.add(t.face()))
-					{
-						problems.add(what + " lies where another stiffening plate does");
-					}
-					for (int k = 0; k < joints.size(); k++)
-					{
-						if (JointRecipes.faces(joints.get(k)).contains(t.face())
-								&& JointRecipes.plateOn(joints.get(k), t.face()) != s.shape().pocket)
-						{
-							problems.add(what + " cannot stand in for joint " + k + "'s plate there");
-						}
-					}
+					tileProblems(problems, covered, "joint " + i + ": the " + s.shape().label, t, s.shape().pocket);
 				}
+			}
+		}
+		if (!plates.isEmpty() && scale != JointRecipes.FLAT_PLATE_SCALE)
+		{
+			problems.add("the flat plates are made for the 16 mm grid only, not for " + cellSize() + " mm");
+		}
+		for (int k = 0; k < plates.size(); k++)
+		{
+			FlatPlate p = plates.get(k);
+			for (Stiffener.Tile t : p.tiles())
+			{
+				tileProblems(problems, covered, "plate " + k + ": the " + p.shape().partName, t, Kind.CROSS_POCKET);
 			}
 		}
 		return problems;
 	}
 
+	/** A tile's problems: no hole, no dimples, a face another plate covers ({@code covered} so far), a joint's plate it cannot stand in for. */
+	private void tileProblems(List<String> problems, Set<Stiffener.Face> covered, String plate, Stiffener.Tile t, Kind pocket)
+	{
+		String what = plate + "'s tile on " + t.part() + " at " + t.face().at() + " quarter cells facing " + t.face().facing();
+		if (!hasHole(t.part(), t.face().at(), t.face().facing()))
+		{
+			problems.add(what + " finds no hole opening");
+		}
+		else if (!hasDimples(t.part(), t.face()))
+		{
+			problems.add(what + " finds no four dimples");
+		}
+		if (!covered.add(t.face()))
+		{
+			problems.add(what + " lies where another stiffening plate does");
+		}
+		for (int k = 0; k < joints.size(); k++)
+		{
+			if (JointRecipes.faces(joints.get(k)).contains(t.face()) && JointRecipes.plateOn(joints.get(k), t.face()) != pocket)
+			{
+				problems.add(what + " cannot stand in for joint " + k + "'s plate there");
+			}
+		}
+	}
+
 	/** Whether the part has a dimple under each of a tile's four balls: half a cell from the hole's middle, both ways across. */
-	private boolean hasDimples(String name, Stiffener.Face face)
+	boolean hasDimples(String name, Stiffener.Face face)
 	{
 		Rotation r = Rotation.zTo(face.facing());
 		for (int u : new int[] {-2, 2})
@@ -391,7 +462,7 @@ public final class Structure
 		return true;
 	}
 
-	private boolean hasHole(String name, Vec3i at, Direction facing)
+	boolean hasHole(String name, Vec3i at, Direction facing)
 	{
 		return has(Kind.HOLE, name, at, facing);
 	}

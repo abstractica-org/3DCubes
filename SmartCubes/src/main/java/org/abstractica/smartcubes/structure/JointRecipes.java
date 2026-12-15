@@ -2,14 +2,19 @@ package org.abstractica.smartcubes.structure;
 
 import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.smartcubes.base.Clickers;
+import org.abstractica.smartcubes.base.Features;
 import org.abstractica.smartcubes.base.MadePart;
 import org.abstractica.smartcubes.base.connection.Direction;
 import org.abstractica.smartcubes.base.connection.Kind;
 import org.abstractica.smartcubes.base.plates.PlatesOld;
+import org.abstractica.smartcubes.base.plates.SimplePlates;
+import org.abstractica.smartcubes.base.plates.Vector2i;
 import org.abstractica.smartcubes.scale1.ballbearings.BBAxlesAndPlates;
 import org.abstractica.smartcubes.scale1.ballbearings.BBAxlesAndPlatesOld;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -70,11 +75,15 @@ public final class JointRecipes
 	private final MadePart bearing;
 	private final MadePart baseClicker;
 	private final Map<Stiffener.Shape, MadePart> stiffenerPlates;
+	private final int angularResolution;
+	/** The flat plates ({@link FlatPlate}), made when first asked for. */
+	private final Map<FlatPlate.Shape, MadePart> flatPlates = new EnumMap<>(FlatPlate.Shape.class);
 
 	public JointRecipes(JavaCSG csg, double scale, int angularResolution)
 	{
 		this.csg = csg;
 		this.scale = scale;
+		this.angularResolution = angularResolution;
 		PlatesOld plates = new PlatesOld(csg, scale, angularResolution);
 		this.clicker = new Clickers(csg, scale, angularResolution).doubleBaseClicker(1, 1);
 		MadePart square = plates.simplePlatePart(1, 1, false, null);
@@ -160,6 +169,55 @@ public final class JointRecipes
 		String name = s.shape().label + " at " + at;
 		all.add(new PlacedPart(name, stiffenerPlates.get(s.shape()), s.rotation(j), at));
 		for (Stiffener.Tile t : s.tiles(j))
+		{
+			if (!jointFaces.contains(t.face()))
+			{
+				all.add(new PlacedPart("base clicker at " + t.face().at() + " in " + t.part(), baseClicker,
+						Rotation.zTo(t.face().facing().opposite()), t.face().pocket()));
+			}
+		}
+		return all;
+	}
+
+	/** The one scale the flat plates are made for: {@code SimplePlates} gives its squares in millimetres, not through the scale. */
+	public static final double FLAT_PLATE_SCALE = 1;
+
+	/**
+	 * The flat plate of a shape as made ({@code SimplePlates.plate}): its outline filled, a cross pocket at every tile, named
+	 * {@link FlatPlate.Shape#partName}. Made for the 16 mm grid only ({@link #FLAT_PLATE_SCALE}).
+	 */
+	public MadePart flatPlate(FlatPlate.Shape shape)
+	{
+		if (scale != FLAT_PLATE_SCALE)
+		{
+			throw new UnsupportedOperationException("The flat plates are made for the 16 mm grid only (scale 1), not scale " + scale);
+		}
+		return flatPlates.computeIfAbsent(shape, s ->
+		{
+			Set<Vector2i> filled = new HashSet<>(), holes = new HashSet<>();
+			for (int[] c : s.outline())
+			{
+				filled.add(new Vector2i(c[0], c[1]));
+			}
+			for (int[] c : s.tileCells())
+			{
+				holes.add(new Vector2i(c[0], c[1]));
+			}
+			MadePart made = new SimplePlates(csg, new Features(csg, scale, angularResolution)).plate(filled, holes);
+			return new MadePart(s.partName, made.shape(), made.points(), made.printTurn());
+		});
+	}
+
+	/**
+	 * The flat plate placed, and a base clicker through each tile but for the tiles on {@code jointFaces}, where a joint's
+	 * double clicker goes through (as {@link #stiffenerParts}).
+	 */
+	public List<PlacedPart> flatPlateParts(FlatPlate plate, Set<Stiffener.Face> jointFaces)
+	{
+		List<PlacedPart> all = new ArrayList<>();
+		FlatPlate.Placing p = plate.placing();
+		all.add(new PlacedPart(p.shape().partName + " at " + p.offset(), flatPlate(p.shape()), p.rotation(), p.offset()));
+		for (Stiffener.Tile t : plate.tiles())
 		{
 			if (!jointFaces.contains(t.face()))
 			{
