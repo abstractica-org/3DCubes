@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open before choosing or adding a stiffening plate — Tog's two rules (plates on every fixed joint, none past its beam), the four plates and where each sits, what blocks one, tiles standing in, what is left out."
+summary: "Open before choosing or adding a stiffening plate — Tog's rules (plates on every side that fits, none past its beam), the four plates and where each sits, what blocks one, tiles standing in, what is left out."
 verified: 2026-12-15
 ---
 
@@ -33,14 +33,14 @@ A joint along one axis has 36 such places (4 long, 16 side, 8 inside, 8 outside)
 - A base clicker in a round pocket can spin in its hole. It is its own body in the joint rule, and that is harmless: the plate's balls hold the parts.
 - The side, inside and outside corners reach 4 mm past their last tile, so two of them meet halfway across the 8 mm between neighbouring tiles.
 
-## Tog's two rules for a model (2026-12-14)
+## Tog's rules for a model (2026-12-14 and 15)
 
 Said in conversation while Claude built models on the ideas page; they bind whoever chooses plates:
 
-1. **Every fixed joint gets plates.** Clickers alone break very easily.
+1. **Every joint that does not turn gets plates on as many sides as there is room for** (Tog, 2026-12-15: "All non-turn connections should have plates on as many sides as it is possible"). Clickers alone break very easily. Not one plate per joint: every side where a plate fits gets one.
 2. **No plate reaches past the beam it lies on.** "It does not look nice"; there are plate sizes to avoid it. `LongPlate2` and `SquarePlate` (56 mm) end flush. `LongPlate2_el` and the side, inside and outside corners reach 4 mm past their last tile: use them only where the beam goes on, or where another plate meets them.
 
-`stiffenersThatFit` does not check rule 2 yet. A throwaway check that measures a plate's area outside the parts under it (limit 15 mm²) is `over` in `~/incoming/buggy/Buggy.java` on Tog's machine. On the five ideas-page models it found no plate past its beam, and 6 of 165 fixed joints without plates.
+`stiffenersThatFit` lists each place alone and checks neither rule. Rule 1 asks for the largest set of places that fit together, and rule 2 asks for an area check. A throwaway check that measures a plate's area outside the parts under it (limit 15 mm²) is `over` in `~/incoming/buggy/Buggy.java` on Tog's machine. On the five ideas-page models it found no plate past its beam, and 6 of 165 fixed joints without plates.
 
 ## Left out
 
