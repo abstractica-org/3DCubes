@@ -1,0 +1,13 @@
+---
+type: project-node
+summary: "Open before changing the bearing joint's axle, the structure file or the printer stand — what AxleTest, StructureFileTest and PrinterStandStructureTest prove, what was broken to show they can fail, and the fixtures changed for the axle."
+verified: 2026-12-15
+---
+
+# The proofs of the axle, the file and the printer stand (run 23)
+
+`AxleTest`: the length against the printed Axle5, 9 and 13 (head to snap lip = stack + 13.2 mm); two cubes on a bearing joint along each of the six ways take Axle9, pass `check` (so the axle and the far parts overlap nothing) and list 1 axle, 4 `BBPlate`s, 3 bearings; a 3-long bar along the axis takes Axle13; three cubes on two bearing joints (one turned the other way) share one Axle13; a part right behind a far face takes the head (8.2 mm out, 0.2 past the half cell) into its hole's mouth, one a cell aside is in the way (overlap); another joint on a far face and a part with no hole through it are reported, the second missing from the parts list. `BearingRecipeTest` now also places the far plates, bearings and axle and checks their contacts (the head on one bearing, the snap lip 0.4 mm past the other) and that they all turn. `StructureFileTest`: the file's text for a small structure; a row of cubes with the chooser's flat plates and a structure with all three joint kinds and two stiffeners read back the same (text, joints, plates, check, parts list, parts' points); all 24 turns; the catalogue's names; refused saves (a part it cannot remake, a quote in a name) and reads (five bad lines, each named by number). Shown to fail: the plates' seat 0.1 mm off (all), the snap's mate play 0.3 instead of 0.4 (contacts), the far-face check off, the farthest opening taken instead of the nearest, the corner of a stiffener read as always on a, a flat plate dropped when read. Changed fixtures: `TurningLoopsTest.threeAxes` (rail 7 long, post 3 long and fixed two cells beside the lid's axis, so a bearing joint's axle can leave the post) and `StiffenerTest` (the bearing case also expects the axle's problem).
+
+`AxleTest` also: an axle whose far face another joint takes is left out of `axles()` and the parts list; a part two cells thick on a cube takes the newer axle 11, listed as `Axle11-newer` (the printed `Axle11` is the older code's, 16 mm longer).
+
+`PrinterStandStructureTest`: the builder gives Tog's counts (8 + 16 bars, 20 braces, 4 feet, 104 joints) with no joint problems; the saved file holds the builder's parts and joints, passes `check` with the chooser's plates and is one rigid body. Shown to fail: a foot moved two cells up in the file.
