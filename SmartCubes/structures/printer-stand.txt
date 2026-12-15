@@ -1,0 +1,302 @@
+SmartCubes structure 1
+scale 1.0
+part "bar x000" Cube10x1x1 at 2 0 0 turn X_PLUS Y_PLUS
+part "bar x001" Cube10x1x1 at 22 0 0 turn X_MINUS Y_PLUS
+part "bar x010" Cube10x1x1 at 2 0 24 turn X_PLUS Y_PLUS
+part "bar x011" Cube10x1x1 at 22 0 24 turn X_MINUS Y_PLUS
+part "bar x100" Cube10x1x1 at 2 24 0 turn X_PLUS Y_PLUS
+part "bar x101" Cube10x1x1 at 22 24 0 turn X_MINUS Y_PLUS
+part "bar x110" Cube10x1x1 at 2 24 24 turn X_PLUS Y_PLUS
+part "bar x111" Cube10x1x1 at 22 24 24 turn X_MINUS Y_PLUS
+part "bar y000" Cube10x1x1 at 0 2 0 turn Y_PLUS X_MINUS
+part "bar y001" Cube10x1x1 at 0 22 0 turn Y_MINUS X_MINUS
+part "bar y010" Cube10x1x1 at 24 2 0 turn Y_PLUS X_MINUS
+part "bar y011" Cube10x1x1 at 24 22 0 turn Y_MINUS X_MINUS
+part "bar y100" Cube10x1x1 at 0 2 24 turn Y_PLUS X_MINUS
+part "bar y101" Cube10x1x1 at 0 22 24 turn Y_MINUS X_MINUS
+part "bar y110" Cube10x1x1 at 24 2 24 turn Y_PLUS X_MINUS
+part "bar y111" Cube10x1x1 at 24 22 24 turn Y_MINUS X_MINUS
+part "bar z000" Cube12x1x1 at 0 0 0 turn Z_PLUS X_MINUS
+part "bar z001" Cube12x1x1 at 0 0 24 turn Z_MINUS Y_PLUS
+part "bar z010" Cube12x1x1 at 0 24 0 turn Z_PLUS X_MINUS
+part "bar z011" Cube12x1x1 at 0 24 24 turn Z_MINUS Y_PLUS
+part "bar z100" Cube12x1x1 at 24 0 0 turn Z_PLUS X_MINUS
+part "bar z101" Cube12x1x1 at 24 0 24 turn Z_MINUS Y_PLUS
+part "bar z110" Cube12x1x1 at 24 24 0 turn Z_PLUS X_MINUS
+part "bar z111" Cube12x1x1 at 24 24 24 turn Z_MINUS Y_PLUS
+part "brace x0 00" CrossBrick10x1x1 at 0 2 2 turn Y_PLUS Z_PLUS
+part "brace x0 01" CrossBrick10x1x1 at 0 2 22 turn Y_PLUS Z_MINUS
+part "brace x0 10" CrossBrick10x1x1 at 0 22 2 turn Y_MINUS Z_PLUS
+part "brace x0 11" CrossBrick10x1x1 at 0 22 22 turn Y_MINUS Z_MINUS
+part "brace x24 00" CrossBrick10x1x1 at 24 2 2 turn Y_PLUS Z_PLUS
+part "brace x24 01" CrossBrick10x1x1 at 24 2 22 turn Y_PLUS Z_MINUS
+part "brace x24 10" CrossBrick10x1x1 at 24 22 2 turn Y_MINUS Z_PLUS
+part "brace x24 11" CrossBrick10x1x1 at 24 22 22 turn Y_MINUS Z_MINUS
+part "brace y24 00" CrossBrick10x1x1 at 2 24 2 turn Z_PLUS X_PLUS
+part "brace y24 01" CrossBrick10x1x1 at 22 24 2 turn Z_PLUS X_MINUS
+part "brace y24 10" CrossBrick10x1x1 at 2 24 22 turn Z_MINUS X_PLUS
+part "brace y24 11" CrossBrick10x1x1 at 22 24 22 turn Z_MINUS X_MINUS
+part "brace z0 00" CrossBrick10x1x1 at 2 2 0 turn X_PLUS Y_PLUS
+part "brace z0 01" CrossBrick10x1x1 at 2 22 0 turn X_PLUS Y_MINUS
+part "brace z0 10" CrossBrick10x1x1 at 22 2 0 turn X_MINUS Y_PLUS
+part "brace z0 11" CrossBrick10x1x1 at 22 22 0 turn X_MINUS Y_MINUS
+part "brace z24 00" CrossBrick10x1x1 at 2 2 24 turn X_PLUS Y_PLUS
+part "brace z24 01" CrossBrick10x1x1 at 2 22 24 turn X_PLUS Y_MINUS
+part "brace z24 10" CrossBrick10x1x1 at 22 2 24 turn X_MINUS Y_PLUS
+part "brace z24 11" CrossBrick10x1x1 at 22 22 24 turn X_MINUS Y_MINUS
+part "foot 0" PrinterStand at 0 0 26 turn X_PLUS Y_PLUS
+part "foot 1" PrinterStand at 24 0 26 turn Y_PLUS X_MINUS
+part "foot 2" PrinterStand at 24 24 26 turn X_MINUS Y_MINUS
+part "foot 3" PrinterStand at 0 24 26 turn Y_MINUS X_PLUS
+joint "bar z000" "bar x000" at 0 0 0 toward X_PLUS FIXED
+joint "bar z000" "bar y000" at 0 0 0 toward Y_PLUS FIXED
+joint "bar z000" "brace x0 00" at 0 0 2 toward Y_PLUS FIXED
+joint "bar z000" "bar z001" at 0 0 11 toward Z_PLUS FIXED
+joint "bar z001" "brace x0 01" at 0 0 22 toward Y_PLUS FIXED
+joint "bar z001" "bar x010" at 0 0 24 toward X_PLUS FIXED
+joint "bar z001" "bar y100" at 0 0 24 toward Y_PLUS FIXED
+joint "bar z001" "foot 0" at 0 0 24 toward Z_PLUS FIXED
+joint "bar y000" "brace z0 00" at 0 2 0 toward X_PLUS FIXED
+joint "bar y000" "brace x0 00" at 0 2 0 toward Z_PLUS FIXED
+joint "brace x0 01" "bar y100" at 0 2 22 toward Z_PLUS FIXED
+joint "bar y100" "brace z24 00" at 0 2 24 toward X_PLUS FIXED
+joint "bar y100" "foot 0" at 0 2 24 toward Z_PLUS FIXED
+joint "bar y000" "bar y001" at 0 11 0 toward Y_PLUS FIXED
+joint "brace x0 00" "brace x0 10" at 0 11 11 toward Y_PLUS FIXED
+joint "brace x0 00" "brace x0 01" at 0 11 11 toward Z_PLUS FIXED
+joint "brace x0 01" "brace x0 11" at 0 11 13 toward Y_PLUS FIXED
+joint "bar y100" "bar y101" at 0 11 24 toward Y_PLUS FIXED
+joint "brace x0 10" "brace x0 11" at 0 13 11 toward Z_PLUS FIXED
+joint "bar y001" "brace z0 01" at 0 22 0 toward X_PLUS FIXED
+joint "bar y001" "bar z010" at 0 22 0 toward Y_PLUS FIXED
+joint "bar y001" "brace x0 10" at 0 22 0 toward Z_PLUS FIXED
+joint "brace x0 10" "bar z010" at 0 22 2 toward Y_PLUS FIXED
+joint "brace x0 11" "bar z011" at 0 22 22 toward Y_PLUS FIXED
+joint "brace x0 11" "bar y101" at 0 22 22 toward Z_PLUS FIXED
+joint "bar y101" "brace z24 01" at 0 22 24 toward X_PLUS FIXED
+joint "bar y101" "bar z011" at 0 22 24 toward Y_PLUS FIXED
+joint "bar y101" "foot 3" at 0 22 24 toward Z_PLUS FIXED
+joint "bar z010" "bar x100" at 0 24 0 toward X_PLUS FIXED
+joint "bar z010" "brace y24 00" at 0 24 2 toward X_PLUS FIXED
+joint "bar z010" "bar z011" at 0 24 11 toward Z_PLUS FIXED
+joint "bar z011" "brace y24 10" at 0 24 22 toward X_PLUS FIXED
+joint "bar z011" "bar x110" at 0 24 24 toward X_PLUS FIXED
+joint "bar z011" "foot 3" at 0 24 24 toward Z_PLUS FIXED
+joint "bar x000" "brace z0 00" at 2 0 0 toward Y_PLUS FIXED
+joint "bar x010" "brace z24 00" at 2 0 24 toward Y_PLUS FIXED
+joint "bar x010" "foot 0" at 2 0 24 toward Z_PLUS FIXED
+joint "brace z24 00" "foot 0" at 2 2 24 toward Z_PLUS FIXED
+joint "brace z0 01" "bar x100" at 2 22 0 toward Y_PLUS FIXED
+joint "brace z24 01" "bar x110" at 2 22 24 toward Y_PLUS FIXED
+joint "brace z24 01" "foot 3" at 2 22 24 toward Z_PLUS FIXED
+joint "bar x100" "brace y24 00" at 2 24 0 toward Z_PLUS FIXED
+joint "brace y24 10" "bar x110" at 2 24 22 toward Z_PLUS FIXED
+joint "bar x110" "foot 3" at 2 24 24 toward Z_PLUS FIXED
+joint "bar x000" "bar x001" at 11 0 0 toward X_PLUS FIXED
+joint "bar x010" "bar x011" at 11 0 24 toward X_PLUS FIXED
+joint "brace z0 00" "brace z0 10" at 11 11 0 toward X_PLUS FIXED
+joint "brace z0 00" "brace z0 01" at 11 11 0 toward Y_PLUS FIXED
+joint "brace z24 00" "brace z24 10" at 11 11 24 toward X_PLUS FIXED
+joint "brace z24 00" "brace z24 01" at 11 11 24 toward Y_PLUS FIXED
+joint "brace z0 01" "brace z0 11" at 11 13 0 toward X_PLUS FIXED
+joint "brace z24 01" "brace z24 11" at 11 13 24 toward X_PLUS FIXED
+joint "bar x100" "bar x101" at 11 24 0 toward X_PLUS FIXED
+joint "brace y24 00" "brace y24 01" at 11 24 11 toward X_PLUS FIXED
+joint "brace y24 00" "brace y24 10" at 11 24 11 toward Z_PLUS FIXED
+joint "brace y24 10" "brace y24 11" at 11 24 13 toward X_PLUS FIXED
+joint "bar x110" "bar x111" at 11 24 24 toward X_PLUS FIXED
+joint "brace z0 10" "brace z0 11" at 13 11 0 toward Y_PLUS FIXED
+joint "brace z24 10" "brace z24 11" at 13 11 24 toward Y_PLUS FIXED
+joint "brace y24 01" "brace y24 11" at 13 24 11 toward Z_PLUS FIXED
+joint "bar x001" "bar z100" at 22 0 0 toward X_PLUS FIXED
+joint "bar x001" "brace z0 10" at 22 0 0 toward Y_PLUS FIXED
+joint "bar x011" "bar z101" at 22 0 24 toward X_PLUS FIXED
+joint "bar x011" "brace z24 10" at 22 0 24 toward Y_PLUS FIXED
+joint "bar x011" "foot 1" at 22 0 24 toward Z_PLUS FIXED
+joint "brace z0 10" "bar y010" at 22 2 0 toward X_PLUS FIXED
+joint "brace z24 10" "bar y110" at 22 2 24 toward X_PLUS FIXED
+joint "brace z24 10" "foot 1" at 22 2 24 toward Z_PLUS FIXED
+joint "brace z0 11" "bar y011" at 22 22 0 toward X_PLUS FIXED
+joint "brace z0 11" "bar x101" at 22 22 0 toward Y_PLUS FIXED
+joint "brace z24 11" "bar y111" at 22 22 24 toward X_PLUS FIXED
+joint "brace z24 11" "bar x111" at 22 22 24 toward Y_PLUS FIXED
+joint "brace z24 11" "foot 2" at 22 22 24 toward Z_PLUS FIXED
+joint "bar x101" "bar z110" at 22 24 0 toward X_PLUS FIXED
+joint "bar x101" "brace y24 01" at 22 24 0 toward Z_PLUS FIXED
+joint "brace y24 01" "bar z110" at 22 24 2 toward X_PLUS FIXED
+joint "brace y24 11" "bar z111" at 22 24 22 toward X_PLUS FIXED
+joint "brace y24 11" "bar x111" at 22 24 22 toward Z_PLUS FIXED
+joint "bar x111" "bar z111" at 22 24 24 toward X_PLUS FIXED
+joint "bar x111" "foot 2" at 22 24 24 toward Z_PLUS FIXED
+joint "bar z100" "bar y010" at 24 0 0 toward Y_PLUS FIXED
+joint "bar z100" "brace x24 00" at 24 0 2 toward Y_PLUS FIXED
+joint "bar z100" "bar z101" at 24 0 11 toward Z_PLUS FIXED
+joint "bar z101" "brace x24 01" at 24 0 22 toward Y_PLUS FIXED
+joint "bar z101" "bar y110" at 24 0 24 toward Y_PLUS FIXED
+joint "bar z101" "foot 1" at 24 0 24 toward Z_PLUS FIXED
+joint "bar y010" "brace x24 00" at 24 2 0 toward Z_PLUS FIXED
+joint "brace x24 01" "bar y110" at 24 2 22 toward Z_PLUS FIXED
+joint "bar y110" "foot 1" at 24 2 24 toward Z_PLUS FIXED
+joint "bar y010" "bar y011" at 24 11 0 toward Y_PLUS FIXED
+joint "brace x24 00" "brace x24 10" at 24 11 11 toward Y_PLUS FIXED
+joint "brace x24 00" "brace x24 01" at 24 11 11 toward Z_PLUS FIXED
+joint "brace x24 01" "brace x24 11" at 24 11 13 toward Y_PLUS FIXED
+joint "bar y110" "bar y111" at 24 11 24 toward Y_PLUS FIXED
+joint "brace x24 10" "brace x24 11" at 24 13 11 toward Z_PLUS FIXED
+joint "bar y011" "bar z110" at 24 22 0 toward Y_PLUS FIXED
+joint "bar y011" "brace x24 10" at 24 22 0 toward Z_PLUS FIXED
+joint "brace x24 10" "bar z110" at 24 22 2 toward Y_PLUS FIXED
+joint "brace x24 11" "bar z111" at 24 22 22 toward Y_PLUS FIXED
+joint "brace x24 11" "bar y111" at 24 22 22 toward Z_PLUS FIXED
+joint "bar y111" "bar z111" at 24 22 24 toward Y_PLUS FIXED
+joint "bar y111" "foot 2" at 24 22 24 toward Z_PLUS FIXED
+joint "bar z110" "bar z111" at 24 24 11 toward Z_PLUS FIXED
+joint "bar z111" "foot 2" at 24 24 24 toward Z_PLUS FIXED
+plate X_MINUS "bar z000" 0 3 3 "bar y000" 0 11 3 "bar y000" 0 19 3
+plate X_MINUS "bar z000" 0 3 11 "bar z000" 0 3 19 "brace x0 00" 0 11 11
+plate X_MINUS "bar z000" 0 3 39 "bar z000" 0 3 47 "bar z001" 0 3 55
+plate X_MINUS "bar z001" 0 3 83 "bar z001" 0 3 91 "brace x0 01" 0 11 91
+plate X_MINUS "bar z001" 0 3 99 "bar y100" 0 11 99 "bar y100" 0 19 99
+plate X_MINUS "bar y000" 0 39 3 "bar y000" 0 47 3 "bar y001" 0 55 3
+plate X_MINUS "bar y100" 0 39 99 "bar y100" 0 47 99 "bar y101" 0 55 99
+plate X_MINUS "brace x0 00" 0 47 47 "brace x0 01" 0 47 55 "brace x0 10" 0 55 47
+plate X_MINUS "bar y001" 0 83 3 "bar y001" 0 91 3 "bar z010" 0 99 3
+plate X_MINUS "bar y101" 0 83 99 "bar y101" 0 91 99 "bar z011" 0 99 99
+plate X_MINUS "brace x0 10" 0 91 11 "bar z010" 0 99 11 "bar z010" 0 99 19
+plate X_MINUS "bar z010" 0 99 39 "bar z010" 0 99 47 "bar z011" 0 99 55
+plate X_MINUS "brace x0 11" 0 91 91 "bar z011" 0 99 83 "bar z011" 0 99 91
+plate Y_MINUS "bar z000" 3 0 3 "bar z000" 3 0 11 "bar x000" 11 0 3
+plate Y_MINUS "bar z000" 3 0 39 "bar z000" 3 0 47 "bar z001" 3 0 55
+plate Y_MINUS "bar z001" 3 0 91 "bar z001" 3 0 99 "bar x010" 11 0 99
+plate Z_MINUS "bar z000" 3 3 0 "bar x000" 11 3 0 "bar x000" 19 3 0
+plate Z_PLUS "bar z001" 3 3 102 "bar x010" 11 3 102 "bar x010" 19 3 102
+plate Y_PLUS "bar z000" 3 6 3 "bar z000" 3 6 11 "bar x000" 11 6 3
+plate Y_PLUS "bar z000" 3 6 39 "bar z000" 3 6 47 "bar z001" 3 6 55
+plate Y_PLUS "bar z001" 3 6 91 "bar z001" 3 6 99 "bar x010" 11 6 99
+plate Y_MINUS "bar y000" 3 8 3 "brace x0 00" 3 8 11 "brace z0 00" 11 8 3
+plate Y_MINUS "brace x0 01" 3 8 91 "bar y100" 3 8 99 "brace z24 00" 11 8 99
+plate Z_MINUS "bar y000" 3 11 0 "bar y000" 3 19 0 "brace z0 00" 11 11 0
+plate Z_PLUS "bar y100" 3 11 102 "bar y100" 3 19 102 "brace z24 00" 11 11 102
+plate Z_MINUS "bar y000" 3 39 0 "bar y000" 3 47 0 "bar y001" 3 55 0
+plate Z_PLUS "bar y000" 3 39 6 "bar y000" 3 47 6 "bar y001" 3 55 6
+plate Z_MINUS "bar y100" 3 39 96 "bar y100" 3 47 96 "bar y101" 3 55 96
+plate Z_PLUS "bar y100" 3 39 102 "bar y100" 3 47 102 "bar y101" 3 55 102
+plate Y_PLUS "brace x0 00" 3 50 47 "brace x0 01" 3 50 55
+plate Y_MINUS "brace x0 10" 3 52 47 "brace x0 11" 3 52 55
+plate Z_PLUS "bar y101" 3 83 102 "bar y101" 3 91 102 "bar z011" 3 99 102
+plate Z_MINUS "bar y001" 3 83 0 "bar y001" 3 91 0 "brace z0 01" 11 91 0
+plate Z_MINUS "bar y101" 3 83 96 "bar y101" 3 91 96 "brace z24 01" 11 91 96
+plate Y_PLUS "bar y001" 3 94 3 "brace x0 10" 3 94 11
+plate Y_PLUS "brace x0 11" 3 94 91 "bar y101" 3 94 99 "brace z24 01" 11 94 99
+plate Y_MINUS "bar z010" 3 96 3 "bar z010" 3 96 11 "bar z010" 3 96 19 "brace y24 00" 11 96 11
+plate Y_MINUS "bar z010" 3 96 39 "bar z010" 3 96 47 "bar z011" 3 96 55
+plate Y_MINUS "bar z011" 3 96 99 "brace y24 10" 11 96 91 "bar x110" 11 96 99 "bar x110" 19 96 99
+plate Z_MINUS "bar z010" 3 99 0 "bar x100" 11 99 0 "bar x100" 19 99 0
+plate Y_PLUS "bar z010" 3 102 3 "bar x100" 11 102 3 "bar x100" 19 102 3
+plate Y_PLUS "bar z010" 3 102 11 "bar z010" 3 102 19 "brace y24 00" 11 102 11
+plate Y_PLUS "bar z010" 3 102 39 "bar z010" 3 102 47 "bar z011" 3 102 55
+plate Y_PLUS "bar z011" 3 102 83 "bar z011" 3 102 91 "brace y24 10" 11 102 91
+plate Y_PLUS "bar z011" 3 102 99 "bar x110" 11 102 99 "bar x110" 19 102 99
+plate X_PLUS "bar z000" 6 3 3 "bar z000" 6 3 11 "bar z000" 6 3 19 "brace x0 00" 6 11 11
+plate X_PLUS "bar z000" 6 3 39 "bar z000" 6 3 47 "bar z001" 6 3 55
+plate X_PLUS "bar z001" 6 3 83 "bar z001" 6 3 91 "bar z001" 6 3 99 "brace x0 01" 6 11 91
+plate X_PLUS "bar y000" 6 39 3 "bar y000" 6 47 3 "bar y001" 6 55 3
+plate X_PLUS "bar y100" 6 39 99 "bar y100" 6 47 99 "bar y101" 6 55 99
+plate X_PLUS "brace x0 00" 6 47 47 "brace x0 01" 6 47 55 "brace x0 11" 6 55 55
+plate X_PLUS "bar y001" 6 83 3 "bar y001" 6 91 3 "brace x0 10" 6 91 11 "bar z010" 6 99 3
+plate X_PLUS "bar z010" 6 99 39 "bar z010" 6 99 47 "bar z011" 6 99 55
+plate X_PLUS "brace x0 11" 6 91 91 "bar z011" 6 99 83 "bar z011" 6 99 91 "bar z011" 6 99 99
+plate X_MINUS "brace z0 01" 8 91 3 "bar x100" 8 99 3 "brace y24 00" 8 99 11
+plate X_MINUS "brace y24 10" 8 99 91 "bar x110" 8 99 99
+plate Z_PLUS "bar y000" 3 11 6 "bar x000" 11 3 6 "brace z0 00" 11 11 6
+plate Z_MINUS "bar y100" 3 11 96 "bar x010" 11 3 96 "brace z24 00" 11 11 96
+plate Z_PLUS "brace z0 01" 11 91 6 "bar x100" 11 99 6 "bar x100" 19 99 6
+plate Z_PLUS "brace z24 01" 11 91 102 "bar x110" 11 99 102 "bar x110" 19 99 102
+plate Y_MINUS "bar x000" 39 0 3 "bar x000" 47 0 3 "bar x001" 55 0 3
+plate Y_MINUS "bar x010" 39 0 99 "bar x010" 47 0 99 "bar x011" 55 0 99
+plate Z_MINUS "bar x000" 39 3 0 "bar x000" 47 3 0 "bar x001" 55 3 0
+plate Z_PLUS "bar x000" 39 3 6 "bar x000" 47 3 6 "bar x001" 55 3 6
+plate Z_MINUS "bar x010" 39 3 96 "bar x010" 47 3 96 "bar x011" 55 3 96
+plate Z_PLUS "bar x010" 39 3 102 "bar x010" 47 3 102 "bar x011" 55 3 102
+plate Y_PLUS "bar x000" 39 6 3 "bar x000" 47 6 3 "bar x001" 55 6 3
+plate Y_PLUS "bar x010" 39 6 99 "bar x010" 47 6 99 "bar x011" 55 6 99
+plate Y_MINUS "bar x100" 39 96 3 "bar x100" 47 96 3 "bar x101" 55 96 3
+plate Y_MINUS "bar x110" 39 96 99 "bar x110" 47 96 99 "bar x111" 55 96 99
+plate Z_MINUS "bar x100" 39 99 0 "bar x100" 47 99 0 "bar x101" 55 99 0
+plate Z_PLUS "bar x100" 39 99 6 "bar x100" 47 99 6 "bar x101" 55 99 6
+plate Z_MINUS "bar x110" 39 99 96 "bar x110" 47 99 96 "bar x111" 55 99 96
+plate Z_PLUS "bar x110" 39 99 102 "bar x110" 47 99 102 "bar x111" 55 99 102
+plate Y_PLUS "bar x100" 39 102 3 "bar x100" 47 102 3 "bar x101" 55 102 3
+plate Y_PLUS "bar x110" 39 102 99 "bar x110" 47 102 99 "bar x111" 55 102 99
+plate Z_MINUS "brace z0 00" 47 47 0 "brace z0 01" 47 55 0 "brace z0 10" 55 47 0
+plate Z_MINUS "brace z24 00" 47 47 96 "brace z24 01" 47 55 96 "brace z24 10" 55 47 96
+plate Z_PLUS "brace z0 00" 47 47 6 "brace z0 01" 47 55 6 "brace z0 11" 55 55 6
+plate Z_PLUS "brace z24 00" 47 47 102 "brace z24 01" 47 55 102 "brace z24 11" 55 55 102
+plate Y_MINUS "brace y24 00" 47 96 47 "brace y24 10" 47 96 55 "brace y24 01" 55 96 47
+plate Y_PLUS "brace y24 00" 47 102 47 "brace y24 10" 47 102 55 "brace y24 11" 55 102 55
+plate X_PLUS "brace z0 00" 50 47 3 "brace z0 01" 50 55 3
+plate X_PLUS "brace z24 00" 50 47 99 "brace z24 01" 50 55 99
+plate X_PLUS "brace y24 00" 50 99 47 "brace y24 10" 50 99 55
+plate X_MINUS "brace z0 10" 52 47 3 "brace z0 11" 52 55 3
+plate X_MINUS "brace z24 10" 52 47 99 "brace z24 11" 52 55 99
+plate X_MINUS "brace y24 01" 52 99 47 "brace y24 11" 52 99 55
+plate Y_MINUS "bar x111" 83 96 99 "brace y24 11" 91 96 91 "bar x111" 91 96 99 "bar z111" 99 96 99
+plate Z_MINUS "bar x101" 83 99 0 "bar x101" 91 99 0 "bar z110" 99 99 0
+plate Y_PLUS "bar x101" 83 102 3 "bar x101" 91 102 3 "bar z110" 99 102 3
+plate Y_PLUS "bar x111" 83 102 99 "bar x111" 91 102 99 "bar z111" 99 102 99
+plate Z_MINUS "bar x001" 83 3 0 "bar x001" 91 3 0 "brace z0 10" 91 11 0
+plate Z_PLUS "bar x011" 83 3 102 "bar x011" 91 3 102 "brace z24 10" 91 11 102
+plate Z_PLUS "bar x001" 91 3 6 "brace z0 10" 91 11 6 "bar y010" 99 11 6
+plate Z_MINUS "bar x011" 91 3 96 "brace z24 10" 91 11 96 "bar y110" 99 11 96
+plate Z_PLUS "bar x101" 83 99 6 "brace z0 11" 91 91 6 "bar x101" 91 99 6
+plate Z_PLUS "bar x111" 83 99 102 "brace z24 11" 91 91 102 "bar x111" 91 99 102
+plate X_PLUS "brace z0 11" 94 91 3 "bar x101" 94 99 3 "brace y24 01" 94 99 11
+plate X_PLUS "brace y24 11" 94 99 91 "bar x111" 94 99 99
+plate X_MINUS "bar z100" 96 3 3 "bar z100" 96 3 11 "bar z100" 96 3 19 "brace x24 00" 96 11 11
+plate X_MINUS "bar z100" 96 3 39 "bar z100" 96 3 47 "bar z101" 96 3 55
+plate X_MINUS "bar z101" 96 3 83 "bar z101" 96 3 91 "bar z101" 96 3 99 "brace x24 01" 96 11 91
+plate X_MINUS "bar y010" 96 39 3 "bar y010" 96 47 3 "bar y011" 96 55 3
+plate X_MINUS "bar y110" 96 39 99 "bar y110" 96 47 99 "bar y111" 96 55 99
+plate X_MINUS "brace x24 00" 96 47 47 "brace x24 01" 96 47 55 "brace x24 10" 96 55 47
+plate X_MINUS "bar y011" 96 83 3 "bar y011" 96 91 3 "brace x24 10" 96 91 11 "bar z110" 96 99 3
+plate X_MINUS "bar z110" 96 99 39 "bar z110" 96 99 47 "bar z111" 96 99 55
+plate X_MINUS "brace x24 11" 96 91 91 "bar z111" 96 99 83 "bar z111" 96 99 91 "bar z111" 96 99 99
+plate Y_MINUS "bar x001" 91 0 3 "bar z100" 99 0 3 "bar z100" 99 0 11
+plate Y_MINUS "bar z100" 99 0 39 "bar z100" 99 0 47 "bar z101" 99 0 55
+plate Y_MINUS "bar x011" 91 0 99 "bar z101" 99 0 91 "bar z101" 99 0 99
+plate Z_MINUS "bar z100" 99 3 0 "bar y010" 99 11 0 "bar y010" 99 19 0
+plate Z_PLUS "bar z101" 99 3 102 "bar y110" 99 11 102 "bar y110" 99 19 102
+plate Y_PLUS "bar x001" 91 6 3 "bar z100" 99 6 3 "bar z100" 99 6 11
+plate Y_PLUS "bar z100" 99 6 39 "bar z100" 99 6 47 "bar z101" 99 6 55
+plate Y_PLUS "bar x011" 91 6 99 "bar z101" 99 6 91 "bar z101" 99 6 99
+plate Y_MINUS "brace z0 10" 91 8 3 "bar y010" 99 8 3 "brace x24 00" 99 8 11
+plate Y_MINUS "brace z24 10" 91 8 99 "brace x24 01" 99 8 91 "bar y110" 99 8 99
+plate Z_MINUS "bar y010" 99 39 0 "bar y010" 99 47 0 "bar y011" 99 55 0
+plate Z_PLUS "bar y010" 99 39 6 "bar y010" 99 47 6 "bar y011" 99 55 6
+plate Z_MINUS "bar y110" 99 39 96 "bar y110" 99 47 96 "bar y111" 99 55 96
+plate Z_PLUS "bar y110" 99 39 102 "bar y110" 99 47 102 "bar y111" 99 55 102
+plate Y_PLUS "brace x24 00" 99 50 47 "brace x24 01" 99 50 55
+plate Y_MINUS "brace x24 10" 99 52 47 "brace x24 11" 99 52 55
+plate Z_PLUS "bar y111" 99 83 102 "bar y111" 99 91 102 "bar z111" 99 99 102
+plate Z_MINUS "brace z0 11" 91 91 0 "bar y011" 99 83 0 "bar y011" 99 91 0
+plate Z_MINUS "brace z24 11" 91 91 96 "bar y111" 99 83 96 "bar y111" 99 91 96
+plate Y_PLUS "bar y011" 99 94 3 "brace x24 10" 99 94 11
+plate Y_PLUS "brace z24 11" 91 94 99 "brace x24 11" 99 94 91 "bar y111" 99 94 99
+plate Y_MINUS "brace y24 01" 91 96 11 "bar z110" 99 96 3 "bar z110" 99 96 11 "bar z110" 99 96 19
+plate Y_MINUS "bar z110" 99 96 39 "bar z110" 99 96 47 "bar z111" 99 96 55
+plate Y_PLUS "brace y24 01" 91 102 11 "bar z110" 99 102 11 "bar z110" 99 102 19
+plate Y_PLUS "bar z110" 99 102 39 "bar z110" 99 102 47 "bar z111" 99 102 55
+plate Y_PLUS "brace y24 11" 91 102 91 "bar z111" 99 102 83 "bar z111" 99 102 91
+plate X_PLUS "bar z100" 102 3 3 "bar y010" 102 11 3 "bar y010" 102 19 3
+plate X_PLUS "bar z100" 102 3 11 "bar z100" 102 3 19 "brace x24 00" 102 11 11
+plate X_PLUS "bar z100" 102 3 39 "bar z100" 102 3 47 "bar z101" 102 3 55
+plate X_PLUS "bar z101" 102 3 83 "bar z101" 102 3 91 "brace x24 01" 102 11 91
+plate X_PLUS "bar z101" 102 3 99 "bar y110" 102 11 99 "bar y110" 102 19 99
+plate X_PLUS "bar y010" 102 39 3 "bar y010" 102 47 3 "bar y011" 102 55 3
+plate X_PLUS "bar y110" 102 39 99 "bar y110" 102 47 99 "bar y111" 102 55 99
+plate X_PLUS "brace x24 00" 102 47 47 "brace x24 01" 102 47 55 "brace x24 11" 102 55 55
+plate X_PLUS "bar y011" 102 83 3 "bar y011" 102 91 3 "bar z110" 102 99 3
+plate X_PLUS "bar y111" 102 83 99 "bar y111" 102 91 99 "bar z111" 102 99 99
+plate X_PLUS "brace x24 10" 102 91 11 "bar z110" 102 99 11 "bar z110" 102 99 19
+plate X_PLUS "bar z110" 102 99 39 "bar z110" 102 99 47 "bar z111" 102 99 55
+plate X_PLUS "brace x24 11" 102 91 91 "bar z111" 102 99 83 "bar z111" 102 99 91

@@ -271,7 +271,8 @@ public final class Structure
 
 	/**
 	 * The axles the bearing joints have ({@link Axle}): one per line of bearing joints on one axis, for each line that has a
-	 * hole opening at both ends and a whole length of axle between them ({@link JointRecipes#axleLength});
+	 * hole opening at both ends, a whole length of axle between them ({@link JointRecipes#axleLength}), and both far faces free
+	 * of other joints and plates;
 	 * {@link #jointProblems} says why a line has none. That the holes run clear all the way is the overlap check's
 	 * ({@link #overlaps}): the axle's solid passes through every part of the line.
 	 */
@@ -332,9 +333,35 @@ public final class Structure
 					problem = String.format(Locale.ROOT, "the axle fits no whole length: from %s to %s is %.1f mm along it", endA[0], endB[0], stack);
 				}
 			}
+			if (problem == null)
+			{
+				problem = farFaceTaken(line, new Stiffener.Face((Vec3i) endA[1], j.toward().opposite()), new Stiffener.Face((Vec3i) endB[1], j.toward()));
+			}
 			lines.add(new AxleLine(line, j.toward(), (String) endA[0], (Vec3i) endA[1], (String) endB[0], (Vec3i) endB[1], problem));
 		}
 		return lines;
+	}
+
+	/** Why the axle's bearing plate cannot lie on one of the two far faces: another joint or a plate's tile is there; null if neither is. */
+	private String farFaceTaken(List<Integer> line, Stiffener.Face... far)
+	{
+		Set<Stiffener.Face> tiled = tiles().keySet();
+		for (Stiffener.Face f : far)
+		{
+			for (int k = 0; k < joints.size(); k++)
+			{
+				if (!line.contains(k) && JointRecipes.faces(joints.get(k)).contains(f))
+				{
+					return "the axle leaves its part at " + f.at() + " quarter cells facing " + f.facing() + ", where joint " + k
+							+ " lies, so its bearing plate cannot";
+				}
+			}
+			if (tiled.contains(f))
+			{
+				return "the axle leaves its part at " + f.at() + " quarter cells facing " + f.facing() + ", where a plate lies, so its bearing plate cannot";
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -615,15 +642,6 @@ public final class Structure
 	 */
 	private void axleProblems(List<String> problems)
 	{
-		Map<Stiffener.Face, Integer> jointAt = new HashMap<>();
-		for (int k = 0; k < joints.size(); k++)
-		{
-			for (Stiffener.Face f : JointRecipes.faces(joints.get(k)))
-			{
-				jointAt.put(f, k);
-			}
-		}
-		Set<Stiffener.Face> tiled = tiles().keySet();
 		for (AxleLine l : axleLines())
 		{
 			boolean holes = true;
@@ -632,22 +650,9 @@ public final class Structure
 				Joint j = joints.get(i);
 				holes &= hasHole(j.a(), j.faceA(), j.toward()) && hasHole(j.b(), j.faceB(), j.toward().opposite());
 			}
-			if (!holes)
-			{
-				continue;
-			}
-			if (l.problem() != null)
+			if (holes && l.problem() != null)
 			{
 				problems.add(l.label() + ": " + l.problem());
-				continue;
-			}
-			for (Stiffener.Face far : List.of(new Stiffener.Face(l.endA(), l.toward().opposite()), new Stiffener.Face(l.endB(), l.toward())))
-			{
-				if (jointAt.containsKey(far) || tiled.contains(far))
-				{
-					problems.add(l.label() + ": the axle leaves its part at " + far.at() + " quarter cells facing " + far.facing() + ", where "
-							+ (jointAt.containsKey(far) ? "joint " + jointAt.get(far) : "a plate") + " lies, so its bearing plate cannot");
-				}
 			}
 		}
 	}

@@ -45,12 +45,12 @@ import java.util.Set;
  * so the bearing has 0.1 mm of play on each side.
  * <p>
  * The axle that holds a bearing joint together along its axis ({@link #axleParts}, Tog's ruling of 2026-12-13,
- * {@code decisions/2026-12-12-what-holds-the-ends-of-the-axle.md}): it cannot end inside the joint, since a part's hole
- * narrows to 9 mm from 3 mm in and the axle's head is wider (10.1 mm). So it runs through both parts, and a
+ * {@code decisions/2026-12-12-what-holds-the-ends-of-the-axle.md}): it cannot end inside the joint, since a part's
+ * hole narrows to 9 mm from 3 mm in and the axle's head is wider (10.1 mm). So it runs through both parts, and a
  * {@code BBPlate} and a thrust bearing lie on each part's far face, where the axle leaves it: the head rests on one of
  * those bearings and the snap end catches on the other. Its length comes from the parts ({@link #axleLength}), so the
- * structure finds the far faces ({@link Structure#axles}); bearing joints in a line on one axis share one axle. Not yet: the driven bearing joint (a lock insert on the
- * side that passes the turning force).
+ * structure finds the far faces ({@link Structure#axles}); bearing joints in a line on one axis share one axle. Not
+ * yet: the driven bearing joint (a lock insert on the side that passes the turning force).
  * <p>
  * A joint's stiffening plates ({@link Stiffener}) are added by {@link #stiffenerParts}: the catalogue's plate and a base
  * clicker ({@code BaseClicker}) per tile. Where a tile lies on the face of another joint, the tile takes the place of
@@ -290,10 +290,24 @@ public final class JointRecipes
 		return Math.abs(n - whole) < 1e-6 && whole >= 2 ? OptionalInt.of((int) whole) : OptionalInt.empty();
 	}
 
-	/** The axle {@code n} units long ({@code BBAxlesAndPlates.axlePart(n, false)}: Axle5, Axle9, ...), standing along +z, its head at the bottom. */
+	/**
+	 * The printed axles made by the older code, whose names count the length differently ({@code Generate}: Axle6, 7, 8 and 11
+	 * from {@code BBAxlesAndPlatesOld}): the newer axle of the same number is another length, 16 mm shorter for Axle11.
+	 */
+	private static final Set<Integer> OLDER_PRINTED = Set.of(6, 7, 8, 11);
+
+	/**
+	 * The axle {@code n} units long ({@code BBAxlesAndPlates.axlePart(n, false)}: Axle5, Axle9, ...), standing along +z, its
+	 * head at the bottom. Where a printed axle of the older code has its name ({@link #OLDER_PRINTED}), it is named
+	 * {@code Axle<n>-newer}, so that a parts list never asks for the printed one of the other length.
+	 */
 	public MadePart axle(int n)
 	{
-		return axles.computeIfAbsent(n, k -> new BBAxlesAndPlates(csg, angularResolution).axlePart(k, false));
+		return axles.computeIfAbsent(n, k ->
+		{
+			MadePart made = new BBAxlesAndPlates(csg, angularResolution).axlePart(k, false);
+			return OLDER_PRINTED.contains(k) ? new MadePart(made.name() + "-newer", made.shape(), made.points(), made.printTurn()) : made;
+		});
 	}
 
 	/**

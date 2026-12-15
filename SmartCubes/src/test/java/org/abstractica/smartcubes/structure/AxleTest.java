@@ -113,6 +113,8 @@ class AxleTest
 		s.join("a", "b", new Vec3i(0, 0, 2), Direction.Z_PLUS, JointKind.ROTATING_BEARING);
 		assertEquals(List.of("joint 1: the axle leaves its part at (3, 3, 8) quarter cells facing Z_MINUS, where joint 0 lies,"
 				+ " so its bearing plate cannot"), s.jointProblems());
+		assertEquals(List.of(), s.axles()); // and the parts list does not ask for an axle that cannot go on
+		assertTrue(PartsList.of(s, RECIPES).text().endsWith("Not in the list: the axle of each bearing joint that cannot have one (1)\n"));
 	}
 
 	/** A part whose hole does not go through along the joint's axis leaves the axle nowhere to go: reported, and missing from the parts list. */
@@ -177,5 +179,22 @@ class AxleTest
 				3 x Cube1x1x1
 				4 x 16 mm thrust ball bearing (bought)
 				""", PartsList.of(s, RECIPES).text());
+	}
+
+	/**
+	 * A part two cells thick on a cube (72 mm) takes the newer axle 11, 85.2 mm; the printed Axle11 is the older code's,
+	 * 101.2 mm. The parts list names it apart, so that nobody takes the printed one.
+	 */
+	@Test
+	void anAxleThatSharesAnOlderPrintedName_isNamedApart()
+	{
+		Structure s = new Structure(1);
+		s.place("a", BRICKS.bar(1, 1, 2), new Vec3i(0, 0, -1), Rotation.IDENTITY);
+		s.place("b", CUBE, new Vec3i(0, 0, 2), Rotation.IDENTITY);
+		s.join("a", "b", Vec3i.ZERO, Direction.Z_PLUS, JointKind.ROTATING_BEARING);
+		assertEquals(List.of(), s.check(RECIPES));
+		assertTrue(PartsList.of(s, RECIPES).text().startsWith("1 x Axle11-newer\n"), PartsList.of(s, RECIPES).text());
+		assertEquals("Axle9", RECIPES.axle(9).name());
+		assertEquals("Axle13", RECIPES.axle(13).name());
 	}
 }
