@@ -20,7 +20,7 @@ The rest of the design is the same whichever option you choose. A ruling on this
 - The editor gets its own Maven module beside `SmartCubes/`, which it uses as a library. The parts library gains no web dependency.
 - The server keeps the structure you are building. Each click (add a bar, set a joint, turn, remove, undo) is one small request. The answer carries the changed placements and the check results (overlaps, a joint held still, a loop that locks).
 - The server makes each part's shape once with Manifold, as it does today, and sends it to the page as a mesh. The page keeps it and only moves copies around, so a click never waits for geometry.
-- three.js, the 3D library, is a fixed copy kept in the repo (MIT licence, as the old viewer in `SmartCubes/out/html/deps/` already is). It has no npm and no build step, so the page is a few plain files.
+- three.js, the 3D library, is a copy of its current release kept in the repo under its MIT licence, as the old viewer's copy in `SmartCubes/out/html/deps/` is. That old copy (release 122, from 2020) is too old to reuse, and csgworkshop's overview page loads release 128 from the web. The page shows parts the way the overview page does, as the plan says, but on the newer release. There is no npm and no build step, so the page is a few plain files.
 - It runs on your machine at first (`localhost`). Going online comes after the plan.
 
 What is left to choose is what the Java server itself is built on. That is a dependency choice, which is also yours. It decides how much plumbing code there is, and what going online later starts from.
