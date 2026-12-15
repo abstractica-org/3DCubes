@@ -1,6 +1,6 @@
 # STARTUP — 3dcubes
 
-Handoff from driven run 21 (2026-12-12, session 3128c3bc): a joint can be given stiffening plates, and the structure lists those that fit. Everything left in phase 8 waits on the three open records. Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0021.md` first.
+Session dfda3a33 (Tog, 2026-12-14/15) added only the printer stand's layout, Tog's plate rules and one proposed record; nothing in the code changed. Before it: handoff from driven run 21 (2026-12-12, session 3128c3bc): a joint can be given stiffening plates, and the structure lists those that fit. All three records it waited on are now ruled (2026-12-13 and 14). Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0021.md` first.
 
 ## Where it stands
 
@@ -50,7 +50,7 @@ Handoff from driven run 21 (2026-12-12, session 3128c3bc): a joint can be given 
 ## Phase 8 so far (runs 18–21)
 
 - `SmartCubes/src/main/java/org/abstractica/smartcubes/structure/`: `Vec3i` (cells or quarter cells), `Rotation` (the 24), `Placement` (a part in whole cells, turned about its first cell's centre (12,12,12)·scale), `PlacedPart` (quarter-cell lattice, what recipes place), `Joint(a, b, cell, toward, kind)` (b's cell = cell + 2·toward; b turns), `JointKind`, `JointRecipes` (fixed, plain, bearing without its axle), `Structure` (`rule()`, `check()`, `overlaps()`), `JointRule` (moved from test code). Facts: `knowledge/structures/`.
-- The quarter turn is not stored (read from placements) — pending `decisions/2026-12-11-should-a-joint-in-a-saved-structure.md`.
+- The quarter turn is not stored (read from placements), ruled 2026-12-13: `decisions/2026-12-11-should-a-joint-in-a-saved-structure.md`.
 - Run 19: `PlacedPart.lift` (mm, for the bearing parts) and `PlacedPart.solid`; `JointRule` composes turns about one axis through other parts; `check()` includes `overlaps()`. Parts at resolution 32 or finer.
 - Run 20: `TurningLoops` (a numerical search; used by `JointRule.lockedByLoop` and `Structure.check`) and `PartsList` (counts, `text()`, `save(csg, dir)`). Read `knowledge/structures/locking-loops/` before changing a constant: four reviews rejected four versions on single cases, and only counting errors on random families with a known answer settled it. Its known weak spots are listed there. Do not go on tuning it without a real structure that it gets wrong.
 - Run 21: `Stiffener` (four plates, chosen per joint with `Structure.stiffen(i, s)`; `stiffenersThatFit(i, recipes)` lists them). A tile may stand in for another joint's square or turn plate. Read `knowledge/structures/stiffening-plates/` first. The longer plates and `SquarePlate` are left out (they lie over several joints).
@@ -61,20 +61,22 @@ Handoff from driven run 21 (2026-12-12, session 3128c3bc): a joint can be given 
 
 ## Open decision records (Tog's)
 
-- `decisions/2026-12-11-should-a-joint-in-a-saved-structure.md` — quarter turn read from placements (recommended, 80), stored in the joint, or both. Saving to files, and so the printer stand, waits on it.
+- `decisions/2026-12-15-parts-proposed-on-the-ideas-page.md` — proposed: whether the buggy, the 37 mm motor brick, the wheel sizes and the gears become parts now. Recommended: not before the editor. **Not run work until it is ruled.**
 
-- `decisions/2026-12-12-what-holds-the-ends-of-the-axle.md` — a plate and bearing on each outer face (recommended, 70), the holes' own ridge, a plate and insert, or axles placed by hand. The bearing joint's axle waits on it.
+- `decisions/2026-12-12-what-holds-the-ends-of-the-axle.md` — ruled 2026-12-13: a bearing plate and a bearing on each outer face, the axle's ends on those bearings. Not built yet.
 
-- `decisions/2026-12-12-what-does-your-printer-stand-look-like.md` — the printer stand's layout: Tog describes it (recommended, 85), a run designs one, or another structure. The end of phase 8 waits on it.
+- `decisions/2026-12-12-what-does-your-printer-stand-look-like.md` — ruled 2026-12-14: Tog described it; the layout is in `knowledge/structures/printer-stand/`. Not built yet. One detail open: which way the 12-long bars run.
 
 ## Later questions, Tog's, not yet records
+
+- Session dfda3a33 (2026-12-14/15, Tog in conversation) drew a private ideas page outside the repo: https://claude.ai/artifact/45KL2V4rXKpCakSm4EtuJe. It has a steerable buggy, a filament rack, a desk arm, a Ferris wheel, a gear demo, a 37 mm motor brick and 80–240 mm wheels. Its code is in `~/incoming/buggy/`, and `~/incoming/3DPrinterStand.jpg` is Tog's photo (never commit it). Tog asked whether a frame could hold two P1S printers one above the other. Claude suggested about 47 × 54 × 107 cm, fastened to the wall, and Tog has not said whether to model it. Tog's plate rules from that session: `knowledge/structures/stiffening-plates/`.
 
 - A stronger axle lock (the lock insert deforms under turning force). Likely weak links, from the code: the 1 mm keyway, the 1.4 mm cross key.
 - An 8 mm grid on a 0.2 mm nozzle, after a test print (also decides `SimplePlates`' scale gap).
 
 ## Next run's scope
 
-1. Carry out the ruled records: the axle (its length from the parts it passes through; a check that a bearing joint has one), and saving a structure to a file with each joint's kind and stiffening plates, then the printer stand as one. The printer stand's layout is not in the repo (only its foot, `PrinterStand`): `decisions/2026-12-12-what-does-your-printer-stand-look-like.md` asks for it.
+1. Carry out the ruled records: the axle (its length from the parts it passes through; a check that a bearing joint has one), and saving a structure to a file with each joint's kind and stiffening plates, then the printer stand as one. The stand's layout, and the plates the code cannot place yet: `knowledge/structures/printer-stand/`.
 2. If neither is ruled, nothing in phase 8 is left to do without Tog: end `blocked` on all the open ones, do not invent work.
 3. If Tog answers either glance (the axle lock's point in run 15's report, the tyre's FREE turn in run 16's), carry it out.
 4. Optional: a `HOLE` probe that checks the click ridge; colours for the new kinds in `points.py`.

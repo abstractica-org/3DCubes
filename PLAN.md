@@ -135,10 +135,11 @@ what may join (a clicker in two aligned holes, a plate's balls in
 dimples, an axle in a bearing), and nothing may overlap (checked with
 Manifold). Movement is checked on the structure itself: a rotating
 joint that another join holds still, or a loop of rotating joints that
-locks, is reported. An assembly is saved as a file holding the
-structure and each joint's choices (kind, quarter turn, plain or
-bearing, stiffening plates), not its clickers and plates one by one. It
-gives the parts list and the print files. Done: the printer stand
+locks, is reported. An assembly is saved as a file holding each part
+with its placement and each joint's choices (kind, plain or bearing,
+stiffening plates), not its clickers and plates one by one. A joint's
+quarter turn is read from the placements, not stored (Tog, 2026-12-13).
+It gives the parts list and the print files. Done: the printer stand
 exists as an assembly file that passes every rule.
 
 **9. The editor.** A graphical builder: place bars in grid cells and
@@ -305,3 +306,9 @@ the editor.
   code changed. What is left of phase 8 waits on three open records in
   `decisions/` (the axle's ends, the quarter turn in a saved structure, the
   printer stand's layout).
+- 2026-12-13: Tog ruled two of them from the project pages. The quarter
+  turn is read from the placements, as built. The axle's ends rest on a
+  bearing plate and a bearing on each outer face. Both the axle and saving
+  to files can now be built.
+- 2026-12-14: Tog described the printer stand (a photo, corrected on a 3D
+  model); its layout is in `knowledge/structures/printer-stand/`.

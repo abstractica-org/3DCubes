@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * A joint between two placed parts, {@code a} and {@code b} (their {@link Placement} names), and the choices it
- * carries (PLAN.md, phase 8: "kind, quarter turn, plain or bearing, stiffening plates").
+ * carries (PLAN.md, phase 8: "kind, plain or bearing, stiffening plates").
  * <p>
  * Where: the joint's axis runs through the structure's {@code cell}, a cell of {@code a}, along {@code toward}, the
  * way from {@code a} to {@code b}. It starts at {@code a}'s face (12 · scale mm from that cell's centre) and takes
