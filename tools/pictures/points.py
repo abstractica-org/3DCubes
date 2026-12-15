@@ -8,7 +8,8 @@ Run from the repository root, after ShowPoints has written SmartCubes/build/poin
   python3 tools/pictures/points.py [--out DIR]
 
 Each point is an arrow starting at the point and pointing the way it faces:
-blue = hole opening, orange = dimple, green = clicker tip, magenta = clicker base.
+blue = hole opening, orange = dimple, green = clicker tip, magenta = clicker base;
+every other kind has its own colour in COLOURS.
 The part is drawn see-through. One PNG per part into docs/pictures/phase-7/ (or --out).
 Uses OpenSCAD and its own Xvfb on :97, like render.py.
 """
@@ -27,7 +28,17 @@ from render import openscad, crop  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 POINTS = ROOT / "SmartCubes" / "build" / "points"
 OUT = ROOT / "docs" / "pictures" / "phase-7"
-COLOURS = {"HOLE": "#1f6fd1", "DIMPLE": "#f08c00", "CLICKER_TIP": "#2f9e44", "CLICKER_BASE": "#c2255c"}
+COLOURS = {
+    # core kinds
+    "HOLE": "#1f6fd1", "DIMPLE": "#f08c00", "CLICKER_TIP": "#2f9e44", "CLICKER_BASE": "#c2255c",
+    "CROSS_POCKET": "#7048e8", "ROUND_POCKET": "#15aabf", "BALL": "#e8590c",
+    # bearing kinds
+    "BEARING_SEAT": "#5c940d", "BEARING": "#364fc7", "INSERT_POCKET": "#a61e4d", "INSERT_KEY": "#d6336c",
+    "INSERT_BOSS": "#0b7285", "AXLE_HOLE": "#862e9c", "AXLE_HEAD": "#e67700", "AXLE_SNAP": "#2b8a3e",
+    "RING": "#495057", "AXLE_LOCK": "#c92a2a",
+    # wheel and motor kinds
+    "RIM": "#1971c2", "TYRE": "#212529", "CLICKER_TAIL": "#66a80f", "TAIL_SLOT": "#9c36b5",
+}
 # rotation that turns +z into each direction
 TURN = {"Z_PLUS": "[0,0,0]", "Z_MINUS": "[180,0,0]", "X_PLUS": "[0,90,0]", "X_MINUS": "[0,-90,0]",
         "Y_PLUS": "[-90,0,0]", "Y_MINUS": "[90,0,0]"}
@@ -37,6 +48,8 @@ def scad_for(stl, tsv):
     lines = [f'color("#9aa0a6", 0.35) import("{stl}");']
     with open(tsv) as f:
         for row in csv.DictReader(f, delimiter="\t"):
+            if row["kind"] not in COLOURS:
+                sys.exit(f"{tsv}: no colour for kind {row['kind']}: add it to COLOURS in points.py")
             c = COLOURS[row["kind"]]
             lines.append(
                 f'color("{c}") translate([{row["x"]},{row["y"]},{row["z"]}]) rotate({TURN[row["direction"]]}) '
