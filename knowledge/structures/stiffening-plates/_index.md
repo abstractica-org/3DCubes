@@ -1,10 +1,10 @@
 ---
 type: project-node
-summary: "Open before choosing or adding a stiffening plate — Tog's rules (every side that fits, none past its beam), the four plates round a joint, tiles standing in, what is left out. Child: flat plates and the chooser."
+summary: "Open before choosing or adding a stiffening plate — Tog's rules (every side that fits, none past its beam, printed plates first), the four plates round a joint, tiles standing in, what is left out. Child: flat plates and the chooser."
 verified: 2026-12-15
 ---
 
-# Stiffening plates (runs 21 and 22)
+# Stiffening plates (runs 21, 22 and 25)
 
 Code: `structure/Stiffener.java`, `JointRecipes.stiffenerParts`, `Structure.stiffen` and `Structure.stiffenersThatFit` (run 21); `structure/FlatPlate.java`, `JointRecipes.flatPlateParts`, `Structure.addPlate`, `structure/PlateChooser.java` (run 22). Tests: `StiffenerTest`, `FlatPlateTest`, `PlateChooserTest`.
 Picture of the four: `docs/pictures/phase-8/stiffening-plates.png`.
@@ -41,6 +41,7 @@ Said in conversation while Claude built models on the ideas page; they bind whoe
 2. **No plate reaches past the beam it lies on.** "It does not look nice"; there are plate sizes to avoid it. `LongPlate2` and `SquarePlate` (56 mm) end flush. `LongPlate2_el` and the side, inside and outside corners reach 4 mm past their last tile: use them only where the beam goes on, or where another plate meets them.
 
 3. **L, T and X plates wherever they fit** (Tog, 2026-12-15: "We should also use T and X plates everywhere they fit"; "L, T and X plates are those giving the most stability").
+4. **The plates Tog has printed first** (Tog's ruling, 2026-12-15, `decisions/2026-12-15-should-the-saved-printer-stand-use-the.md`: "Teach the chooser your printed plates and let it prefer them"). Among sets that plate the same joints and sides, the one with the fewest plates not printed wins. A new L, T or X still wins where it plates more.
 
 The code makes them, and the code is the source of truth, not the STL files (Tog, 2026-12-15). `PlatesOld.sidePlatePart(xNeg, xPos, yNeg, yPos)` makes a centre tile with arms of tiles in four directions: L (0,1,0,1), which is `SideCornerPlate2x2`; T (1,1,0,1); X (1,1,1,1). Every arm ends with the 4 mm extra. `SimplePlates.plate(filled, holes)` makes any shape on the grid, flush. `BasePlates.basePlatePart` makes rectangles with the 4 mm extra chosen per side.
 
@@ -48,16 +49,16 @@ How a structure's plates are chosen: `decisions/2026-12-15-how-should-a-structur
 
 `stiffenersThatFit` lists each place alone and checks neither rule. `PlateChooser` (below) does both. A throwaway check that measures a plate's area outside the parts under it (limit 15 mm²) is `over` in `~/incoming/buggy/Buggy.java` on Tog's machine. On the five ideas-page models it found no plate past its beam, and 6 of 165 fixed joints without plates.
 
-## The flat plates and the plate chooser (run 22)
+## The flat plates and the plate chooser (runs 22 and 25)
 
-The flush flat plates over several joints (TWO, THREE, L, T, X) and `PlateChooser`, which lists every possible plate and chooses the best set as a whole (Tog's ruling, 2026-12-15): child `plate-chooser/`.
+The flat plates over several joints, printed (`LongPlate2`, `SquarePlate`, `LongPlate2_el`, `SideCornerPlate2x2`) and new (THREE, L, T, X), and `PlateChooser`, which lists every possible plate and chooses the best set as a whole (Tog's ruling, 2026-12-15): child `plate-chooser/`.
 
 ## Left out
 
-- The longer plates (`LongPlate2_el`, `LongPlate3_el`, `LongPlate4_el`, `SquarePlate`) and `sidePlatePart`'s L, T and X with the 4 mm extra: the flush flat plates do their work.
-- Flush straight plates of four or more tiles, and a flush 2×2 square: the chooser does not offer them yet.
-- The chooser's TWO is a new part (`FlatPlate2`) of the same outline as the printed `LongPlate2`, which it no longer offers: a parts list asks for `FlatPlate2`s where `LongPlate2`s would do (run 22's choice, put to Tog in its report).
-- The chooser does not offer `Stiffener` LONG or SIDE_CORNER: the flush TWO and L replace them.
-- A corner's extra edge where another plate meets it ("or another plate meets them", rule 2) is not allowed: only a part's face under it.
-- The weights (X 5, T 4, L 3, THREE 2, TWO and corners 1) are a judgement Tog may want to tune; they decide only between sets that plate the same joints and sides.
+- `LongPlate3_el`, `LongPlate4_el` (not named in Tog's ruling; at an edge's middle they would outweigh his `LongPlate2_el`) and `sidePlatePart`'s T and X with the 4 mm extra.
+- Flush straight plates of four or more tiles: the chooser does not offer them yet.
+- The chooser offers no `Stiffener` LONG or SIDE_CORNER: its flat TWO and SIDE_CORNER are the same printed plates, over several joints.
+- An extra edge where another plate meets it ("or another plate meets them", rule 2) is not allowed: only a part's face under it.
+- The weights (SQUARE 4, SIDE_CORNER 3, LONG_EL 2, TWO and corners 1; X 5, T 4, L 3, THREE 2) are a judgement Tog may want to tune; they decide only between sets that plate the same joints and sides with as many printed plates.
+- A tile that stands in for a joint's own plate does not count as plating that joint: the printer stand's feet stay bare in the chooser's count (`printer-stand/`).
 - A tile's face must belong to one of the joint's two parts (a `Stiffener`); a flat plate's tiles may lie on any parts fixed to each other.
