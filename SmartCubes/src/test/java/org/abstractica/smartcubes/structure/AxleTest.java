@@ -86,15 +86,18 @@ class AxleTest
 	}
 
 	/**
-	 * The far bearing and the axle's head reach 8.2 mm past a's far face, 0.2 mm more than the half cell. A part right behind
-	 * it on the same axis takes the head into its hole's 11 mm mouth; one a cell to the side has solid there, and is in the way.
+	 * The far bearing and the axle's head reach 8.2 mm past a's far face, 0.2 mm more than the half cell, and nothing else may
+	 * sit there (Tog's ruling). A part right behind it on the same axis would take the head into its hole's 11 mm mouth,
+	 * sharing no volume: reported, and no axle. One a cell to the side has solid there: the overlap check finds it.
 	 */
 	@Test
 	void theHeadReachesPastTheHalfCell()
 	{
 		Structure behind = twoCubes(Direction.Z_PLUS);
 		behind.place("below", CUBE, new Vec3i(0, 0, -2), Rotation.IDENTITY);
-		assertEquals(List.of(), behind.check(RECIPES));
+		assertEquals(List.of("joint 0: the axle leaves its part at (3, 3, 0) quarter cells facing Z_MINUS, and its end reaches into below's hole"
+				+ " across the half cell"), behind.check(RECIPES));
+		assertEquals(List.of(), behind.axles());
 		Structure s = twoCubes(Direction.Z_PLUS);
 		s.place("below", CUBE, new Vec3i(1, 0, -2), Rotation.IDENTITY);
 		List<String> problems = s.check(RECIPES);

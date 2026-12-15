@@ -26,8 +26,9 @@ Ruled: a `BBPlate` and a bearing on each outer face, the axle's ends on those be
 - `Structure.axles()`: one `Axle` per line of bearing joints on one axis (a far face that is another bearing joint's face continues the line), named "axle k: ...". It leaves the outermost parts by their nearest hole opening facing away; `JointRecipes.axleParts` puts a `BBPlate` (balls into the part) and a bearing (on the seat, 1.4 mm out) on each, and the newer axle (`axlePart(n, false)`) along the first joint's direction, its head on the bearing on a's side.
 - Length: `axleLength(stack)`, head to snap lip 8n − 2.8 = stack + 2·(1.4 + 5) + 0.4. Two one-cell parts: Axle9; any line of whole-cell parts fits a whole length.
 - `JointRule` mates the head with a bearing face (0 play) and the snap lip with one (0.4): the axle touches both far bearings and turns with them.
-- `jointProblems` (16 mm grid only) reports a line with no hole through, no whole length, or a far face another joint or a plate tile takes; `PartsList` counts bearing joints without an axle. The head reaches 8.2 mm past the far face, 0.2 more than the half cell: a part right behind on the same axis takes it in its hole's mouth.
-- Decided for Tog (run 23): bearing joints on one axis share one axle rather than one each, which could not both pass through.
+- `jointProblems` (16 mm grid only) reports a line with no hole through, no whole length, a far face another joint or a plate tile takes, or a part whose hole opens back at the far face across the half cell: the head reaches 8.2 mm out and the snap tip 9, past the half cell, into that hole's mouth without sharing volume (so the overlap check alone misses it), and Tog's ruling says nothing else may sit there. Such a line has no axle; `PartsList` counts it as a bearing joint without one. A newer axle whose number an older printed axle has (Axle11; `Generate`'s 6, 7, 8, 11) is named `Axle<n>-newer`.
+- Decided for Tog (run 23): bearing joints on one axis share one axle rather than one each, which could not both pass through; the `-newer` name.
+- A part named like a catalogue part but made otherwise is saved under that name and read back as the catalogue's part.
 
 ## Saving (built in run 23)
 

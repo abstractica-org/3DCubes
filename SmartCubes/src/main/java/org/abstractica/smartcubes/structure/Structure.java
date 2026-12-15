@@ -292,7 +292,11 @@ public final class Structure
 	/** The parts of axle {@code k} ({@link #axles}), each name prefixed "axle k: ". */
 	public List<PlacedPart> axleParts(int k, JointRecipes recipes)
 	{
-		Axle a = axles().get(k);
+		return axleParts(k, axles().get(k), recipes);
+	}
+
+	private static List<PlacedPart> axleParts(int k, Axle a, JointRecipes recipes)
+	{
 		List<PlacedPart> parts = new ArrayList<>();
 		for (PlacedPart p : recipes.axleParts(a.toward(), a.partA(), a.partB(), a.ends()))
 		{
@@ -342,7 +346,10 @@ public final class Structure
 		return lines;
 	}
 
-	/** Why the axle's bearing plate cannot lie on one of the two far faces: another joint or a plate's tile is there; null if neither is. */
+	/**
+	 * Why the axle's far parts cannot go on one of the two far faces: another joint or a plate's tile is there, or a part's hole
+	 * opens back at it across the half cell (Tog's ruling: the ends stick out, so nothing else can sit there); null if none is.
+	 */
 	private String farFaceTaken(List<Integer> line, Stiffener.Face... far)
 	{
 		Set<Stiffener.Face> tiled = tiles().keySet();
@@ -359,6 +366,17 @@ public final class Structure
 			if (tiled.contains(f))
 			{
 				return "the axle leaves its part at " + f.at() + " quarter cells facing " + f.facing() + ", where a plate lies, so its bearing plate cannot";
+			}
+			// the bearing and the axle's end reach past the half cell (the head 8.2 mm, the snap tip 9 mm): into the mouth of a
+			// hole facing back across it, where they share no volume with the part but would rub on it
+			Vec3i across = f.at().plus(Vec3i.of(f.facing()).times(2));
+			for (Placement p : placements)
+			{
+				if (hasHole(p.name(), across, f.facing().opposite()))
+				{
+					return "the axle leaves its part at " + f.at() + " quarter cells facing " + f.facing() + ", and its end reaches into "
+							+ p.name() + "'s hole across the half cell";
+				}
 			}
 		}
 		return null;
@@ -462,9 +480,10 @@ public final class Structure
 		{
 			all.addAll(jointParts(i, recipes));
 		}
-		for (int k = 0; k < axles().size(); k++)
+		List<Axle> axles = axles();
+		for (int k = 0; k < axles.size(); k++)
 		{
-			all.addAll(axleParts(k, recipes));
+			all.addAll(axleParts(k, axles.get(k), recipes));
 		}
 		for (int k = 0; k < plates.size(); k++)
 		{
