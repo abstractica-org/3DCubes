@@ -26,9 +26,10 @@ import java.util.Map;
  * <li>Every two cells of different parts two cells apart, with nothing between, are a fixed joint.</li>
  * </ul>
  * {@link #build} gives it without stiffening plates; {@link #main} lets {@link PlateChooser} choose them (Tog's ruling,
- * 2026-12-15) and writes the stand with them to {@code structures/printer-stand.txt} (run from {@code SmartCubes/}; about a
- * minute). The chooser leaves the feet's sixteen joints bare: no plate fits beside a 16 mm foot.
- * Tog's own stand has other plates (square plates, long plates with 4 mm ends; {@code knowledge/structures/printer-stand/}).
+ * 2026-12-15, preferring the plates he has printed) and writes the stand with them to {@code structures/printer-stand.txt}
+ * (run from {@code SmartCubes/}; under two minutes). The chooser puts a square plate under each foot, on the four parts'
+ * tops, but counts the feet's sixteen joints bare: no plate fits beside a 16 mm foot, and a plate standing in for a joint's
+ * own plate does not count as plating it. How its plates compare with Tog's: {@code knowledge/structures/printer-stand/}.
 
  */
 public final class PrinterStandStructure
