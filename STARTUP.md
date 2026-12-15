@@ -1,6 +1,6 @@
 # STARTUP — 3dcubes
 
-Session dfda3a33 (Tog, 2026-12-14/15) added only the printer stand's layout, Tog's plate rules and one proposed record; nothing in the code changed. Before it: handoff from driven run 21 (2026-12-12, session 3128c3bc): a joint can be given stiffening plates, and the structure lists those that fit. All three records it waited on are now ruled (2026-12-13 and 14). Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0021.md` first.
+Session dfda3a33 (Tog, 2026-12-14/15) added the printer stand's layout, Tog's three plate rules, one proposed record (the ideas page's parts) and one ruled record to build first (the plate chooser); nothing in the code changed. Before it: handoff from driven run 21 (2026-12-12, session 3128c3bc): a joint can be given stiffening plates, and the structure lists those that fit. All three records it waited on are now ruled (2026-12-13 and 14). Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0021.md` first.
 
 ## Where it stands
 
