@@ -1,10 +1,11 @@
 ---
 id: 2026-12-15-parts-proposed-on-the-ideas-page
 title: Should the parts proposed on the ideas page become SmartCubes parts now?
-status: proposed
+status: ruled
 stakes: low
 confidence: 80
 opened: 2026-12-15
+ruled: 2026-12-15
 repo: 3dcubes
 by: session dfda3a33
 recommends: keep-them-on-the-ideas-page-until-the-editor-is-done
@@ -55,3 +56,7 @@ Tog's order is the editor first, and these parts have not been printed, which th
 ## If nothing is decided
 
 The parts stay on the ideas page and in ~/incoming/buggy/. No run touches them, and the plan goes on to the editor.
+
+## Ruling
+
+**Keep them on the ideas page until the editor is done** (`keep-them-on-the-ideas-page-until-the-editor-is-done`). Tog, 2026-12-15, from the project pages.
