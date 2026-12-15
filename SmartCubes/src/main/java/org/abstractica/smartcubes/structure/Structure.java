@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -234,6 +235,10 @@ public final class Structure
 		{
 			parts.add(p.named(jointPrefix(i) + p.name()));
 		}
+		if (j.kind() == JointKind.ROTATING_BEARING)
+		{
+			axleEnds(j).ifPresent(ends -> recipes.axleParts(j, ends).forEach(p -> parts.add(p.named(jointPrefix(i) + p.name()))));
+		}
 		Set<Stiffener.Face> jointFaces = jointFaces();
 		for (Stiffener s : j.stiffeners())
 		{
@@ -243,6 +248,46 @@ public final class Structure
 			}
 		}
 		return parts;
+	}
+
+	/**
+	 * Where bearing joint {@code j}'s axle leaves its two parts ({@link JointRecipes#axleParts}): the nearest hole opening of
+	 * {@code a} behind its face toward {@code b} on the joint's axis, facing away from {@code b}, and the same of {@code b}
+	 * beyond its face. Empty when either part has none there, or when no axle is long enough for the two by a whole length
+	 * ({@link JointRecipes#axleLength}); {@link #jointProblems} says which. That the hole runs clear all the way is the
+	 * overlap check's ({@link #overlaps}): the axle's solid passes through both parts.
+	 */
+	public Optional<JointRecipes.AxleEnds> axleEnds(Joint j)
+	{
+		Vec3i atA = farOpening(j.a(), j.faceA(), j.toward().opposite()), atB = farOpening(j.b(), j.faceB(), j.toward());
+		if (atA == null || atB == null || JointRecipes.axleLength(quarter() * atB.minus(atA).dot(Vec3i.of(j.toward()))).isEmpty())
+		{
+			return Optional.empty();
+		}
+		return Optional.of(new JointRecipes.AxleEnds(atA, atB));
+	}
+
+	/** The nearest hole opening of the part on the line from {@code face} going {@code away}, past {@code face}, facing {@code away}; null if none. */
+	private Vec3i farOpening(String name, Vec3i face, Direction away)
+	{
+		double q = quarter();
+		Vec3i step = Vec3i.of(away), nearest = null;
+		for (ConnectionPoint p : placement(name).placed().points(q))
+		{
+			if (p.kind() != Kind.HOLE || p.direction() != away)
+			{
+				continue;
+			}
+			Vec3i at = new Vec3i((int) Math.round(p.x() / q), (int) Math.round(p.y() / q), (int) Math.round(p.z() / q));
+			Vec3i rel = at.minus(face);
+			int t = rel.dot(step);
+			boolean onLattice = near(p.x(), q * at.x()) && near(p.y(), q * at.y()) && near(p.z(), q * at.z());
+			if (onLattice && t > 0 && rel.equals(step.times(t)) && (nearest == null || t < nearest.minus(face).dot(step)))
+			{
+				nearest = at;
+			}
+		}
+		return nearest;
 	}
 
 	public static String jointPrefix(int i)
@@ -395,6 +440,10 @@ public final class Structure
 				problems.add("joint " + i + ": " + j.b() + " has no hole opening at " + j.faceB() + " quarter cells facing "
 						+ j.toward().opposite());
 			}
+			else if (j.kind() == JointKind.ROTATING_BEARING && hasHole(j.a(), j.faceA(), j.toward()))
+			{
+				axleProblems(problems, i, j);
+			}
 		}
 		Set<Stiffener.Face> covered = new HashSet<>();
 		for (int i = 0; i < joints.size(); i++)
@@ -420,6 +469,44 @@ public final class Structure
 			}
 		}
 		return problems;
+	}
+
+	/**
+	 * A bearing joint's axle problems: a part with no hole through it on the joint's axis, parts no axle fits by a whole
+	 * length, and a far face that another joint or a plate's tile takes, where the axle's bearing plate would lie.
+	 */
+	private void axleProblems(List<String> problems, int i, Joint j)
+	{
+		String axle = "joint " + i + ": the axle ";
+		Vec3i atA = farOpening(j.a(), j.faceA(), j.toward().opposite()), atB = farOpening(j.b(), j.faceB(), j.toward());
+		if (atA == null || atB == null)
+		{
+			problems.add(axle + "finds no hole opening on the joint's axis on the far side of " + (atA == null ? j.a() : j.b()));
+			return;
+		}
+		double stack = quarter() * atB.minus(atA).dot(Vec3i.of(j.toward()));
+		if (JointRecipes.axleLength(stack).isEmpty())
+		{
+			problems.add(String.format(Locale.ROOT, "%sfits no whole length: %s and %s are %.1f mm thick along it", axle, j.a(), j.b(), stack));
+			return;
+		}
+		Set<Stiffener.Face> taken = new HashSet<>();
+		for (int k = 0; k < joints.size(); k++)
+		{
+			if (k != i)
+			{
+				taken.addAll(JointRecipes.faces(joints.get(k)));
+			}
+		}
+		taken.addAll(tiles().keySet());
+		for (Stiffener.Face far : List.of(new Stiffener.Face(atA, j.toward().opposite()), new Stiffener.Face(atB, j.toward())))
+		{
+			if (taken.contains(far))
+			{
+				problems.add(axle + "leaves its part at " + far.at() + " quarter cells facing " + far.facing()
+						+ ", where another joint or a plate lies, so its bearing plate cannot");
+			}
+		}
 	}
 
 	/** A tile's problems: no hole, no dimples, a face another plate covers ({@code covered} so far), a joint's plate it cannot stand in for. */

@@ -47,17 +47,18 @@ class PartsListTest
 	@Test
 	void countsPlacedPartsAndTheJointsParts()
 	{
-		// fixed: 1 clicker, 2 square plates; plain: 1 clicker, 1 square plate, 1 turn plate; bearing: 2 plates, 2 inserts, 1 bearing
+		// fixed: 1 clicker, 2 square plates; plain: 1 clicker, 1 square plate, 1 turn plate; bearing: 2 plates, 2 inserts, 1 bearing,
+		// and its axle with a plate and a bearing on each far face (only counted here: upper's far face is the fixed joint's)
 		assertEquals("""
-				2 x BBPlate
+				1 x Axle9
+				4 x BBPlate
 				2 x BBPlateAxelFree
 				2 x Cube1x1x1
 				2 x Cube3x1x1
 				2 x DoubleBaseClicker
 				3 x SinglePlate
 				1 x TurnPlate
-				1 x 16 mm thrust ball bearing (bought)
-				Not in the list: the axle of each bearing joint (1)
+				3 x 16 mm thrust ball bearing (bought)
 				""", PartsList.of(three(), RECIPES).text());
 	}
 
@@ -67,11 +68,11 @@ class PartsListTest
 	{
 		PartsList list = PartsList.of(three(), RECIPES);
 		List<Path> files = list.save(CSG, dir);
-		assertEquals(List.of("BBPlate.stl", "BBPlateAxelFree.stl", "Cube1x1x1.stl", "Cube3x1x1.stl", "DoubleBaseClicker.stl", "SinglePlate.stl",
+		assertEquals(List.of("Axle9.stl", "BBPlate.stl", "BBPlateAxelFree.stl", "Cube1x1x1.stl", "Cube3x1x1.stl", "DoubleBaseClicker.stl", "SinglePlate.stl",
 				"TurnPlate.stl"), files.stream().map(f -> f.getFileName().toString()).toList());
 		try (Stream<Path> there = Files.list(dir))
 		{
-			assertEquals(8, there.count(), "the seven files and parts.txt");
+			assertEquals(9, there.count(), "the eight files and parts.txt");
 		}
 		assertEquals(list.text(), Files.readString(dir.resolve("parts.txt")));
 		for (String path : new String[] {"Cubes/Cube3x1x1.stl", "Clickers/DoubleBaseClicker.stl", "Plates/TurnPlate.stl"})

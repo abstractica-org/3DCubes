@@ -21,7 +21,8 @@ import java.util.TreeMap;
  * name are refused.
  * <p>
  * The thrust bearing is bought, not printed: the list counts it and {@link #save} writes no file for it. A bearing
- * joint's axle is not in its recipe yet ({@link JointRecipes}), and {@link #text} says how many joints lack one.
+ * joint's axle is in its recipe ({@link JointRecipes#axleParts}) when the structure has one for it ({@link Structure#axleEnds});
+ * {@link #text} says how many bearing joints have none (the structure's check says why).
  */
 public record PartsList(List<Row> rows, int jointsWithoutAxle)
 {
@@ -52,7 +53,8 @@ public record PartsList(List<Row> rows, int jointsWithoutAxle)
 		}
 		List<Row> rows = new ArrayList<>(byName.values());
 		rows.sort(Comparator.comparing(Row::bought)); // stable: each half stays in name order
-		int withoutAxle = (int) structure.joints().stream().filter(j -> j.kind() == JointKind.ROTATING_BEARING).count();
+		int withoutAxle = (int) structure.joints().stream()
+				.filter(j -> j.kind() == JointKind.ROTATING_BEARING && structure.axleEnds(j).isEmpty()).count();
 		return new PartsList(rows, withoutAxle);
 	}
 
@@ -76,7 +78,7 @@ public record PartsList(List<Row> rows, int jointsWithoutAxle)
 		}
 		if (jointsWithoutAxle > 0)
 		{
-			sb.append("Not in the list: the axle of each bearing joint (").append(jointsWithoutAxle).append(")\n");
+			sb.append("Not in the list: the axle of each bearing joint that cannot have one (").append(jointsWithoutAxle).append(")\n");
 		}
 		return sb.toString();
 	}

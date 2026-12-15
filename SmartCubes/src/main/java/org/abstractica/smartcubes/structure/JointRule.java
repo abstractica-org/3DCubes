@@ -83,12 +83,14 @@ public final class JointRule
 
 	/**
 	 * The kinds that go together, and how far apart along their axis (mm) the two points may be. 0 means at the same
-	 * position. The bearing has 0.1 mm of play to each plate's seat (see {@link JointRecipes}).
+	 * position. The bearing has 0.1 mm of play to each plate's seat (see {@link JointRecipes}). A bearing joint's axle rests
+	 * its head on a bearing and has its snap lip {@link JointRecipes#AXLE_PLAY} past the other ({@link JointRecipes#axleParts}).
 	 */
 	private static final Map<Set<Kind>, Double> MATES = Map.of(Set.of(Kind.HOLE, Kind.CLICKER_TIP), 0.0,
 			Set.of(Kind.DIMPLE, Kind.BALL), 0.0, Set.of(Kind.CROSS_POCKET, Kind.CLICKER_BASE), 0.0,
 			Set.of(Kind.ROUND_POCKET, Kind.CLICKER_BASE), 0.0, Set.of(Kind.HOLE, Kind.INSERT_BOSS), 0.0,
-			Set.of(Kind.INSERT_POCKET, Kind.INSERT_KEY), 0.0, Set.of(Kind.BEARING_SEAT, Kind.BEARING), 0.1);
+			Set.of(Kind.INSERT_POCKET, Kind.INSERT_KEY), 0.0, Set.of(Kind.BEARING_SEAT, Kind.BEARING), 0.1,
+			Set.of(Kind.AXLE_HEAD, Kind.BEARING), 0.0, Set.of(Kind.AXLE_SNAP, Kind.BEARING), JointRecipes.AXLE_PLAY);
 
 	private final JavaCSG csg;
 	private final List<Placed> parts = new ArrayList<>();

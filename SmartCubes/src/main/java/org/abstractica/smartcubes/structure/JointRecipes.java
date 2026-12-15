@@ -14,9 +14,11 @@ import org.abstractica.smartcubes.scale1.ballbearings.BBAxlesAndPlatesOld;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 
 /**
@@ -42,11 +44,13 @@ import java.util.Set;
  * ({@link #BEARING_SCALE}). Its stack by the code's numbers: the plates' seats are 5.2 mm apart and the bearing is 5 mm,
  * so the bearing has 0.1 mm of play on each side.
  * <p>
- * Not here yet: the axle that holds a bearing joint together along its axis. Nothing in this recipe does. The axle cannot
- * end inside the joint: a part's hole narrows to 9 mm from 3 mm in, and the axle's head is wider (10.1 mm). It runs through
- * both parts, so its length comes from them and not from the joint; how its ends are held waits on Tog
- * ({@code decisions/2026-12-12-what-holds-the-ends-of-the-axle.md}). Also not yet: the driven bearing joint (a lock
- * insert on the side that passes the turning force).
+ * The axle that holds a bearing joint together along its axis ({@link #axleParts}, Tog's ruling of 2026-12-13,
+ * {@code decisions/2026-12-12-what-holds-the-ends-of-the-axle.md}): it cannot end inside the joint, since a part's hole
+ * narrows to 9 mm from 3 mm in and the axle's head is wider (10.1 mm). So it runs through both parts, and a
+ * {@code BBPlate} and a thrust bearing lie on each part's far face, where the axle leaves it: the head rests on one of
+ * those bearings and the snap end catches on the other. Its length comes from the parts ({@link #axleLength}), so the
+ * structure finds the far faces ({@link Structure#axleEnds}). Not yet: the driven bearing joint (a lock insert on the
+ * side that passes the turning force).
  * <p>
  * A joint's stiffening plates ({@link Stiffener}) are added by {@link #stiffenerParts}: the catalogue's plate and a base
  * clicker ({@code BaseClicker}) per tile. Where a tile lies on the face of another joint, the tile takes the place of
@@ -65,6 +69,21 @@ public final class JointRecipes
 	/** As made: the bearing plate's face that lies on the bar, the insert's plane on that face, the bearing's middle. */
 	private static final double PLATE_FACE = 3.6, INSERT_FACE = 1.4, BEARING_MIDDLE = 2.5;
 
+	/**
+	 * For the axle (mm): the bearing plate's seat lies 1.4 out from the face the plate is on (its face at z = 3.6 as made,
+	 * the seat at 2.2), the bearing is 5 thick, and the axle's head top is at z = 1.8 as made. Head to snap lip, axle
+	 * {@code n} is {@code 8n - 2.8} long ({@code BBAxlesAndPlates.axlePart}).
+	 */
+	private static final double SEAT = 1.4, BEARING_HEIGHT = 5, AXLE_HEAD_TOP = 1.8;
+
+	/** How far the axle's snap lip lies past the far bearing (mm): the play along the axle, as the printed axles have it. */
+	public static final double AXLE_PLAY = 0.4;
+
+	/** Where a bearing joint's axle leaves its two parts: {@code a}'s far face and {@code b}'s, in quarter cells, on the joint's axis. */
+	public record AxleEnds(Vec3i a, Vec3i b)
+	{
+	}
+
 	private final JavaCSG csg;
 	private final double scale;
 	private final MadePart clicker;
@@ -78,6 +97,8 @@ public final class JointRecipes
 	private final int angularResolution;
 	/** The flat plates ({@link FlatPlate}), made when first asked for. */
 	private final Map<FlatPlate.Shape, MadePart> flatPlates = new EnumMap<>(FlatPlate.Shape.class);
+	/** The axles by length, made when first asked for. */
+	private final Map<Integer, MadePart> axles = new HashMap<>();
 
 	public JointRecipes(JavaCSG csg, double scale, int angularResolution)
 	{
@@ -254,6 +275,48 @@ public final class JointRecipes
 				new PlacedPart("free insert in " + j.a(), freeInsert, toA, j.faceA(), -INSERT_FACE),
 				new PlacedPart("free insert in " + j.b(), freeInsert, toB, j.faceB(), -INSERT_FACE),
 				new PlacedPart("thrust bearing", bearing, toB, j.middle(), -BEARING_MIDDLE));
+	}
+
+	/**
+	 * The axle for parts {@code stack} mm thick along a bearing joint's axis, far face to far face (both parts and the half
+	 * cell between them): the length {@code n} whose axle reaches from the bearing on one far face to the one on the other with
+	 * {@link #AXLE_PLAY} to spare, {@code 8n - 2.8 = stack + 2 · (1.4 + 5) + 0.4}. Empty when no whole length does. Two
+	 * one-cell bars (56 mm) take the printed Axle9; one cell and three (88 mm), Axle13.
+	 */
+	public static OptionalInt axleLength(double stack)
+	{
+		double n = (stack + 2 * (SEAT + BEARING_HEIGHT) + AXLE_PLAY + 2.8) / 8;
+		long whole = Math.round(n);
+		return Math.abs(n - whole) < 1e-6 && whole >= 2 ? OptionalInt.of((int) whole) : OptionalInt.empty();
+	}
+
+	/** The axle {@code n} units long ({@code BBAxlesAndPlates.axlePart(n, false)}: Axle5, Axle9, ...), standing along +z, its head at the bottom. */
+	public MadePart axle(int n)
+	{
+		return axles.computeIfAbsent(n, k -> new BBAxlesAndPlates(csg, angularResolution).axlePart(k, false));
+	}
+
+	/**
+	 * What holds bearing joint {@code j} together along its axis (Tog's ruling, 2026-12-13): a {@code BBPlate} on each part's
+	 * far face, its balls in that part's dimples, a thrust bearing in each of those plates' seats, and the axle through it all,
+	 * its head on the bearing on {@code a}'s side and its snap lip {@link #AXLE_PLAY} past the bearing on {@code b}'s side.
+	 * {@code ends} are the far faces ({@link Structure#axleEnds}).
+	 */
+	public List<PlacedPart> axleParts(Joint j, AxleEnds ends)
+	{
+		if (scale != BEARING_SCALE)
+		{
+			throw new UnsupportedOperationException("The bearing joint is made for the 16 mm grid only (scale 1), not scale " + scale);
+		}
+		Direction d = j.toward();
+		double stack = 4 * scale * ends.b().minus(ends.a()).dot(Vec3i.of(d));
+		int n = axleLength(stack).orElseThrow(() -> new IllegalArgumentException("No axle fits a stack of " + stack + " mm"));
+		String farA = " on " + j.a() + "'s far face", farB = " on " + j.b() + "'s far face";
+		return List.of(new PlacedPart("bearing plate" + farA, bearingPlate, Rotation.zTo(d), ends.a(), -PLATE_FACE),
+				new PlacedPart("thrust bearing" + farA, bearing, Rotation.zTo(d.opposite()), ends.a(), SEAT),
+				new PlacedPart("bearing plate" + farB, bearingPlate, Rotation.zTo(d.opposite()), ends.b(), -PLATE_FACE),
+				new PlacedPart("thrust bearing" + farB, bearing, Rotation.zTo(d), ends.b(), SEAT),
+				new PlacedPart("axle", axle(n), Rotation.zTo(d), ends.a(), -(SEAT + BEARING_HEIGHT + AXLE_HEAD_TOP)));
 	}
 
 	/** Standing along the axis, its bases in the middle of the half cell. */
