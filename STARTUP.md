@@ -61,6 +61,8 @@ Session dfda3a33 (Tog, 2026-12-14/15) added only the printer stand's layout, Tog
 
 ## Open decision records (Tog's)
 
+- `decisions/2026-12-15-how-should-a-structure-s-stiffening-plates-be-chosen.md` — ruled 2026-12-15: list every possible plate, then choose the best set as a whole. **Build it** (next run's scope, item 1).
+
 - `decisions/2026-12-15-parts-proposed-on-the-ideas-page.md` — proposed: whether the buggy, the 37 mm motor brick, the wheel sizes and the gears become parts now. Recommended: not before the editor. **Not run work until it is ruled.**
 
 - `decisions/2026-12-12-what-holds-the-ends-of-the-axle.md` — ruled 2026-12-13: a bearing plate and a bearing on each outer face, the axle's ends on those bearings. Not built yet.
@@ -76,6 +78,7 @@ Session dfda3a33 (Tog, 2026-12-14/15) added only the printer stand's layout, Tog
 
 ## Next run's scope
 
+0. The plate chooser (ruled 2026-12-15, record above): candidates from the generators (flush L, T and X with `SimplePlates.plate`), collisions between candidates, an exact choice, and a report of the joints nothing can plate. Read `knowledge/structures/stiffening-plates/` first, and `~/incoming/buggy/Buggy.java` (`flat`, `stiffen`, `over`) for the greedy attempt and its numbers.
 1. Carry out the ruled records: the axle (its length from the parts it passes through; a check that a bearing joint has one), and saving a structure to a file with each joint's kind and stiffening plates, then the printer stand as one. The stand's layout, and the plates the code cannot place yet: `knowledge/structures/printer-stand/`.
 2. If neither is ruled, nothing in phase 8 is left to do without Tog: end `blocked` on all the open ones, do not invent work.
 3. If Tog answers either glance (the axle lock's point in run 15's report, the tyre's FREE turn in run 16's), carry it out.
