@@ -1,10 +1,11 @@
 ---
 id: 2026-12-15-how-should-a-structure-s-stiffening-plates-be-chosen
 title: "How should a structure's stiffening plates be chosen?"
-status: proposed
+status: ruled
 stakes: medium
 confidence: 80
 opened: 2026-12-15
+ruled: 2026-12-15
 repo: 3dcubes
 by: session dfda3a33
 recommends: list-every-possible-plate-then-choose-the-best-set-as-a-whole
@@ -59,3 +60,9 @@ Only this option meets Tog's rule without an order to tune. It works in three st
 ## If nothing is decided
 
 Plates stay one joint's choice at a time. The printer stand and later structures are plated by hand, and the editor has nothing to propose.
+
+## Ruling
+
+**List every possible plate, then choose the best set as a whole** (`list-every-possible-plate-then-choose-the-best-set-as-a-whole`). Tog, 2026-12-15, in conversation with session dfda3a33.
+
+Tog's words: “Write it down and let the driven runs build it”
