@@ -381,13 +381,17 @@ class TurningLoopsTest
 		}
 	}
 
-	/** The rail carries a post (fixed), so that arm and lid reach back to it: three axes, in a triangle or in one line. */
+	/**
+	 * The rail carries a post (fixed), so that arm and lid reach back to it: three axes, in a triangle or in one line. The post
+	 * is three long and fixed two cells beside the lid's axis, not under it, so that a bearing joint's axle can leave it there
+	 * with room for its bearing plate.
+	 */
 	private static Structure threeAxes(double scale, boolean inLine, JointKind kind)
 	{
 		Structure s = new Structure(scale);
-		place(s, "rail", 5, 1, 1, Vec3i.ZERO);
-		place(s, "post", 1, 1, 1, new Vec3i(4, 0, 2));
-		s.join("rail", "post", new Vec3i(4, 0, 0), Direction.Z_PLUS, JointKind.FIXED);
+		place(s, "rail", 7, 1, 1, Vec3i.ZERO);
+		place(s, "post", 3, 1, 1, new Vec3i(4, 0, 2));
+		s.join("rail", "post", new Vec3i(6, 0, 0), Direction.Z_PLUS, JointKind.FIXED);
 		place(s, "arm", inLine ? 3 : 1, inLine ? 1 : 3, 1, new Vec3i(0, 0, 2));
 		place(s, "lid", 5, inLine ? 1 : 3, 1, new Vec3i(0, 0, 4));
 		turning(s, "rail", "arm", 0, 0, 0, kind);

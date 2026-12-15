@@ -49,7 +49,7 @@ import java.util.Set;
  * narrows to 9 mm from 3 mm in and the axle's head is wider (10.1 mm). So it runs through both parts, and a
  * {@code BBPlate} and a thrust bearing lie on each part's far face, where the axle leaves it: the head rests on one of
  * those bearings and the snap end catches on the other. Its length comes from the parts ({@link #axleLength}), so the
- * structure finds the far faces ({@link Structure#axleEnds}). Not yet: the driven bearing joint (a lock insert on the
+ * structure finds the far faces ({@link Structure#axles}); bearing joints in a line on one axis share one axle. Not yet: the driven bearing joint (a lock insert on the
  * side that passes the turning force).
  * <p>
  * A joint's stiffening plates ({@link Stiffener}) are added by {@link #stiffenerParts}: the catalogue's plate and a base
@@ -297,21 +297,21 @@ public final class JointRecipes
 	}
 
 	/**
-	 * What holds bearing joint {@code j} together along its axis (Tog's ruling, 2026-12-13): a {@code BBPlate} on each part's
-	 * far face, its balls in that part's dimples, a thrust bearing in each of those plates' seats, and the axle through it all,
-	 * its head on the bearing on {@code a}'s side and its snap lip {@link #AXLE_PLAY} past the bearing on {@code b}'s side.
-	 * {@code ends} are the far faces ({@link Structure#axleEnds}).
+	 * What holds a bearing joint together along its axis (Tog's ruling, 2026-12-13), or a line of them on one axis: a
+	 * {@code BBPlate} on the far face of each outermost part ({@code partA}, {@code partB}), its balls in that part's dimples,
+	 * a thrust bearing in each of those plates' seats, and the axle through it all along {@code d}, its head on the bearing on
+	 * {@code partA}'s side and its snap lip {@link #AXLE_PLAY} past the bearing on {@code partB}'s side. {@code ends} are the
+	 * far faces ({@link Structure#axles}).
 	 */
-	public List<PlacedPart> axleParts(Joint j, AxleEnds ends)
+	public List<PlacedPart> axleParts(Direction d, String partA, String partB, AxleEnds ends)
 	{
 		if (scale != BEARING_SCALE)
 		{
 			throw new UnsupportedOperationException("The bearing joint is made for the 16 mm grid only (scale 1), not scale " + scale);
 		}
-		Direction d = j.toward();
 		double stack = 4 * scale * ends.b().minus(ends.a()).dot(Vec3i.of(d));
 		int n = axleLength(stack).orElseThrow(() -> new IllegalArgumentException("No axle fits a stack of " + stack + " mm"));
-		String farA = " on " + j.a() + "'s far face", farB = " on " + j.b() + "'s far face";
+		String farA = " on " + partA + "'s far face", farB = " on " + partB + "'s far face";
 		return List.of(new PlacedPart("bearing plate" + farA, bearingPlate, Rotation.zTo(d), ends.a(), -PLATE_FACE),
 				new PlacedPart("thrust bearing" + farA, bearing, Rotation.zTo(d.opposite()), ends.a(), SEAT),
 				new PlacedPart("bearing plate" + farB, bearingPlate, Rotation.zTo(d.opposite()), ends.b(), -PLATE_FACE),

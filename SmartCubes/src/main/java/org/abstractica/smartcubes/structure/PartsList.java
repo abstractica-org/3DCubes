@@ -9,8 +9,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -21,7 +23,7 @@ import java.util.TreeMap;
  * name are refused.
  * <p>
  * The thrust bearing is bought, not printed: the list counts it and {@link #save} writes no file for it. A bearing
- * joint's axle is in its recipe ({@link JointRecipes#axleParts}) when the structure has one for it ({@link Structure#axleEnds});
+ * joint's axle is in its recipe ({@link JointRecipes#axleParts}) when the structure has one for it ({@link Structure#axles});
  * {@link #text} says how many bearing joints have none (the structure's check says why).
  */
 public record PartsList(List<Row> rows, int jointsWithoutAxle)
@@ -53,8 +55,13 @@ public record PartsList(List<Row> rows, int jointsWithoutAxle)
 		}
 		List<Row> rows = new ArrayList<>(byName.values());
 		rows.sort(Comparator.comparing(Row::bought)); // stable: each half stays in name order
-		int withoutAxle = (int) structure.joints().stream()
-				.filter(j -> j.kind() == JointKind.ROTATING_BEARING && structure.axleEnds(j).isEmpty()).count();
+		Set<Integer> held = new HashSet<>();
+		structure.axles().forEach(a -> held.addAll(a.joints()));
+		int withoutAxle = 0;
+		for (int i = 0; i < structure.joints().size(); i++)
+		{
+			withoutAxle += structure.joints().get(i).kind() == JointKind.ROTATING_BEARING && !held.contains(i) ? 1 : 0;
+		}
 		return new PartsList(rows, withoutAxle);
 	}
 

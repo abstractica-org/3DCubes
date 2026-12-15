@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
 
@@ -71,7 +72,7 @@ class AxleTest
 	{
 		Structure s = twoCubes(d);
 		assertEquals(List.of(), s.check(RECIPES));
-		JointRecipes.AxleEnds ends = s.axleEnds(s.joints().get(0)).orElseThrow();
+		JointRecipes.AxleEnds ends = s.axles().get(0).ends();
 		Joint j = s.joints().get(0);
 		assertEquals(j.faceA().minus(Vec3i.of(d).times(6)), ends.a()); // a's far face, 24 mm behind its near one
 		assertEquals(j.faceB().plus(Vec3i.of(d).times(6)), ends.b());
@@ -97,7 +98,7 @@ class AxleTest
 		Structure s = twoCubes(Direction.Z_PLUS);
 		s.place("below", CUBE, new Vec3i(1, 0, -2), Rotation.IDENTITY);
 		List<String> problems = s.check(RECIPES);
-		assertTrue(problems.stream().anyMatch(p -> p.startsWith("below and joint 0: axle overlap")), problems.toString());
+		assertTrue(problems.stream().anyMatch(p -> p.startsWith("below and axle 0: axle overlap")), problems.toString());
 	}
 
 	/** Where another joint takes a part's far face, the axle's bearing plate cannot lie there. */
@@ -110,7 +111,7 @@ class AxleTest
 		s.place("b", CUBE, new Vec3i(0, 0, 4), Rotation.IDENTITY);
 		s.join("first", "a", Vec3i.ZERO, Direction.Z_PLUS, JointKind.FIXED);
 		s.join("a", "b", new Vec3i(0, 0, 2), Direction.Z_PLUS, JointKind.ROTATING_BEARING);
-		assertEquals(List.of("joint 1: the axle leaves its part at (3, 3, 8) quarter cells facing Z_MINUS, where another joint or a plate lies,"
+		assertEquals(List.of("joint 1: the axle leaves its part at (3, 3, 8) quarter cells facing Z_MINUS, where joint 0 lies,"
 				+ " so its bearing plate cannot"), s.jointProblems());
 	}
 
@@ -126,7 +127,7 @@ class AxleTest
 		s.place("b", CUBE, new Vec3i(0, 0, 2), Rotation.IDENTITY);
 		s.join("a", "b", Vec3i.ZERO, Direction.Z_PLUS, JointKind.ROTATING_BEARING);
 		assertEquals(List.of("joint 0: the axle finds no hole opening on the joint's axis on the far side of a"), s.jointProblems());
-		assertTrue(s.axleEnds(s.joints().get(0)).isEmpty());
+		assertEquals(List.of(), s.axles());
 		assertTrue(PartsList.of(s, RECIPES).text().endsWith("Not in the list: the axle of each bearing joint that cannot have one (1)\n"));
 	}
 
@@ -140,5 +141,41 @@ class AxleTest
 		s.join("a", "b", Vec3i.ZERO, Direction.Z_PLUS, JointKind.ROTATING_BEARING);
 		assertEquals(List.of(), s.check(RECIPES));
 		assertTrue(PartsList.of(s, RECIPES).text().startsWith("1 x Axle13\n"), PartsList.of(s, RECIPES).text());
+	}
+
+	/** Of two openings facing away on the axis, the axle leaves by the nearer: past it the hole no longer runs on. */
+	@Test
+	void theAxleLeavesByTheNearestOpening()
+	{
+		MadePart bar = BRICKS.bar(1, 1, 3);
+		List<ConnectionPoint> points = new ArrayList<>(bar.points());
+		points.add(new ConnectionPoint(Kind.HOLE, 12, 12, 24, Direction.Z_MINUS, null)); // as made: 24 mm up, a cell and a half from its top
+		Structure s = new Structure(1);
+		s.place("a", new MadePart("Opened", bar.shape(), points, bar.printTurn()), new Vec3i(0, 0, -2), Rotation.IDENTITY);
+		s.place("b", CUBE, new Vec3i(0, 0, 2), Rotation.IDENTITY);
+		s.join("a", "b", Vec3i.ZERO, Direction.Z_PLUS, JointKind.ROTATING_BEARING);
+		assertEquals(new Vec3i(3, 3, -2), s.axles().get(0).ends().a()); // z = -32 + 24 mm
+	}
+
+	/** Bearing joints in a line on one axis share one axle, through every part: three cubes take Axle13, the far parts on the outer two. */
+	@Test
+	void bearingJointsInALineShareOneAxle()
+	{
+		Structure s = twoCubes(Direction.Z_PLUS);
+		s.place("c", CUBE, new Vec3i(0, 0, 4), Rotation.IDENTITY);
+		s.join("c", "b", new Vec3i(0, 0, 4), Direction.Z_MINUS, JointKind.ROTATING_BEARING); // the other way round: still one line
+		assertEquals(List.of(), s.check(RECIPES));
+		assertEquals(1, s.axles().size());
+		Structure.Axle axle = s.axles().get(0);
+		assertEquals(List.of(0, 1), axle.joints());
+		assertEquals("a", axle.partA());
+		assertEquals("c", axle.partB());
+		assertEquals("""
+				1 x Axle13
+				6 x BBPlate
+				4 x BBPlateAxelFree
+				3 x Cube1x1x1
+				4 x 16 mm thrust ball bearing (bought)
+				""", PartsList.of(s, RECIPES).text());
 	}
 }

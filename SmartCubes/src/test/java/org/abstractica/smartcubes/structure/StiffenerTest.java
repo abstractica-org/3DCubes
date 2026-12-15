@@ -15,6 +15,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -295,8 +296,14 @@ class StiffenerTest
 			t.join("long", "below", Vec3i.ZERO, Direction.Z_MINUS, kind); // the long bar is a: a square plate on it
 			assertFalse(t.stiffenersThatFit(0, RECIPES).contains(under));
 			t.stiffen(0, under);
-			assertEquals(List.of("joint 0: the outside corner's tile on long at (3, 3, 0) quarter cells facing Z_MINUS"
-					+ " cannot stand in for joint 1's plate there"), t.check(RECIPES), kind.toString());
+			List<String> want = new ArrayList<>(List.of("joint 0: the outside corner's tile on long at (3, 3, 0) quarter cells facing Z_MINUS"
+					+ " cannot stand in for joint 1's plate there"));
+			if (kind == JointKind.ROTATING_BEARING)
+			{
+				// the bearing joint's axle runs through the long bar and would leave it where joint 0 is (Tog's ruling, 2026-12-13)
+				want.add("joint 1: the axle leaves its part at (3, 3, 6) quarter cells facing Z_PLUS, where joint 0 lies, so its bearing plate cannot");
+			}
+			assertEquals(want, t.check(RECIPES), kind.toString());
 			assertEquals(RECIPES.parts(t.joints().get(1)).size(), t.jointParts(1, RECIPES).size(), kind + ": the joint keeps its own plates");
 		}
 	}

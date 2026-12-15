@@ -34,9 +34,9 @@ class BearingRecipeTest
 	private static final String A = "bar A", B = "bar B", J = Structure.jointPrefix(0);
 	private static final String PLATE_A = J + "bearing plate on " + A, PLATE_B = J + "bearing plate on " + B,
 			INSERT_A = J + "free insert in " + A, INSERT_B = J + "free insert in " + B, BEARING = J + "thrust bearing",
-			FAR_PLATE_A = J + "bearing plate on " + A + "'s far face", FAR_PLATE_B = J + "bearing plate on " + B + "'s far face",
-			FAR_BEARING_A = J + "thrust bearing on " + A + "'s far face", FAR_BEARING_B = J + "thrust bearing on " + B + "'s far face",
-			AXLE = J + "axle";
+			X = Structure.axlePrefix(0), FAR_PLATE_A = X + "bearing plate on " + A + "'s far face",
+			FAR_PLATE_B = X + "bearing plate on " + B + "'s far face", FAR_BEARING_A = X + "thrust bearing on " + A + "'s far face",
+			FAR_BEARING_B = X + "thrust bearing on " + B + "'s far face", AXLE = X + "axle";
 	private static final MadePart BAR_A = new BasicBricks(CSG, 1, RES).bar(2, 1, 3),
 			BAR_B = new BasicBricks(CSG, 1, RES).bar(1, 2, 3);
 	private static final JointRecipes RECIPES = new JointRecipes(CSG, 1, RES);
@@ -86,7 +86,9 @@ class BearingRecipeTest
 		Structure s = twoBars(d, q);
 		assertEquals(List.of(), s.jointProblems());
 		Map<String, List<String>> found = new TreeMap<>();
-		for (PlacedPart p : s.jointParts(0, RECIPES))
+		List<PlacedPart> added = new ArrayList<>(s.jointParts(0, RECIPES));
+		added.addAll(s.axleParts(0, RECIPES));
+		for (PlacedPart p : added)
 		{
 			found.put(p.name(), along(p, d));
 		}
