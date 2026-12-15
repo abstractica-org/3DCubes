@@ -20,7 +20,9 @@ import java.util.Set;
  * ({@link Placement}), joined by {@link Joint}s. It is described in cells and quarter cells; millimetres come only
  * from the grid size, {@link #cellSize()} = 16 · scale. Its parts must be made at the same scale.
  * <p>
- * The {@link JointRecipes} turn each joint, with its chosen stiffening plates ({@link #stiffen}), into clickers and plates; {@link #rule} puts every part's points into a
+ * The {@link JointRecipes} turn each joint, with its chosen stiffening plates ({@link #stiffen}), into clickers and plates,
+ * and each flat plate over several joints ({@link #addPlate}, {@link FlatPlate}; {@link PlateChooser} chooses them) into
+ * the plate and its base clickers; {@link #rule} puts every part's points into a
  * {@link JointRule}, and {@link #check} reports what is wrong: a joint whose holes are not where it says, a
  * rotating joint that another join holds still (its two parts end up in one rigid body) or that a loop of rotating
  * joints locks ({@link JointRule#lockedByLoop}), and two parts that take up the same space ({@link #overlaps}).
