@@ -1,0 +1,848 @@
+package org.abstractica.smartcubes.structure;
+
+import org.abstractica.javacsg.Geometry3D;
+import org.abstractica.javacsg.Vector3D;
+import org.abstractica.smartcubes.base.connection.ConnectionPoint;
+import org.abstractica.smartcubes.base.connection.Direction;
+import org.abstractica.smartcubes.base.connection.Kind;
+import org.abstractica.smartcubes.baseline.ShapeCheck;
+
+import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
+/**
+ * Chooses a structure's stiffening plates as a whole (Tog's ruling, 2026-12-15,
+ * {@code decisions/2026-12-15-how-should-a-structure-s-stiffening-plates-be-chosen.md}), in three steps.
+ * <ol>
+ * <li>Candidates ({@link #candidates}): every flush {@link FlatPlate} (TWO, THREE, L, T, X) at every place where all its
+ * tiles lie on faces with a hole and four dimples, each two neighbouring tiles on one part or on the two parts of a fixed
+ * joint along that way (the plate spans the joint), at least one joint spanned, every filled cell over a part's face or
+ * over a spanned joint's gap (Tog's rule 2, no plate past its beam), and all its parts fixed to each other through fixed
+ * joints (no plate crosses or locks a turning joint). Plus each fixed joint's inside and outside corner ({@link Stiffener})
+ * where each of its 4 mm extra edges lies over the next cell's face of a part. Each alone adds no
+ * {@link Structure#jointProblems} and overlaps nothing.</li>
+ * <li>Collisions between every two candidates: a shared tile face, shared volume, or together a joint problem.</li>
+ * <li>The exact choice ({@link #choose}): the set of candidates, no two colliding, that has, first, the most fixed joints
+ * with a plate, then the most (joint, side) pairs covered, then the largest sum of shape weights (X 5, T 4, L 3, THREE 2,
+ * TWO and corners 1). Branch and bound over independent groups.</li>
+ * </ol>
+ * Left out: {@code Stiffener} LONG and SIDE_CORNER (the flush TWO and L replace them), and a corner's extra edge that another
+ * plate meets rather than a part. Flat plates are made for the 16 mm grid only; at other scales only corners are offered.
+ */
+public final class PlateChooser
+{
+	private static final double OVERLAP_LIMIT = 1e-6;
+
+	/** One plate the chooser may pick: a flat plate, or a corner ({@code stiffener}) of joint {@code joint}. */
+	public static final class Candidate
+	{
+		private final FlatPlate plate;
+		private final int joint;
+		private final Stiffener stiffener;
+		private final List<Integer> joints;
+		private final List<Integer> sides;
+		private final Set<Stiffener.Face> faces = new HashSet<>();
+		private final List<Geometry3D> solids = new ArrayList<>();
+		private final List<double[]> boxes = new ArrayList<>();
+
+		private Candidate(FlatPlate plate, int joint, Stiffener stiffener, List<Integer> joints, List<Integer> sides, List<Stiffener.Tile> tiles)
+		{
+			this.plate = plate;
+			this.joint = joint;
+			this.stiffener = stiffener;
+			this.joints = List.copyOf(joints);
+			this.sides = List.copyOf(sides);
+			for (Stiffener.Tile t : tiles)
+			{
+				faces.add(t.face());
+			}
+		}
+
+		/** The flat plate, or null for a corner. */
+		public FlatPlate plate()
+		{
+			return plate;
+		}
+
+		/** The corner's joint, or -1 for a flat plate. */
+		public int joint()
+		{
+			return joint;
+		}
+
+		/** The corner, or null for a flat plate. */
+		public Stiffener stiffener()
+		{
+			return stiffener;
+		}
+
+		/** The fixed joints it plates: those it spans, or a corner's own. */
+		public List<Integer> joints()
+		{
+			return joints;
+		}
+
+		/** The (joint, side) pairs it covers, each as 6 · joint + the side's ordinal. */
+		public List<Integer> sides()
+		{
+			return sides;
+		}
+
+		/** X 5, T 4, L 3, THREE 2, TWO and corners 1. */
+		public int weight()
+		{
+			return plate != null ? plate.shape().weight : 1;
+		}
+
+		@Override
+		public String toString()
+		{
+			return plate != null ? plate.toString() : "joint " + joint + "'s " + stiffener;
+		}
+	}
+
+	/** A fixed joint no chosen plate covers, and why. */
+	public record Bare(int joint, String why)
+	{
+	}
+
+	/** The choice: the candidates picked, the fixed joints left bare, and what it took. */
+	public record Choice(List<Candidate> chosen, List<Bare> bare, int groups, int largestGroup, long nodes)
+	{
+		/** Adds the chosen plates and corners to {@code s}. */
+		public void applyTo(Structure s)
+		{
+			for (Candidate c : chosen)
+			{
+				if (c.plate() != null)
+				{
+					s.addPlate(c.plate());
+				}
+				else
+				{
+					s.stiffen(c.joint(), c.stiffener());
+				}
+			}
+		}
+	}
+
+	private record Point(Kind kind, Vec3i at, Direction facing)
+	{
+	}
+
+	private final Structure structure;
+	private final JointRecipes recipes;
+	private final double q;
+	/** Every hole and dimple of every placed part, by kind, place (quarter cells) and direction, with the part's name. */
+	private final Map<Point, String> points = new HashMap<>();
+	private final int[] fixedRoot;
+	private final Map<String, Integer> partIndex = new HashMap<>();
+	private final Map<String, Geometry3D> baseSolids = new HashMap<>();
+	private final Map<String, double[]> baseBoxes = new HashMap<>();
+	private final int baseProblems;
+	private List<Candidate> candidates;
+	private List<BitSet> collisions;
+
+	public PlateChooser(Structure structure, JointRecipes recipes)
+	{
+		this.structure = structure;
+		this.recipes = recipes;
+		this.q = structure.quarter();
+		List<Placement> placements = structure.placements();
+		for (int i = 0; i < placements.size(); i++)
+		{
+			Placement p = placements.get(i);
+			partIndex.put(p.name(), i);
+			for (ConnectionPoint c : p.placed().points(q))
+			{
+				if (c.kind() == Kind.HOLE || c.kind() == Kind.DIMPLE)
+				{
+					Vec3i at = onLattice(c);
+					if (at != null)
+					{
+						points.put(new Point(c.kind(), at, c.direction()), p.name());
+					}
+				}
+			}
+		}
+		fixedRoot = new int[placements.size()];
+		for (int i = 0; i < fixedRoot.length; i++)
+		{
+			fixedRoot[i] = i;
+		}
+		for (Joint j : structure.joints())
+		{
+			if (!j.rotating())
+			{
+				fixedRoot[root(partIndex.get(j.a()))] = root(partIndex.get(j.b()));
+			}
+		}
+		for (PlacedPart p : structure.parts(recipes))
+		{
+			Geometry3D g = p.solid(recipes.csg(), q);
+			baseSolids.put(p.name(), g);
+			baseBoxes.put(p.name(), box(g));
+		}
+		baseProblems = structure.jointProblems().size();
+	}
+
+	private Vec3i onLattice(ConnectionPoint c)
+	{
+		long x = Math.round(c.x() / q), y = Math.round(c.y() / q), z = Math.round(c.z() / q);
+		if (Math.abs(x * q - c.x()) > 1e-6 || Math.abs(y * q - c.y()) > 1e-6 || Math.abs(z * q - c.z()) > 1e-6)
+		{
+			return null;
+		}
+		return new Vec3i((int) x, (int) y, (int) z);
+	}
+
+	private int root(int i)
+	{
+		while (fixedRoot[i] != i)
+		{
+			fixedRoot[i] = fixedRoot[fixedRoot[i]];
+			i = fixedRoot[i];
+		}
+		return i;
+	}
+
+	/** The part with a hole opening on the face, or null. */
+	private String holeAt(Stiffener.Face f)
+	{
+		return points.get(new Point(Kind.HOLE, f.at(), f.facing()));
+	}
+
+	/** The part a tile could lie on at this face (a hole and its four dimples), or null. */
+	private String tileAt(Stiffener.Face f)
+	{
+		String part = holeAt(f);
+		if (part == null)
+		{
+			return null;
+		}
+		Rotation r = Rotation.zTo(f.facing());
+		for (int u : new int[] {-2, 2})
+		{
+			for (int v : new int[] {-2, 2})
+			{
+				if (!part.equals(points.get(new Point(Kind.DIMPLE, f.at().plus(r.apply(new Vec3i(u, v, 0))), f.facing()))))
+				{
+					return null;
+				}
+			}
+		}
+		return part;
+	}
+
+	/** The candidates, each fitting alone; listed once and kept. */
+	public List<Candidate> candidates()
+	{
+		if (candidates == null)
+		{
+			candidates = new ArrayList<>();
+			if (structure.scale() == JointRecipes.FLAT_PLATE_SCALE)
+			{
+				flatCandidates();
+			}
+			cornerCandidates();
+		}
+		return candidates;
+	}
+
+	private void flatCandidates()
+	{
+		List<Joint> joints = structure.joints();
+		Set<Set<Stiffener.Face>> seen = new HashSet<>();
+		Set<Stiffener.Face> anchors = new TreeSetOfFaces();
+		for (Map.Entry<Point, String> e : points.entrySet())
+		{
+			if (e.getKey().kind() == Kind.HOLE)
+			{
+				anchors.add(new Stiffener.Face(e.getKey().at(), e.getKey().facing()));
+			}
+		}
+		for (Stiffener.Face anchor : anchors)
+		{
+			if (tileAt(anchor) == null)
+			{
+				continue;
+			}
+			Direction f = anchor.facing();
+			for (FlatPlate.Shape shape : FlatPlate.Shape.values())
+			{
+				for (Rotation r : Rotation.all())
+				{
+					if (r.apply(Direction.Z_PLUS) != f.opposite())
+					{
+						continue;
+					}
+					List<int[]> cells = shape.tileCells();
+					List<Stiffener.Tile> tiles = new ArrayList<>();
+					Set<Stiffener.Face> faces = new HashSet<>();
+					for (int[] c : cells)
+					{
+						Vec3i d = r.apply(new Vec3i(4 * (c[0] - cells.get(0)[0]), 4 * (c[1] - cells.get(0)[1]), 0));
+						Stiffener.Face face = new Stiffener.Face(anchor.at().plus(d), f);
+						String part = tileAt(face);
+						if (part == null)
+						{
+							break;
+						}
+						tiles.add(new Stiffener.Tile(part, face));
+						faces.add(face);
+					}
+					if (tiles.size() != cells.size() || !seen.add(faces))
+					{
+						continue;
+					}
+					FlatPlate plate = new FlatPlate(f, tiles);
+					List<Integer> spanned = spans(plate, joints);
+					if (spanned == null || spanned.isEmpty() || !onItsBeams(plate, spanned, joints) || !allFixed(plate.tiles()))
+					{
+						continue;
+					}
+					List<Integer> sides = new ArrayList<>();
+					for (int j : spanned)
+					{
+						sides.add(6 * j + f.ordinal());
+					}
+					Candidate c = new Candidate(plate, -1, null, spanned, sides, plate.tiles());
+					Structure with = structure.copy();
+					int k = with.addPlate(plate);
+					if (fitsAlone(c, with, Structure.platePrefix(k)))
+					{
+						candidates.add(c);
+					}
+				}
+			}
+		}
+	}
+
+	/** Faces in a fixed order, so the candidates come out the same every time. */
+	private static final class TreeSetOfFaces extends TreeSet<Stiffener.Face>
+	{
+		TreeSetOfFaces()
+		{
+			super(Comparator.comparing((Stiffener.Face f) -> f.at().x()).thenComparing(f -> f.at().y()).thenComparing(f -> f.at().z())
+					.thenComparing(Stiffener.Face::facing));
+		}
+	}
+
+	/**
+	 * The fixed joints the plate spans, or null if two neighbouring tiles are on different parts that no fixed joint
+	 * along that way joins at their two cells.
+	 */
+	private static List<Integer> spans(FlatPlate plate, List<Joint> joints)
+	{
+		List<Integer> spanned = new ArrayList<>();
+		List<Stiffener.Tile> tiles = plate.tiles();
+		Vec3i out = Vec3i.of(plate.facing()).times(3);
+		for (int[] pair : plate.neighbours())
+		{
+			Stiffener.Tile s = tiles.get(pair[0]), t = tiles.get(pair[1]);
+			if (s.part().equals(t.part()))
+			{
+				continue;
+			}
+			Set<Vec3i> cells = Set.of(s.face().at().minus(out), t.face().at().minus(out));
+			int found = -1;
+			for (int i = 0; i < joints.size(); i++)
+			{
+				Joint j = joints.get(i);
+				if (!j.rotating() && Set.of(j.a(), j.b()).equals(Set.of(s.part(), t.part()))
+						&& Set.of(j.centre(), j.centre().plus(Vec3i.of(j.toward()).times(8))).equals(cells))
+				{
+					found = i;
+				}
+			}
+			if (found < 0)
+			{
+				return null;
+			}
+			spanned.add(found);
+		}
+		return spanned;
+	}
+
+	/** Rule 2: every filled cell lies over a part's face (a hole there) or over the gap of a joint the plate spans. */
+	private boolean onItsBeams(FlatPlate plate, List<Integer> spanned, List<Joint> joints)
+	{
+		Set<Stiffener.Face> gaps = new HashSet<>();
+		for (int i : spanned)
+		{
+			Joint j = joints.get(i);
+			gaps.add(Stiffener.Face.of(j.middle(), plate.facing()));
+		}
+		for (Stiffener.Face f : plate.outlineFaces())
+		{
+			if (holeAt(f) == null && !gaps.contains(f))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private boolean allFixed(List<Stiffener.Tile> tiles)
+	{
+		int r = root(partIndex.get(tiles.get(0).part()));
+		for (Stiffener.Tile t : tiles)
+		{
+			if (root(partIndex.get(t.part())) != r)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private void cornerCandidates()
+	{
+		List<Joint> joints = structure.joints();
+		for (int i = 0; i < joints.size(); i++)
+		{
+			Joint j = joints.get(i);
+			if (j.rotating())
+			{
+				continue;
+			}
+			for (Stiffener s : Stiffener.around(j.toward()))
+			{
+				if (s.shape() != Stiffener.Shape.INSIDE_CORNER && s.shape() != Stiffener.Shape.OUTSIDE_CORNER)
+				{
+					continue;
+				}
+				if (!extraEdgesOnBeams(j, s))
+				{
+					continue;
+				}
+				Direction side = s.shape() == Stiffener.Shape.INSIDE_CORNER ? s.along() : s.along().opposite();
+				Candidate c = new Candidate(null, i, s, List.of(i), List.of(6 * i + side.ordinal()), s.tiles(j));
+				Structure with = structure.copy();
+				with.stiffen(i, s);
+				Set<String> before = new HashSet<>();
+				for (PlacedPart p : structure.jointParts(i, recipes))
+				{
+					before.add(p.name());
+				}
+				if (fitsAlone(c, with, Structure.jointPrefix(i), before))
+				{
+					candidates.add(c);
+				}
+			}
+		}
+	}
+
+	/**
+	 * Rule 2 for a corner: its two 4 mm extra edges, past its last tile on each part, lie over the next cell's face of a
+	 * part (a hole there). For the inside corner (c the corner's cell, o the other part's, n out of the corner's part toward
+	 * o): the cell c + 3 · along facing n, and o + n facing along; for the outside corner c + 3 · along facing -n, and o + n
+	 * facing -along. Where they are: {@code StiffenerTest.eachPlateLiesWhereTheDrawingSays}.
+	 */
+	private boolean extraEdgesOnBeams(Joint j, Stiffener s)
+	{
+		Direction n = s.cornerOnB() ? j.toward().opposite() : j.toward();
+		Vec3i c = s.cornerOnB() ? j.centre().plus(Vec3i.of(j.toward()).times(8)) : j.centre();
+		Vec3i o = c.plus(Vec3i.of(n).times(8));
+		Vec3i past = c.plus(Vec3i.of(s.along()).times(12)), up = o.plus(Vec3i.of(n).times(4));
+		boolean inside = s.shape() == Stiffener.Shape.INSIDE_CORNER;
+		Stiffener.Face e1 = Stiffener.Face.of(past, inside ? n : n.opposite());
+		Stiffener.Face e2 = Stiffener.Face.of(up, inside ? s.along() : s.along().opposite());
+		return holeAt(e1) != null && holeAt(e2) != null;
+	}
+
+	private boolean fitsAlone(Candidate c, Structure with, String prefix)
+	{
+		return fitsAlone(c, with, prefix, Set.of());
+	}
+
+	/**
+	 * Whether the candidate, added in {@code with}, adds no joint problem and its own parts (named with {@code prefix} and
+	 * not in {@code before}) overlap nothing. Keeps its parts' solids and boxes for the collisions.
+	 */
+	private boolean fitsAlone(Candidate c, Structure with, String prefix, Set<String> before)
+	{
+		if (with.jointProblems().size() > baseProblems)
+		{
+			return false;
+		}
+		List<PlacedPart> all = with.parts(recipes);
+		List<String> others = new ArrayList<>();
+		for (PlacedPart p : all)
+		{
+			if (p.name().startsWith(prefix) && !before.contains(p.name()) && !baseSolids.containsKey(p.name()))
+			{
+				Geometry3D g = p.solid(recipes.csg(), q);
+				c.solids.add(g);
+				c.boxes.add(box(g));
+			}
+			else
+			{
+				others.add(p.name());
+			}
+		}
+		for (int i = 0; i < c.solids.size(); i++)
+		{
+			for (int k = i + 1; k < c.solids.size(); k++)
+			{
+				if (overlap(c.solids.get(i), c.boxes.get(i), c.solids.get(k), c.boxes.get(k)))
+				{
+					return false;
+				}
+			}
+			for (String o : others)
+			{
+				Geometry3D g = baseSolids.get(o);
+				if (g == null)
+				{
+					throw new IllegalStateException("A part that was not there before: " + o);
+				}
+				if (overlap(c.solids.get(i), c.boxes.get(i), g, baseBoxes.get(o)))
+				{
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	private double[] box(Geometry3D g)
+	{
+		Vector3D min = g.getMin(), max = g.getMax();
+		return new double[] {min.x(), min.y(), min.z(), max.x(), max.y(), max.z()};
+	}
+
+	private static boolean boxesMeet(double[] a, double[] b)
+	{
+		for (int i = 0; i < 3; i++)
+		{
+			if (a[i] >= b[i + 3] - 1e-9 || b[i] >= a[i + 3] - 1e-9)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private boolean overlap(Geometry3D a, double[] boxA, Geometry3D b, double[] boxB)
+	{
+		return boxesMeet(boxA, boxB) && ShapeCheck.volume(recipes.csg().intersection3D(a, b)) > OVERLAP_LIMIT;
+	}
+
+	/** For each candidate, the candidates it collides with (by index into {@link #candidates}). */
+	public List<BitSet> collisions()
+	{
+		if (collisions == null)
+		{
+			List<Candidate> cs = candidates();
+			collisions = new ArrayList<>();
+			for (int i = 0; i < cs.size(); i++)
+			{
+				collisions.add(new BitSet());
+			}
+			for (int i = 0; i < cs.size(); i++)
+			{
+				for (int k = i + 1; k < cs.size(); k++)
+				{
+					if (collide(cs.get(i), cs.get(k)))
+					{
+						collisions.get(i).set(k);
+						collisions.get(k).set(i);
+					}
+				}
+			}
+		}
+		return collisions;
+	}
+
+	private boolean collide(Candidate a, Candidate b)
+	{
+		for (Stiffener.Face f : a.faces)
+		{
+			if (b.faces.contains(f))
+			{
+				return true;
+			}
+		}
+		boolean near = false;
+		for (int i = 0; i < a.solids.size(); i++)
+		{
+			for (int k = 0; k < b.solids.size(); k++)
+			{
+				if (boxesMeet(a.boxes.get(i), b.boxes.get(k)))
+				{
+					near = true;
+					if (ShapeCheck.volume(recipes.csg().intersection3D(a.solids.get(i), b.solids.get(k))) > OVERLAP_LIMIT)
+					{
+						return true;
+					}
+				}
+			}
+		}
+		if (!near)
+		{
+			return false;
+		}
+		Structure both = structure.copy();
+		for (Candidate c : List.of(a, b))
+		{
+			if (c.plate != null)
+			{
+				both.addPlate(c.plate);
+			}
+			else
+			{
+				both.stiffen(c.joint, c.stiffener);
+			}
+		}
+		return both.jointProblems().size() > baseProblems;
+	}
+
+	/** The best set (see the class comment), and the fixed joints it leaves bare. */
+	public Choice choose()
+	{
+		List<Candidate> cs = candidates();
+		List<BitSet> coll = collisions();
+		int n = cs.size();
+		// groups: candidates joined by a collision or by plating the same joint
+		int[] group = new int[n];
+		for (int i = 0; i < n; i++)
+		{
+			group[i] = i;
+		}
+		Map<Integer, Integer> firstOnJoint = new HashMap<>();
+		for (int i = 0; i < n; i++)
+		{
+			for (int k = coll.get(i).nextSetBit(0); k >= 0; k = coll.get(i).nextSetBit(k + 1))
+			{
+				union(group, i, k);
+			}
+			for (int j : cs.get(i).joints())
+			{
+				Integer other = firstOnJoint.putIfAbsent(j, i);
+				if (other != null)
+				{
+					union(group, i, other);
+				}
+			}
+		}
+		Map<Integer, List<Integer>> groups = new LinkedHashMap<>();
+		for (int i = 0; i < n; i++)
+		{
+			groups.computeIfAbsent(find(group, i), g -> new ArrayList<>()).add(i);
+		}
+		List<Candidate> chosen = new ArrayList<>();
+		long nodes = 0;
+		int largest = 0;
+		for (List<Integer> g : groups.values())
+		{
+			largest = Math.max(largest, g.size());
+			Search s = new Search(cs, coll, g);
+			s.run();
+			nodes += s.nodes;
+			for (int i = 0; i < g.size(); i++)
+			{
+				if (s.best.get(i))
+				{
+					chosen.add(cs.get(g.get(i)));
+				}
+			}
+		}
+		chosen.sort(Comparator.comparingInt(cs::indexOf));
+		Set<Integer> plated = new HashSet<>();
+		for (Candidate c : chosen)
+		{
+			plated.addAll(c.joints());
+		}
+		List<Bare> bare = new ArrayList<>();
+		List<Joint> joints = structure.joints();
+		for (int j = 0; j < joints.size(); j++)
+		{
+			if (joints.get(j).rotating() || plated.contains(j))
+			{
+				continue;
+			}
+			final int jj = j;
+			List<Candidate> could = cs.stream().filter(c -> c.joints().contains(jj)).toList();
+			bare.add(new Bare(j, could.isEmpty() ? "no candidate at all: no plate fits there alone"
+					: "every candidate (" + could.size() + ") is taken by a better set: each collides with a chosen plate"));
+		}
+		return new Choice(List.copyOf(chosen), List.copyOf(bare), groups.size(), largest, nodes);
+	}
+
+	private static int find(int[] p, int i)
+	{
+		while (p[i] != i)
+		{
+			p[i] = p[p[i]];
+			i = p[i];
+		}
+		return i;
+	}
+
+	private static void union(int[] p, int a, int b)
+	{
+		p[find(p, a)] = find(p, b);
+	}
+
+	/**
+	 * Branch and bound over one group: take or leave each candidate in turn, the heaviest first. The score is
+	 * (joints plated, sides covered, weight) read as one number; the bound adds to each part all the remaining candidates
+	 * could give it, which no choice among them can exceed, so the search is exact.
+	 */
+	private static final class Search
+	{
+		private final int n;
+		private final int[][] joints, sides;
+		private final int[] weight;
+		private final BitSet[] coll;
+		private final long m1, m2;
+		private final Map<Integer, Integer> jointCount = new HashMap<>(), sideCount = new HashMap<>();
+		private BitSet best = new BitSet();
+		private long bestScore = -1;
+		private long nodes;
+
+		Search(List<Candidate> all, List<BitSet> collisions, List<Integer> members)
+		{
+			List<Integer> order = new ArrayList<>(members);
+			order.sort(Comparator.comparingInt((Integer i) -> -all.get(i).weight()).thenComparingInt(i -> -all.get(i).sides().size())
+					.thenComparingInt(i -> i));
+			n = order.size();
+			joints = new int[n][];
+			sides = new int[n][];
+			weight = new int[n];
+			coll = new BitSet[n];
+			Map<Integer, Integer> local = new HashMap<>();
+			for (int i = 0; i < n; i++)
+			{
+				local.put(order.get(i), i);
+			}
+			Set<Integer> allSides = new HashSet<>();
+			long weights = 0;
+			for (int i = 0; i < n; i++)
+			{
+				Candidate c = all.get(order.get(i));
+				joints[i] = c.joints().stream().mapToInt(Integer::intValue).distinct().toArray();
+				sides[i] = c.sides().stream().mapToInt(Integer::intValue).distinct().toArray();
+				weight[i] = c.weight();
+				weights += weight[i];
+				allSides.addAll(c.sides());
+				coll[i] = new BitSet(n);
+				BitSet b = collisions.get(order.get(i));
+				for (int k = b.nextSetBit(0); k >= 0; k = b.nextSetBit(k + 1))
+				{
+					Integer l = local.get(k);
+					if (l != null)
+					{
+						coll[i].set(l);
+					}
+				}
+			}
+			m1 = weights + 1;
+			m2 = (allSides.size() + 1) * m1;
+			this.order = order;
+		}
+
+		private final List<Integer> order;
+
+		void run()
+		{
+			BitSet free = new BitSet(n);
+			free.set(0, n);
+			go(0, free, new BitSet(n), 0, 0, 0);
+			// back to the group's own order
+			BitSet byMember = new BitSet();
+			List<Integer> sorted = new ArrayList<>(order);
+			sorted.sort(Integer::compareTo);
+			for (int i = best.nextSetBit(0); i >= 0; i = best.nextSetBit(i + 1))
+			{
+				byMember.set(sorted.indexOf(order.get(i)));
+			}
+			best = byMember;
+		}
+
+		private void go(int from, BitSet free, BitSet taken, int plated, int covered, long w)
+		{
+			nodes++;
+			long score = plated * m2 + covered * m1 + w;
+			if (score > bestScore)
+			{
+				bestScore = score;
+				best = (BitSet) taken.clone();
+			}
+			int next = free.nextSetBit(from);
+			if (next < 0)
+			{
+				return;
+			}
+			// the bound: everything the remaining free candidates could add, each part on its own
+			Set<Integer> moreJoints = new HashSet<>(), moreSides = new HashSet<>();
+			long moreW = 0;
+			for (int i = next; i >= 0; i = free.nextSetBit(i + 1))
+			{
+				for (int j : joints[i])
+				{
+					if (!jointCount.containsKey(j))
+					{
+						moreJoints.add(j);
+					}
+				}
+				for (int s : sides[i])
+				{
+					if (!sideCount.containsKey(s))
+					{
+						moreSides.add(s);
+					}
+				}
+				moreW += weight[i];
+			}
+			long bound = (plated + moreJoints.size()) * m2 + (covered + moreSides.size()) * m1 + w + moreW;
+			if (bound <= bestScore)
+			{
+				return;
+			}
+			// take it
+			BitSet freeIf = (BitSet) free.clone();
+			freeIf.andNot(coll[next]);
+			freeIf.clear(next);
+			int p = plated, c = covered;
+			for (int j : joints[next])
+			{
+				if (jointCount.merge(j, 1, Integer::sum) == 1)
+				{
+					p++;
+				}
+			}
+			for (int s : sides[next])
+			{
+				if (sideCount.merge(s, 1, Integer::sum) == 1)
+				{
+					c++;
+				}
+			}
+			taken.set(next);
+			go(next + 1, freeIf, taken, p, c, w + weight[next]);
+			taken.clear(next);
+			for (int j : joints[next])
+			{
+				jointCount.merge(j, -1, (a, b) -> a + b == 0 ? null : a + b);
+			}
+			for (int s : sides[next])
+			{
+				sideCount.merge(s, -1, (a, b) -> a + b == 0 ? null : a + b);
+			}
+			// leave it
+			BitSet freeNot = (BitSet) free.clone();
+			freeNot.clear(next);
+			go(next + 1, freeNot, taken, plated, covered, w);
+		}
+	}
+}
