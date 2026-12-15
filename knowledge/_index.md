@@ -18,11 +18,13 @@ It belongs to the CSG family in abstractica-org, coordinated by the private proj
   - `FinalParts/` — the Bambu Studio print projects (`.3mf`, 21), by kind. The 91 printed STLs left git in phase 5 (2026-12-10): byte for byte in the release `printed-baseline-2026-12` (unzip at the repo root; `*.stl` there is ignored), made on demand by `Generate`.
   - `out/html/` — an old STL viewer page (three.js, MIT-licensed copies in `deps/`); its sample STL is in the release.
 - `docs/parts.md` — the catalogue: every part, its size, which file to print; pictures by `tools/pictures/render.py` (from `build/parts/`, or `--from SmartCubes/FinalParts`).
+- `tools/pictures/points.py` — draws a part with its connection points, one colour for each of the 21 kinds; a new kind stops it with a plain message until it gets a colour.
 - FunWithCubes — three earlier tries (32, 8 and 6 mm units), superseded 2023-10-24; removed from `main` by Tog's ruling (2026-12-10), kept at the tag `funwithcubes-final` — an archive only, never moved or deleted (the delegation keeps it for Tog). Its one live trace is `BBPlate`, carried forward from `getThrustBBPlate` (see `connections/`).
 - `decisions/` — decision records for the owner; the open ones are listed in `STARTUP.md`.
 - `connections/` — phase 7's connection points: the model; its children the proofs (probes, scans, the before/after shape check) and the bearing facts.
 - `structures/` — phase 8, begun in run 18: the structure model (parts in grid cells, joints), the fixed, plain and bearing recipes, the joint rule in main code, the held-still, locked-loop and overlap checks, the stiffening plates round a joint, the parts list and print files, and their proofs.
 - `known-problems/` — what the survey of 2026-12-10 and phases 1–6 found wrong or odd, and how each stands.
+- Phase 9, the editor (technology ruled by Tog, 2026-12-15, `decisions/2026-12-15-what-should-the-editor-s-server-be-built.md`): a Java server on Javalin with Jackson for JSON, in its own Maven module beside `SmartCubes/`; a plain-JavaScript page with no npm or build step; three.js release 128 and its two add-ons kept in the repo (MIT). Rejected: Java's built-in server, Spring Boot, deciding later.
 
 The design model behind phases 7–9 is in `PLAN.md` ("The model behind phases 7–9"): 16 mm cells, points on a 4 mm lattice, the grid size a parameter; a structure is parts in cells joined by fixed joints (one of four quarter turns) or rotating ones (turn plate or thrust bearing), each taking 8 mm between the bars; recipes turn each joint into real parts, and the joint rule checks every recipe.
 
