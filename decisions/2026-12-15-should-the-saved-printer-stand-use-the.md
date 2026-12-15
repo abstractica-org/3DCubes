@@ -1,10 +1,11 @@
 ---
 id: 2026-12-15-should-the-saved-printer-stand-use-the
 title: Should the saved printer stand use the plates you printed, or the plates the chooser picks?
-status: proposed
+status: ruled
 stakes: medium
 confidence: 75
 opened: 2026-12-15
+ruled: 2026-12-15
 repo: 3dcubes
 by: cb1a6186-8b95-4882-a147-420ab78ddcf5
 recommends: teach-the-chooser-your-printed-plates-and-let-it-prefer-them
@@ -58,3 +59,7 @@ The point of the printer stand as a test was to hold the code against something 
 ## If nothing is decided
 
 The stand stays saved with the chooser's plates, and it passes every check. Runs treat phase 8 as done in substance, and the next step is to put the editor's technology to you as its own decision record (the delegation keeps that decision for you). If you choose the printed plates later, the stand's file is made again by running one command.
+
+## Ruling
+
+**Teach the chooser your printed plates and let it prefer them** (`teach-the-chooser-your-printed-plates-and-let-it-prefer-them`). Tog, 2026-12-15, from the project pages.
