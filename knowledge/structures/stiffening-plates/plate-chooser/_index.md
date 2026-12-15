@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open before changing the flat plates (printed TWO, SQUARE, LONG_EL, SIDE_CORNER; new THREE, L, T, X) or `PlateChooser` — the shapes and weights, the candidate rules, collisions, the exact choice (printed first) and its bound, what it costs and where it is slow."
+summary: "Open before changing the flat plates (printed TWO, SQUARE, LONG_EL, SIDE_CORNER; new THREE, L, T, X) or `PlateChooser` — shapes and weights, candidate rules, collisions, the exact choice (printed first), its bound and cost."
 verified: 2026-12-15
 ---
 
