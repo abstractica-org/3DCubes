@@ -55,6 +55,8 @@ The flush flat plates over several joints (TWO, THREE, L, T, X) and `PlateChoose
 ## Left out
 
 - The longer plates (`LongPlate2_el`, `LongPlate3_el`, `LongPlate4_el`, `SquarePlate`) and `sidePlatePart`'s L, T and X with the 4 mm extra: the flush flat plates do their work.
+- Flush straight plates of four or more tiles, and a flush 2×2 square: the chooser does not offer them yet.
+- The chooser's TWO is a new part (`FlatPlate2`) of the same outline as the printed `LongPlate2`, which it no longer offers: a parts list asks for `FlatPlate2`s where `LongPlate2`s would do (run 22's choice, put to Tog in its report).
 - The chooser does not offer `Stiffener` LONG or SIDE_CORNER: the flush TWO and L replace them.
 - A corner's extra edge where another plate meets it ("or another plate meets them", rule 2) is not allowed: only a part's face under it.
 - The weights (X 5, T 4, L 3, THREE 2, TWO and corners 1) are a judgement Tog may want to tune; they decide only between sets that plate the same joints and sides.
