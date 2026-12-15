@@ -59,7 +59,8 @@ public record TriangleMesh(float[] positions, int[] indices)
 			int at = 84 + 50 * t + 12; // skip the facet normal
 			for (int c = 0; c < 3; c++)
 			{
-				float x = b.getFloat(at + 12 * c), y = b.getFloat(at + 12 * c + 4), z = b.getFloat(at + 12 * c + 8);
+				// + 0.0f turns -0.0 into 0.0, so one corner is one vertex (a record compares floats bit by bit)
+				float x = b.getFloat(at + 12 * c) + 0.0f, y = b.getFloat(at + 12 * c + 4) + 0.0f, z = b.getFloat(at + 12 * c + 8) + 0.0f;
 				Integer index = seen.get(new Corner(x, y, z));
 				if (index == null)
 				{
