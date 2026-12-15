@@ -1,7 +1,7 @@
 ---
 type: project-node
-summary: "Open when building the printer stand as a saved structure — its layout cell by cell as Tog confirmed it, the parts counts, how stands are joined side by side, and what the structure code cannot place yet."
-verified: 2026-12-14
+summary: "Open when building the printer stand as a saved structure — its layout cell by cell as Tog confirmed it, the parts counts, joining stands, what fits inside, and what the structure code cannot place yet."
+verified: 2026-12-15
 ---
 
 # The printer stand (Tog, 2026-12-14)
@@ -28,6 +28,13 @@ One stand: 8 `Cube12x1x1`, 16 `Cube10x1x1`, 20 braces, 4 feet, 104 double clicke
 ## Checked
 
 Built from the real parts in a throwaway script, all three directions and the cube version: `jointProblems()` is empty and no two parts share volume (parts at resolution 32; a brace moved 4 mm was reported). Not checked: the overlaps between joined stands, and `check()`'s other rules.
+
+## What fits inside (session dfda3a33, 2026-12-15)
+
+- **Inside, 360 mm each way** (408 mm outer less the bars): one row of about five spools, not two.
+- **An AMS is 368 mm wide** and does not fit; it would need a stand about 440 mm wide.
+- **A P1S is 389 × 389 × 458 mm.** Two stacked would need a new frame of about 47 × 54 × 107 cm (wide, deep, high), about 10 cm behind each printer, fastened to the wall (two printers weigh about 26 kg and shake).
+- The AMS and P1S sizes were Claude's, not measured or confirmed by Tog: check them with a caliper before modelling. Open: whether to model that frame, and whether each printer gets its own AMS.
 
 ## What the structure code cannot place yet
 

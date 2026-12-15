@@ -1,12 +1,12 @@
 ---
 type: project-node
-summary: "Open before choosing or adding a stiffening plate — Tog's rules (plates on every side that fits, none past its beam), the four plates and where each sits, what blocks one, tiles standing in, what is left out."
+summary: "Open before choosing or adding a stiffening plate — Tog's rules (every side that fits, none past its beam), the four plates round a joint, tiles standing in, what is left out. Child: flat plates and the chooser."
 verified: 2026-12-15
 ---
 
-# Stiffening plates round a joint (run 21)
+# Stiffening plates (runs 21 and 22)
 
-Code: `structure/Stiffener.java`, `JointRecipes.stiffenerParts`, `Structure.stiffen` and `Structure.stiffenersThatFit`. Tests: `StiffenerTest`.
+Code: `structure/Stiffener.java`, `JointRecipes.stiffenerParts`, `Structure.stiffen` and `Structure.stiffenersThatFit` (run 21); `structure/FlatPlate.java`, `JointRecipes.flatPlateParts`, `Structure.addPlate`, `structure/PlateChooser.java` (run 22). Tests: `StiffenerTest`, `FlatPlateTest`, `PlateChooserTest`.
 Picture of the four: `docs/pictures/phase-8/stiffening-plates.png`.
 
 ## Why the fit was clear from the plates
@@ -46,9 +46,18 @@ The code makes them, and the code is the source of truth, not the STL files (Tog
 
 How a structure's plates are chosen: `decisions/2026-12-15-how-should-a-structure-s-stiffening-plates-be-chosen.md`.
 
-`stiffenersThatFit` lists each place alone and checks neither rule. Rule 1 asks for the largest set of places that fit together, and rule 2 asks for an area check. A throwaway check that measures a plate's area outside the parts under it (limit 15 mm²) is `over` in `~/incoming/buggy/Buggy.java` on Tog's machine. On the five ideas-page models it found no plate past its beam, and 6 of 165 fixed joints without plates.
+`stiffenersThatFit` lists each place alone and checks neither rule. `PlateChooser` (below) does both. A throwaway check that measures a plate's area outside the parts under it (limit 15 mm²) is `over` in `~/incoming/buggy/Buggy.java` on Tog's machine. On the five ideas-page models it found no plate past its beam, and 6 of 165 fixed joints without plates.
+
+## The flat plates and the plate chooser (run 22)
+
+The flush flat plates over several joints (TWO, THREE, L, T, X) and `PlateChooser`, which lists every possible plate and chooses the best set as a whole (Tog's ruling, 2026-12-15): child `plate-chooser/`.
 
 ## Left out
 
-- The longer plates (`LongPlate2_el`, `LongPlate3_el`, `LongPlate4_el`, `SquarePlate`): they lie over more than one joint, so they are not one joint's choice. How a structure names them is open until a real structure needs one.
-- A tile's face must belong to one of the joint's two parts.
+- The longer plates (`LongPlate2_el`, `LongPlate3_el`, `LongPlate4_el`, `SquarePlate`) and `sidePlatePart`'s L, T and X with the 4 mm extra: the flush flat plates do their work.
+- Flush straight plates of four or more tiles, and a flush 2×2 square: the chooser does not offer them yet.
+- The chooser's TWO is a new part (`FlatPlate2`) of the same outline as the printed `LongPlate2`, which it no longer offers: a parts list asks for `FlatPlate2`s where `LongPlate2`s would do (run 22's choice, put to Tog in its report).
+- The chooser does not offer `Stiffener` LONG or SIDE_CORNER: the flush TWO and L replace them.
+- A corner's extra edge where another plate meets it ("or another plate meets them", rule 2) is not allowed: only a part's face under it.
+- The weights (X 5, T 4, L 3, THREE 2, TWO and corners 1) are a judgement Tog may want to tune; they decide only between sets that plate the same joints and sides.
+- A tile's face must belong to one of the joint's two parts (a `Stiffener`); a flat plate's tiles may lie on any parts fixed to each other.

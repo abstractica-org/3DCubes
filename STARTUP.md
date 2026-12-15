@@ -1,6 +1,6 @@
 # STARTUP — 3dcubes
 
-Session dfda3a33 (Tog, 2026-12-14/15) added the printer stand's layout, Tog's three plate rules, one proposed record (the ideas page's parts) and one ruled record to build first (the plate chooser); nothing in the code changed. Before it: handoff from driven run 21 (2026-12-12, session 3128c3bc): a joint can be given stiffening plates, and the structure lists those that fit. All three records it waited on are now ruled (2026-12-13 and 14). Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0021.md` first.
+Handoff from driven run 22 (2026-12-15, session aeadf385): Tog's plate chooser is built and merged — flush flat plates over several joints (`FlatPlate`) and `PlateChooser` (every possible plate, collisions, the exact best set, bare joints named). The ideas-page parts record is done (they wait for the editor). Read `PLAN.md` (especially "The model behind phases 7–9"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md` and `tools/autopilot/runs/0022.md` first.
 
 ## Where it stands
 
@@ -47,23 +47,20 @@ Session dfda3a33 (Tog, 2026-12-14/15) added the printer stand's layout, Tog's th
 - README is at the 400-word limit (`kt check` fails at 401): trim when you change it.
 - Session logs are git-ignored here (public repo); crystallized markers live only on disk.
 
-## Phase 8 so far (runs 18–21)
+## Phase 8 so far (runs 18–22)
 
 - `SmartCubes/src/main/java/org/abstractica/smartcubes/structure/`: `Vec3i` (cells or quarter cells), `Rotation` (the 24), `Placement` (a part in whole cells, turned about its first cell's centre (12,12,12)·scale), `PlacedPart` (quarter-cell lattice, what recipes place), `Joint(a, b, cell, toward, kind)` (b's cell = cell + 2·toward; b turns), `JointKind`, `JointRecipes` (fixed, plain, bearing without its axle), `Structure` (`rule()`, `check()`, `overlaps()`), `JointRule` (moved from test code). Facts: `knowledge/structures/`.
 - The quarter turn is not stored (read from placements), ruled 2026-12-13: `decisions/2026-12-11-should-a-joint-in-a-saved-structure.md`.
 - Run 19: `PlacedPart.lift` (mm, for the bearing parts) and `PlacedPart.solid`; `JointRule` composes turns about one axis through other parts; `check()` includes `overlaps()`. Parts at resolution 32 or finer.
 - Run 20: `TurningLoops` (a numerical search; used by `JointRule.lockedByLoop` and `Structure.check`) and `PartsList` (counts, `text()`, `save(csg, dir)`). Read `knowledge/structures/locking-loops/` before changing a constant: four reviews rejected four versions on single cases, and only counting errors on random families with a known answer settled it. Its known weak spots are listed there. Do not go on tuning it without a real structure that it gets wrong.
 - Run 21: `Stiffener` (four plates, chosen per joint with `Structure.stiffen(i, s)`; `stiffenersThatFit(i, recipes)` lists them). A tile may stand in for another joint's square or turn plate. Read `knowledge/structures/stiffening-plates/` first. The longer plates and `SquarePlate` are left out (they lie over several joints).
+- Run 22: `FlatPlate` (TWO, THREE, L, T, X; flush, from `SimplePlates.plate`; 16 mm grid only), `Structure.addPlate`/`plates()` (parts named "plate k: ..."), `JointRecipes.flatPlateParts`, and `PlateChooser` (`candidates()`, `collisions()`, `choose()` → `Choice` with `bare` joints and `applyTo(structure)`). Exact branch and bound with a clique bound and splitting into independent groups. Cost: cross 3 s, 3×3 grid of cubes ~9 s, 4×4 grid did not finish in 14 min — do not tune it without a real structure that is slow. Facts: `knowledge/structures/stiffening-plates/plate-chooser/`. Tests: `FlatPlateTest`, `PlateChooserTest` (~25 s). Choices made for Tog (in run 22's report): `FlatPlate2` instead of the printed `LongPlate2`, the weights, no "another plate meets the corner" exception.
 - A bearing joint passes `check()` though nothing holds it along its axis: a known gap until the axle is ruled (the parts list says the axle is missing).
-- Tests (`structure/`, about 80 s: `-Dtest='org.abstractica.smartcubes.structure.*Test'`): `JointRecipesTest`, `BearingRecipeTest`, `StructureCheckTest`, `OverlapTest`, `RotationAndPlacementTest`, `TurningLoopsTest`, `PartsListTest`, `StiffenerTest`. Facts and what was broken on purpose: `knowledge/structures/proofs/`.
+- Tests (`structure/`, about 100 s: `-Dtest='org.abstractica.smartcubes.structure.*Test'`): `JointRecipesTest`, `BearingRecipeTest`, `StructureCheckTest`, `OverlapTest`, `RotationAndPlacementTest`, `TurningLoopsTest`, `PartsListTest`, `StiffenerTest`, `FlatPlateTest`, `PlateChooserTest`. Facts and what was broken on purpose: `knowledge/structures/proofs/`.
 - Nit left: two assertions in `JointRecipesTest` (around line 168) that cannot fail.
 - Lessons: a phase waiting on Tog holds back every later phase; a run's handoff cannot open that gate. `decide` and the pages answer records on `main` only: a record on a branch that does not merge cannot be ruled, so land it by its own pull request before ending `blocked`. Tog may rule just after a run starts: `git fetch` before concluding nothing is ruled.
 
 ## Open decision records (Tog's)
-
-- `decisions/2026-12-15-how-should-a-structure-s-stiffening-plates-be-chosen.md` — ruled 2026-12-15: list every possible plate, then choose the best set as a whole. **Build it** (next run's scope, item 1).
-
-- `decisions/2026-12-15-parts-proposed-on-the-ideas-page.md` — proposed: whether the buggy, the 37 mm motor brick, the wheel sizes and the gears become parts now. Recommended: not before the editor. **Not run work until it is ruled.**
 
 - `decisions/2026-12-12-what-holds-the-ends-of-the-axle.md` — ruled 2026-12-13: a bearing plate and a bearing on each outer face, the axle's ends on those bearings. Not built yet.
 
@@ -78,10 +75,9 @@ Session dfda3a33 (Tog, 2026-12-14/15) added the printer stand's layout, Tog's th
 
 ## Next run's scope
 
-0. The plate chooser (ruled 2026-12-15, record above): candidates from the generators (flush L, T and X with `SimplePlates.plate`), collisions between candidates, an exact choice, and a report of the joints nothing can plate. Read `knowledge/structures/stiffening-plates/` first, and `~/incoming/buggy/Buggy.java` (`flat`, `stiffen`, `over`) for the greedy attempt and its numbers.
-1. Carry out the ruled records: the axle (its length from the parts it passes through; a check that a bearing joint has one), and saving a structure to a file with each joint's kind and stiffening plates, then the printer stand as one. The stand's layout, and the plates the code cannot place yet: `knowledge/structures/printer-stand/`.
-2. If neither is ruled, nothing in phase 8 is left to do without Tog: end `blocked` on all the open ones, do not invent work.
-3. If Tog answers either glance (the axle lock's point in run 15's report, the tyre's FREE turn in run 16's), carry it out.
+1. Carry out the ruled records: the axle (`decisions/2026-12-12-what-holds-the-ends-of-the-axle.md`: its length from the parts it passes through; a check that a bearing joint has one), and saving a structure to a file with each joint's kind and plates (stiffeners and flat plates), then the printer stand as one (`knowledge/structures/printer-stand/`, which also lists the plates the code cannot place yet).
+2. Run `PlateChooser` on the printer stand: the first real measure of its speed. Only if it is too slow there, improve the bound (the gap is on sides covered) or put the question of a time limit to Tog as a decision record — the ruling says exact.
+3. If Tog answers any of run 22's "decided on your behalf" (e.g. `LongPlate2` for the 2-long plate), carry it out. Same for the older glances (the axle lock's point in run 15's report, the tyre's FREE turn in run 16's).
 4. Optional: a `HOLE` probe that checks the click ridge; colours for the new kinds in `points.py`.
 
 Facts:

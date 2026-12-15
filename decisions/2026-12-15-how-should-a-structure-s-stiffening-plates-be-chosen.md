@@ -1,7 +1,7 @@
 ---
 id: 2026-12-15-how-should-a-structure-s-stiffening-plates-be-chosen
 title: "How should a structure's stiffening plates be chosen?"
-status: ruled
+status: done
 stakes: medium
 confidence: 80
 opened: 2026-12-15
@@ -66,3 +66,7 @@ Plates stay one joint's choice at a time. The printer stand and later structures
 **List every possible plate, then choose the best set as a whole** (`list-every-possible-plate-then-choose-the-best-set-as-a-whole`). Tog, 2026-12-15, in conversation with session dfda3a33.
 
 Tog's words: “Write it down and let the driven runs build it”
+
+## Done
+
+2026-12-15, driven run 22: built as recommended. `structure/FlatPlate.java` (flush TWO, THREE, L, T, X from `SimplePlates.plate`), `structure/PlateChooser.java` (every candidate checked alone, collisions between every two, an exact branch-and-bound choice, the bare joints named with why), with `FlatPlateTest` and `PlateChooserTest`; facts in `knowledge/structures/stiffening-plates/plate-chooser/`. Run 22's report lists the choices it made on Tog's behalf.

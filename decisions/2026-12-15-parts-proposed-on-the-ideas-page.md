@@ -1,7 +1,7 @@
 ---
 id: 2026-12-15-parts-proposed-on-the-ideas-page
 title: Should the parts proposed on the ideas page become SmartCubes parts now?
-status: ruled
+status: done
 stakes: low
 confidence: 80
 opened: 2026-12-15
@@ -60,3 +60,7 @@ The parts stay on the ideas page and in ~/incoming/buggy/. No run touches them, 
 ## Ruling
 
 **Keep them on the ideas page until the editor is done** (`keep-them-on-the-ideas-page-until-the-editor-is-done`). Tog, 2026-12-15, from the project pages.
+
+## Done
+
+2026-12-15, driven run 22: nothing to build now. The buggy, the 37 mm motor brick, the wheel sizes and the gears stay on the ideas page and in `~/incoming/buggy/`; no run touches them until the editor (phase 9) is done.
