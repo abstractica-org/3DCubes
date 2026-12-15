@@ -721,8 +721,10 @@ public final class PlateChooser
 
 	/**
 	 * Branch and bound over one group: take or leave each candidate in turn, the heaviest first. The score is
-	 * (joints plated, sides covered, weight) read as one number; the bound adds to each part all the remaining candidates
-	 * could give it, which no choice among them can exceed, so the search is exact.
+	 * (joints plated, sides covered, weight) read as one number. The bound: the free candidates are split greedily into
+	 * cliques of candidates that all collide with each other, so at most one of each can be taken; each part of the score
+	 * can then grow by no more than the sum over the cliques of the most any one member adds, nor more than all of them
+	 * together add. No choice among them can exceed it, so the search is exact.
 	 */
 	private static final class Search
 	{
@@ -731,14 +733,16 @@ public final class PlateChooser
 		private final int[] weight;
 		private final BitSet[] coll;
 		private final long m1, m2;
-		private final Map<Integer, Integer> jointCount = new HashMap<>(), sideCount = new HashMap<>();
+		private final int[] jointCount, sideCount;
+		private final BitSet[] byJoint, bySide;
+		private final List<Integer> order;
 		private BitSet best = new BitSet();
 		private long bestScore = -1;
 		private long nodes;
 
 		Search(List<Candidate> all, List<BitSet> collisions, List<Integer> members)
 		{
-			List<Integer> order = new ArrayList<>(members);
+			order = new ArrayList<>(members);
 			order.sort(Comparator.comparingInt((Integer i) -> -all.get(i).weight()).thenComparingInt(i -> -all.get(i).sides().size())
 					.thenComparingInt(i -> i));
 			n = order.size();
@@ -746,21 +750,19 @@ public final class PlateChooser
 			sides = new int[n][];
 			weight = new int[n];
 			coll = new BitSet[n];
-			Map<Integer, Integer> local = new HashMap<>();
+			Map<Integer, Integer> local = new HashMap<>(), jointId = new HashMap<>(), sideId = new HashMap<>();
 			for (int i = 0; i < n; i++)
 			{
 				local.put(order.get(i), i);
 			}
-			Set<Integer> allSides = new HashSet<>();
 			long weights = 0;
 			for (int i = 0; i < n; i++)
 			{
 				Candidate c = all.get(order.get(i));
-				joints[i] = c.joints().stream().mapToInt(Integer::intValue).distinct().toArray();
-				sides[i] = c.sides().stream().mapToInt(Integer::intValue).distinct().toArray();
+				joints[i] = c.joints().stream().distinct().mapToInt(j -> jointId.computeIfAbsent(j, x -> jointId.size())).toArray();
+				sides[i] = c.sides().stream().distinct().mapToInt(j -> sideId.computeIfAbsent(j, x -> sideId.size())).toArray();
 				weight[i] = c.weight();
 				weights += weight[i];
-				allSides.addAll(c.sides());
 				coll[i] = new BitSet(n);
 				BitSet b = collisions.get(order.get(i));
 				for (int k = b.nextSetBit(0); k >= 0; k = b.nextSetBit(k + 1))
@@ -772,18 +774,49 @@ public final class PlateChooser
 					}
 				}
 			}
+			jointCount = new int[jointId.size()];
+			sideCount = new int[sideId.size()];
+			byJoint = new BitSet[jointId.size()];
+			bySide = new BitSet[sideId.size()];
+			for (int i = 0; i < jointId.size(); i++)
+			{
+				byJoint[i] = new BitSet(n);
+			}
+			for (int i = 0; i < sideId.size(); i++)
+			{
+				bySide[i] = new BitSet(n);
+			}
+			for (int i = 0; i < n; i++)
+			{
+				for (int j : joints[i])
+				{
+					byJoint[j].set(i);
+				}
+				for (int k : sides[i])
+				{
+					bySide[k].set(i);
+				}
+			}
 			m1 = weights + 1;
-			m2 = (allSides.size() + 1) * m1;
-			this.order = order;
+			m2 = (sideId.size() + 1) * m1;
 		}
-
-		private final List<Integer> order;
 
 		void run()
 		{
+			// a first set, the heaviest first, to prune from the start
 			BitSet free = new BitSet(n);
 			free.set(0, n);
-			go(0, free, new BitSet(n), 0, 0, 0);
+			BitSet greedy = new BitSet(n);
+			for (int i = free.nextSetBit(0); i >= 0; i = free.nextSetBit(i + 1))
+			{
+				greedy.set(i);
+				free.andNot(coll[i]);
+			}
+			free.set(0, n);
+			BitSet found = new BitSet(n);
+			long value = solve(free, score(greedy) - 1, found);
+			best = value >= score(greedy) ? found : greedy;
+			bestScore = Math.max(value, score(greedy));
 			// back to the group's own order
 			BitSet byMember = new BitSet();
 			List<Integer> sorted = new ArrayList<>(order);
@@ -795,80 +828,216 @@ public final class PlateChooser
 			best = byMember;
 		}
 
-		private void go(int from, BitSet free, BitSet taken, int plated, int covered, long w)
+		private long score(BitSet set)
 		{
-			nodes++;
-			long score = plated * m2 + covered * m1 + w;
-			if (score > bestScore)
-			{
-				bestScore = score;
-				best = (BitSet) taken.clone();
-			}
-			int next = free.nextSetBit(from);
-			if (next < 0)
-			{
-				return;
-			}
-			// the bound: everything the remaining free candidates could add, each part on its own
-			Set<Integer> moreJoints = new HashSet<>(), moreSides = new HashSet<>();
-			long moreW = 0;
-			for (int i = next; i >= 0; i = free.nextSetBit(i + 1))
+			Set<Integer> js = new HashSet<>(), ss = new HashSet<>();
+			long w = 0;
+			for (int i = set.nextSetBit(0); i >= 0; i = set.nextSetBit(i + 1))
 			{
 				for (int j : joints[i])
 				{
-					if (!jointCount.containsKey(j))
+					js.add(j);
+				}
+				for (int k : sides[i])
+				{
+					ss.add(k);
+				}
+				w += weight[i];
+			}
+			return js.size() * m2 + ss.size() * m1 + w;
+		}
+
+		/** The most the free candidates could add to the score (see the class comment). */
+		private long bound(BitSet free)
+		{
+			List<BitSet> common = new ArrayList<>();
+			List<int[]> most = new ArrayList<>(); // per clique: joints, sides, weight
+			BitSet moreJoints = new BitSet(), moreSides = new BitSet();
+			long moreW = 0;
+			for (int i = free.nextSetBit(0); i >= 0; i = free.nextSetBit(i + 1))
+			{
+				int nj = 0, ns = 0;
+				for (int j : joints[i])
+				{
+					if (jointCount[j] == 0)
 					{
-						moreJoints.add(j);
+						nj++;
+						moreJoints.set(j);
 					}
 				}
-				for (int s : sides[i])
+				for (int k : sides[i])
 				{
-					if (!sideCount.containsKey(s))
+					if (sideCount[k] == 0)
 					{
-						moreSides.add(s);
+						ns++;
+						moreSides.set(k);
 					}
 				}
 				moreW += weight[i];
+				int at = -1;
+				for (int c = 0; c < common.size() && at < 0; c++)
+				{
+					if (common.get(c).get(i))
+					{
+						at = c;
+					}
+				}
+				if (at < 0)
+				{
+					common.add((BitSet) coll[i].clone());
+					most.add(new int[] {nj, ns, weight[i]});
+				}
+				else
+				{
+					common.get(at).and(coll[i]);
+					int[] m = most.get(at);
+					m[0] = Math.max(m[0], nj);
+					m[1] = Math.max(m[1], ns);
+					m[2] = Math.max(m[2], weight[i]);
+				}
 			}
-			long bound = (plated + moreJoints.size()) * m2 + (covered + moreSides.size()) * m1 + w + moreW;
-			if (bound <= bestScore)
+			long bj = 0, bs = 0, bw = 0;
+			for (int[] m : most)
 			{
-				return;
+				bj += m[0];
+				bs += m[1];
+				bw += m[2];
 			}
+			return Math.min(bj, moreJoints.cardinality()) * m2 + Math.min(bs, moreSides.cardinality()) * m1 + Math.min(bw, moreW);
+		}
+
+		/**
+		 * The best the free candidates can add to the score, its set into {@code chosen}. If it is no more than {@code alpha}
+		 * it may return any value no more than {@code alpha}, and {@code chosen} means nothing: the caller has better.
+		 * Free candidates that share no collision and no joint or side still uncovered are solved apart and added up.
+		 */
+		private long solve(BitSet free, long alpha, BitSet chosen)
+		{
+			nodes++;
+			if (free.isEmpty())
+			{
+				return 0;
+			}
+			long bound = bound(free);
+			if (bound <= alpha)
+			{
+				return bound;
+			}
+			List<BitSet> parts = split(free);
+			if (parts.size() > 1)
+			{
+				// each part must beat what the others leave of alpha at their best, or the whole cannot
+				long[] bounds = new long[parts.size()];
+				long rest = 0;
+				for (int i = 0; i < bounds.length; i++)
+				{
+					bounds[i] = bound(parts.get(i));
+					rest += bounds[i];
+				}
+				long total = 0;
+				for (int i = 0; i < bounds.length; i++)
+				{
+					rest -= bounds[i];
+					long need = alpha - total - rest;
+					BitSet c = new BitSet(n);
+					long got = solve(parts.get(i), need, c);
+					if (got <= need)
+					{
+						return total + got + rest;
+					}
+					total += got;
+					chosen.or(c);
+				}
+				return total;
+			}
+			int v = free.nextSetBit(0);
 			// take it
+			long gain = weight[v];
+			for (int j : joints[v])
+			{
+				if (jointCount[j]++ == 0)
+				{
+					gain += m2;
+				}
+			}
+			for (int k : sides[v])
+			{
+				if (sideCount[k]++ == 0)
+				{
+					gain += m1;
+				}
+			}
 			BitSet freeIf = (BitSet) free.clone();
-			freeIf.andNot(coll[next]);
-			freeIf.clear(next);
-			int p = plated, c = covered;
-			for (int j : joints[next])
+			freeIf.andNot(coll[v]);
+			freeIf.clear(v);
+			BitSet takeSet = new BitSet(n);
+			long best = gain + solve(freeIf, alpha - gain, takeSet);
+			takeSet.set(v);
+			for (int j : joints[v])
 			{
-				if (jointCount.merge(j, 1, Integer::sum) == 1)
-				{
-					p++;
-				}
+				jointCount[j]--;
 			}
-			for (int s : sides[next])
+			for (int k : sides[v])
 			{
-				if (sideCount.merge(s, 1, Integer::sum) == 1)
-				{
-					c++;
-				}
-			}
-			taken.set(next);
-			go(next + 1, freeIf, taken, p, c, w + weight[next]);
-			taken.clear(next);
-			for (int j : joints[next])
-			{
-				jointCount.merge(j, -1, (a, b) -> a + b == 0 ? null : a + b);
-			}
-			for (int s : sides[next])
-			{
-				sideCount.merge(s, -1, (a, b) -> a + b == 0 ? null : a + b);
+				sideCount[k]--;
 			}
 			// leave it
 			BitSet freeNot = (BitSet) free.clone();
-			freeNot.clear(next);
-			go(next + 1, freeNot, taken, plated, covered, w);
+			freeNot.clear(v);
+			BitSet leaveSet = new BitSet(n);
+			long left = solve(freeNot, Math.max(alpha, best), leaveSet);
+			if (left > best)
+			{
+				chosen.or(leaveSet);
+				return left;
+			}
+			chosen.or(takeSet);
+			return best;
+		}
+
+		/** The free candidates in groups that share no collision and no joint or side not yet covered. */
+		private List<BitSet> split(BitSet free)
+		{
+			List<BitSet> parts = new ArrayList<>();
+			BitSet rest = (BitSet) free.clone();
+			int[] queue = new int[n];
+			while (!rest.isEmpty())
+			{
+				BitSet part = new BitSet(n);
+				int head = 0, tail = 0;
+				int first = rest.nextSetBit(0);
+				rest.clear(first);
+				part.set(first);
+				queue[tail++] = first;
+				while (head < tail)
+				{
+					int i = queue[head++];
+					BitSet near = (BitSet) coll[i].clone();
+					for (int j : joints[i])
+					{
+						if (jointCount[j] == 0)
+						{
+							near.or(byJoint[j]);
+						}
+					}
+					for (int k : sides[i])
+					{
+						if (sideCount[k] == 0)
+						{
+							near.or(bySide[k]);
+						}
+					}
+					near.and(rest);
+					for (int k = near.nextSetBit(0); k >= 0; k = near.nextSetBit(k + 1))
+					{
+						rest.clear(k);
+						part.set(k);
+						queue[tail++] = k;
+					}
+				}
+				parts.add(part);
+			}
+			return parts;
 		}
 	}
 }
