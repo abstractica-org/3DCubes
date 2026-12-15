@@ -40,6 +40,12 @@ Said in conversation while Claude built models on the ideas page; they bind whoe
 1. **Every joint that does not turn gets plates on as many sides as there is room for** (Tog, 2026-12-15: "All non-turn connections should have plates on as many sides as it is possible"). Clickers alone break very easily. Not one plate per joint: every side where a plate fits gets one.
 2. **No plate reaches past the beam it lies on.** "It does not look nice"; there are plate sizes to avoid it. `LongPlate2` and `SquarePlate` (56 mm) end flush. `LongPlate2_el` and the side, inside and outside corners reach 4 mm past their last tile: use them only where the beam goes on, or where another plate meets them.
 
+3. **L, T and X plates wherever they fit** (Tog, 2026-12-15: "We should also use T and X plates everywhere they fit"; "L, T and X plates are those giving the most stability").
+
+The code makes them, and the code is the source of truth, not the STL files (Tog, 2026-12-15). `PlatesOld.sidePlatePart(xNeg, xPos, yNeg, yPos)` makes a centre tile with arms of tiles in four directions: L (0,1,0,1), which is `SideCornerPlate2x2`; T (1,1,0,1); X (1,1,1,1). Every arm ends with the 4 mm extra. `SimplePlates.plate(filled, holes)` makes any shape on the grid, flush. `BasePlates.basePlatePart` makes rectangles with the 4 mm extra chosen per side.
+
+How a structure's plates are chosen: `decisions/2026-12-15-how-should-a-structure-s-stiffening-plates-be-chosen.md`.
+
 `stiffenersThatFit` lists each place alone and checks neither rule. Rule 1 asks for the largest set of places that fit together, and rule 2 asks for an area check. A throwaway check that measures a plate's area outside the parts under it (limit 15 mm²) is `over` in `~/incoming/buggy/Buggy.java` on Tog's machine. On the five ideas-page models it found no plate past its beam, and 6 of 165 fixed joints without plates.
 
 ## Left out
