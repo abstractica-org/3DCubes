@@ -159,6 +159,26 @@ class StructureFileTest
 				message(good.replace("Y_PLUS X_MINUS", "Y_PLUS Y_MINUS")));
 	}
 
+	/**
+	 * A plate's shape is written and read back: the stand's file keeps its 48 {@code LongPlate2_el} and 4
+	 * {@code SideCornerPlate2x2}, which have the same tiles as {@code LongPlate2} and the new L (run 25's review). A line
+	 * written before shapes were saved reads as the first shape with its tiles.
+	 */
+	@Test
+	void aPlatesShapeIsWrittenAndReadBack() throws Exception
+	{
+		String file = java.nio.file.Files.readString(PrinterStandStructure.FILE);
+		Structure s = StructureFile.read(file, CSG, RES);
+		assertEquals(48, s.plates().stream().filter(p -> p.shape() == FlatPlate.Shape.LONG_EL).count());
+		assertEquals(4, s.plates().stream().filter(p -> p.shape() == FlatPlate.Shape.SIDE_CORNER).count());
+		assertEquals(file, StructureFile.text(s));
+
+		String longEl = file.lines().filter(l -> l.startsWith("plate LONG_EL ")).findFirst().orElseThrow();
+		String header = file.lines().filter(l -> !l.startsWith("plate ")).collect(java.util.stream.Collectors.joining("\n"));
+		Structure old = StructureFile.read(header + "\n" + longEl.replace("plate LONG_EL ", "plate ") + "\n", CSG, RES);
+		assertEquals(List.of(FlatPlate.Shape.TWO), old.plates().stream().map(FlatPlate::shape).toList());
+	}
+
 	private static String message(String text)
 	{
 		return assertThrows(IllegalArgumentException.class, () -> StructureFile.read(text, CSG, RES)).getMessage();
