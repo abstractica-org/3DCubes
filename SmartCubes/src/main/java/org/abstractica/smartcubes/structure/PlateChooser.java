@@ -20,22 +20,26 @@ import java.util.TreeSet;
 
 /**
  * Chooses a structure's stiffening plates as a whole (Tog's ruling, 2026-12-15,
- * {@code decisions/2026-12-15-how-should-a-structure-s-stiffening-plates-be-chosen.md}), in three steps.
+ * {@code decisions/2026-12-15-how-should-a-structure-s-stiffening-plates-be-chosen.md}), preferring the plates Tog has
+ * printed (his ruling of 2026-12-15, {@code decisions/2026-12-15-should-the-saved-printer-stand-use-the.md}), in three steps.
  * <ol>
- * <li>Candidates ({@link #candidates}): every flush {@link FlatPlate} (TWO, THREE, L, T, X) at every place where all its
- * tiles lie on faces with a hole and four dimples, each two neighbouring tiles on one part or on the two parts of a fixed
- * joint along that way (the plate spans the joint), at least one joint spanned, every filled cell over a part's face or
- * over a spanned joint's gap (Tog's rule 2, no plate past its beam), and all its parts fixed to each other through fixed
- * joints (no plate crosses or locks a turning joint). Plus each fixed joint's inside and outside corner ({@link Stiffener})
- * where each of its 4 mm extra edges lies over the next cell's face of a part. Each alone adds no
- * {@link Structure#jointProblems} and overlaps nothing.</li>
+ * <li>Candidates ({@link #candidates}): every {@link FlatPlate} (printed: TWO, SQUARE, LONG_EL, SIDE_CORNER; new: THREE, L,
+ * T, X) at every place where all its tiles lie on faces with a hole and four dimples, each two neighbouring tiles on one part
+ * or on the two parts of a fixed joint along that way (the plate spans the joint), at least one joint spanned, every filled
+ * cell over a part's face or over a spanned joint's gap or amid such cells on all four sides (Tog's rule 2, no plate past
+ * its beam), each 4 mm extra edge (LONG_EL, SIDE_CORNER) over the next cell's face of a part (rule 2, "only where the beam
+ * goes on"), and all its parts fixed to each other through fixed joints (no plate crosses or locks a turning joint). Plus
+ * each fixed joint's inside and outside corner ({@link Stiffener}) where each of its 4 mm extra edges lies over the next
+ * cell's face of a part. Each alone adds no {@link Structure#jointProblems} and overlaps nothing.</li>
  * <li>Collisions between every two candidates: a shared tile face, shared volume, or together a joint problem.</li>
  * <li>The exact choice ({@link #choose}): the set of candidates, no two colliding, that has, first, the most fixed joints
- * with a plate, then the most (joint, side) pairs covered, then the largest sum of shape weights (X 5, T 4, L 3, THREE 2,
- * TWO and corners 1). Branch and bound over independent groups.</li>
+ * with a plate, then the most (joint, side) pairs covered, then the fewest plates not printed (THREE, L, T, X), then the
+ * largest sum of shape weights (SQUARE 4, SIDE_CORNER 3, LONG_EL 2, TWO 1, corners 1; X 5, T 4, L 3, THREE 2). Branch and
+ * bound over independent groups.</li>
  * </ol>
- * Left out: {@code Stiffener} LONG and SIDE_CORNER (the flush TWO and L replace them), and a corner's extra edge that another
- * plate meets rather than a part. Flat plates are made for the 16 mm grid only; at other scales only corners are offered.
+ * Left out: {@code Stiffener} LONG and SIDE_CORNER (the flat TWO and SIDE_CORNER are the same printed plates), the printed
+ * {@code LongPlate3_el} and {@code LongPlate4_el}, and a 4 mm extra edge that another plate meets rather than a part. Flat
+ * plates are made for the 16 mm grid only; at other scales only corners are offered.
  */
 public final class PlateChooser
 {
@@ -50,6 +54,7 @@ public final class PlateChooser
 		private final List<Integer> joints;
 		private final List<Integer> sides;
 		private final int weight;
+		private final boolean printed;
 		private final Set<Stiffener.Face> faces = new HashSet<>();
 		private final List<Geometry3D> solids = new ArrayList<>();
 		private final List<double[]> boxes = new ArrayList<>();
@@ -62,6 +67,7 @@ public final class PlateChooser
 			this.joints = List.copyOf(joints);
 			this.sides = List.copyOf(sides);
 			this.weight = plate != null ? plate.shape().weight : 1;
+			this.printed = plate == null || plate.shape().printed;
 			for (Stiffener.Tile t : tiles)
 			{
 				faces.add(t.face());
@@ -98,19 +104,25 @@ public final class PlateChooser
 			return sides;
 		}
 
-		/** X 5, T 4, L 3, THREE 2, TWO and corners 1. */
+		/** The shape's weight ({@link FlatPlate.Shape#weight}: SQUARE 4, SIDE_CORNER 3, LONG_EL 2, TWO 1; X 5, T 4, L 3, THREE 2); corners 1. */
 		public int weight()
 		{
 			return weight;
 		}
 
-		/** A candidate described only by what it covers and weighs, to try the choice on its own. */
-		static Candidate abstractOne(List<Integer> joints, List<Integer> sides, int weight)
+		/** Whether it is a plate Tog has printed: the printed flat plates and the corners. */
+		public boolean printed()
 		{
-			return new Candidate(joints, sides, weight);
+			return printed;
 		}
 
-		private Candidate(List<Integer> joints, List<Integer> sides, int weight)
+		/** A candidate described only by what it covers, weighs and whether it is printed, to try the choice on its own. */
+		static Candidate abstractOne(List<Integer> joints, List<Integer> sides, int weight, boolean printed)
+		{
+			return new Candidate(joints, sides, weight, printed);
+		}
+
+		private Candidate(List<Integer> joints, List<Integer> sides, int weight, boolean printed)
 		{
 			this.plate = null;
 			this.joint = -1;
@@ -118,13 +130,14 @@ public final class PlateChooser
 			this.joints = List.copyOf(joints);
 			this.sides = List.copyOf(sides);
 			this.weight = weight;
+			this.printed = printed;
 		}
 
 		@Override
 		public String toString()
 		{
 			return plate != null ? plate.toString() : stiffener != null ? "joint " + joint + "'s " + stiffener
-					: "candidate on joints " + joints + ", sides " + sides + ", weight " + weight;
+					: "candidate on joints " + joints + ", sides " + sides + ", weight " + weight + (printed ? ", printed" : ", new");
 		}
 	}
 
@@ -279,7 +292,7 @@ public final class PlateChooser
 	private void flatCandidates()
 	{
 		List<Joint> joints = structure.joints();
-		Set<Set<Stiffener.Face>> seen = new HashSet<>();
+		Set<List<Object>> seen = new HashSet<>();
 		Set<Stiffener.Face> anchors = new TreeSetOfFaces();
 		for (Map.Entry<Point, String> e : points.entrySet())
 		{
@@ -318,13 +331,14 @@ public final class PlateChooser
 						tiles.add(new Stiffener.Tile(part, face));
 						faces.add(face);
 					}
-					if (tiles.size() != cells.size() || !seen.add(faces))
+					if (tiles.size() != cells.size() || !seen.add(List.of(shape, faces)))
 					{
 						continue;
 					}
-					FlatPlate plate = new FlatPlate(f, tiles);
+					FlatPlate plate = new FlatPlate(shape, f, tiles);
 					List<Integer> spanned = spans(plate, joints);
-					if (spanned == null || spanned.isEmpty() || !onItsBeams(plate, spanned, joints) || !allFixed(plate.tiles()))
+					if (spanned == null || spanned.isEmpty() || !onItsBeams(plate, spanned, joints) || !extraEdgesOnBeams(plate)
+							|| !allFixed(plate.tiles()))
 					{
 						continue;
 					}
@@ -391,7 +405,10 @@ public final class PlateChooser
 		return spanned;
 	}
 
-	/** Rule 2: every filled cell lies over a part's face (a hole there) or over the gap of a joint the plate spans. */
+	/**
+	 * Rule 2: every filled cell lies over a part's face (a hole there) or over the gap of a joint the plate spans, or is
+	 * amid such cells on all four sides in the plane (the square plate's centre, which reaches past no beam).
+	 */
 	private boolean onItsBeams(FlatPlate plate, List<Integer> spanned, List<Joint> joints)
 	{
 		Set<Stiffener.Face> gaps = new HashSet<>();
@@ -400,9 +417,39 @@ public final class PlateChooser
 			Joint j = joints.get(i);
 			gaps.add(Stiffener.Face.of(j.middle(), plate.facing()));
 		}
+		Set<Stiffener.Face> onBeams = new HashSet<>();
+		List<Stiffener.Face> amid = new ArrayList<>();
 		for (Stiffener.Face f : plate.outlineFaces())
 		{
-			if (holeAt(f) == null && !gaps.contains(f))
+			if (holeAt(f) != null || gaps.contains(f))
+			{
+				onBeams.add(f);
+			}
+			else
+			{
+				amid.add(f);
+			}
+		}
+		for (Stiffener.Face f : amid)
+		{
+			for (Direction d : Direction.values())
+			{
+				if (d != plate.facing() && d != plate.facing().opposite()
+						&& !onBeams.contains(new Stiffener.Face(f.at().plus(Vec3i.of(d).times(4)), f.facing())))
+				{
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	/** Rule 2 for a plate with 4 mm extra edges: each lies over the next cell's face of a part (a hole there), where the beam goes on. */
+	private boolean extraEdgesOnBeams(FlatPlate plate)
+	{
+		for (Stiffener.Face f : plate.extraEdgeFaces())
+		{
+			if (holeAt(f) == null)
 			{
 				return false;
 			}
@@ -720,19 +767,23 @@ public final class PlateChooser
 	}
 
 	/**
-	 * Branch and bound over one group: take or leave each candidate in turn, the heaviest first. The score is
-	 * (joints plated, sides covered, weight) read as one number. The bound: the free candidates are split greedily into
-	 * cliques of candidates that all collide with each other, so at most one of each can be taken; each part of the score
-	 * can then grow by no more than the sum over the cliques of the most any one member adds, nor more than all of them
-	 * together add. No choice among them can exceed it, so the search is exact.
+	 * Branch and bound over one group: take or leave each candidate in turn, the printed ones first, the heaviest first. The
+	 * score is (joints plated, sides covered, minus the plates not printed, weight) read as one number. The bound: the free
+	 * candidates are split greedily into cliques of candidates that all collide with each other, so at most one of each can
+	 * be taken; the joints, the sides and the weight can then grow by no more than the sum over the cliques of the most any
+	 * one member adds, nor more than all of them together add; a plate not printed only takes away, so that part grows by
+	 * at most 0. No choice among them can exceed it, so the search is exact.
 	 */
 	private static final class Search
 	{
 		private final int n;
 		private final int[][] joints, sides;
 		private final int[] weight;
+		/** Whether each is a plate not printed. */
+		private final boolean[] fresh;
 		private final BitSet[] coll;
-		private final long m1, m2;
+		/** The score's place values: a plate not printed, a side, a joint (a unit of weight is 1). */
+		private final long mNew, m1, m2;
 		private final int[] jointCount, sideCount;
 		private final BitSet[] byJoint, bySide;
 		private final List<Integer> order;
@@ -743,12 +794,13 @@ public final class PlateChooser
 		Search(List<Candidate> all, List<BitSet> collisions, List<Integer> members)
 		{
 			order = new ArrayList<>(members);
-			order.sort(Comparator.comparingInt((Integer i) -> -all.get(i).weight()).thenComparingInt(i -> -all.get(i).sides().size())
-					.thenComparingInt(i -> i));
+			order.sort(Comparator.comparing((Integer i) -> !all.get(i).printed()).thenComparingInt(i -> -all.get(i).weight())
+					.thenComparingInt(i -> -all.get(i).sides().size()).thenComparingInt(i -> i));
 			n = order.size();
 			joints = new int[n][];
 			sides = new int[n][];
 			weight = new int[n];
+			fresh = new boolean[n];
 			coll = new BitSet[n];
 			Map<Integer, Integer> local = new HashMap<>(), jointId = new HashMap<>(), sideId = new HashMap<>();
 			for (int i = 0; i < n; i++)
@@ -762,6 +814,7 @@ public final class PlateChooser
 				joints[i] = c.joints().stream().distinct().mapToInt(j -> jointId.computeIfAbsent(j, x -> jointId.size())).toArray();
 				sides[i] = c.sides().stream().distinct().mapToInt(j -> sideId.computeIfAbsent(j, x -> sideId.size())).toArray();
 				weight[i] = c.weight();
+				fresh[i] = !c.printed();
 				weights += weight[i];
 				coll[i] = new BitSet(n);
 				BitSet b = collisions.get(order.get(i));
@@ -797,7 +850,9 @@ public final class PlateChooser
 					bySide[k].set(i);
 				}
 			}
-			m1 = weights + 1;
+			// the weight is 0 to weights, less mNew per plate not printed: together within (n + 1) · mNew, a side's place
+			mNew = weights + 1;
+			m1 = (n + 1) * mNew;
 			m2 = (sideId.size() + 1) * m1;
 		}
 
@@ -842,7 +897,7 @@ public final class PlateChooser
 				{
 					ss.add(k);
 				}
-				w += weight[i];
+				w += weight[i] - (fresh[i] ? mNew : 0);
 			}
 			return js.size() * m2 + ss.size() * m1 + w;
 		}
@@ -952,7 +1007,7 @@ public final class PlateChooser
 			}
 			int v = free.nextSetBit(0);
 			// take it
-			long gain = weight[v];
+			long gain = weight[v] - (fresh[v] ? mNew : 0);
 			for (int j : joints[v])
 			{
 				if (jointCount[j]++ == 0)

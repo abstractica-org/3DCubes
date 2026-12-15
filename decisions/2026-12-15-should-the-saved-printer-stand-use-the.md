@@ -1,7 +1,7 @@
 ---
 id: 2026-12-15-should-the-saved-printer-stand-use-the
 title: Should the saved printer stand use the plates you printed, or the plates the chooser picks?
-status: ruled
+status: done
 stakes: medium
 confidence: 75
 opened: 2026-12-15
@@ -63,3 +63,7 @@ The stand stays saved with the chooser's plates, and it passes every check. Runs
 ## Ruling
 
 **Teach the chooser your printed plates and let it prefer them** (`teach-the-chooser-your-printed-plates-and-let-it-prefer-them`). Tog, 2026-12-15, from the project pages.
+
+## Done
+
+2026-12-16, run 25: the chooser now offers LongPlate2 (in place of FlatPlate2), SquarePlate, LongPlate2_el and SideCornerPlate2x2, and prefers printed plates after joints and sides covered; the stand was regenerated (48 LongPlate2_el and 4 side corners as yours, 38 SquarePlates, 30 LongPlate2 and 4 L on sides you left bare). The feet's second SquarePlate is asked in `decisions/2026-12-15-should-a-plate-that-takes-the-place.md`.

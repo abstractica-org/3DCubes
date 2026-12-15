@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -21,7 +22,7 @@ import java.util.List;
  * part "upper" Cube3x1x1 at 0 0 2 turn X_PLUS Y_PLUS
  * joint "lower" "upper" at 0 0 0 toward Z_PLUS FIXED
  * stiffener LONG corner a along - side Y_PLUS
- * plate Z_MINUS "lower" 3 3 0 "lower" 11 3 0
+ * plate TWO Z_MINUS "lower" 3 3 0 "lower" 11 3 0
  * </pre>
  * <ul>
  * <li>{@code part}: its name in quotes, its catalogue name ({@link PartCatalogue}), its first cell, and its turn as where
@@ -29,7 +30,8 @@ import java.util.List;
  * <li>{@code joint}: a's and b's names, a's cell on the axis, the way from a to b, the kind. Each {@code stiffener} line
  * after it is one of its stiffening plates: shape, the part the corner is on (a or b), {@code along} and {@code side}
  * ({@code -} where the shape has none).</li>
- * <li>{@code plate}: the way its tiles' faces look, then each tile's part and face (quarter cells).</li>
+ * <li>{@code plate}: its shape ({@link FlatPlate.Shape}), the way its tiles' faces look, then each tile's part and face
+ * (quarter cells). Without the shape (files from before run 25) it is the first shape with those tiles.</li>
  * </ul>
  * Lines that start with {@code #} and empty lines are skipped. Names may not hold a quote or a line break.
  */
@@ -68,7 +70,7 @@ public final class StructureFile
 		}
 		for (FlatPlate p : s.plates())
 		{
-			sb.append("plate ").append(p.facing().name());
+			sb.append("plate ").append(p.shape().name()).append(' ').append(p.facing().name());
 			for (Stiffener.Tile t : p.tiles())
 			{
 				sb.append(' ').append(quoted(t.part())).append(' ').append(cell(t.face().at()));
@@ -150,18 +152,20 @@ public final class StructureFile
 					}
 					case "plate" ->
 					{
-						if (w.size() < 2 || (w.size() - 2) % 4 != 0)
+						boolean named = w.size() > 1 && Arrays.stream(FlatPlate.Shape.values()).anyMatch(sh -> sh.name().equals(w.get(1)));
+						int first = named ? 2 : 1;
+						if (w.size() < first + 1 || (w.size() - first - 1) % 4 != 0)
 						{
-							throw new IllegalArgumentException("a plate is its facing, then a part and three numbers for each tile");
+							throw new IllegalArgumentException("a plate is its shape, its facing, then a part and three numbers for each tile");
 						}
-						Direction facing = Direction.valueOf(w.get(1));
+						Direction facing = Direction.valueOf(w.get(first));
 						List<Stiffener.Tile> tiles = new ArrayList<>();
-						for (int k = 2; k < w.size(); k += 4)
+						for (int k = first + 1; k < w.size(); k += 4)
 						{
 							s.placement(w.get(k));
 							tiles.add(new Stiffener.Tile(w.get(k), new Stiffener.Face(cell(w, k + 1), facing)));
 						}
-						s.addPlate(new FlatPlate(facing, tiles));
+						s.addPlate(named ? new FlatPlate(FlatPlate.Shape.valueOf(w.get(1)), facing, tiles) : new FlatPlate(facing, tiles));
 					}
 					default -> throw new IllegalArgumentException("no such line: " + w.get(0));
 				}

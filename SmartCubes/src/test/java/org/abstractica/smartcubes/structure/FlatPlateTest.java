@@ -98,7 +98,7 @@ class FlatPlateTest
 			List<Stiffener.Tile> tiles = new ArrayList<>();
 			Structure s = cubesUnder(shape, facing, tiles);
 			Map<String, Integer> want = contacts(s);
-			FlatPlate plate = new FlatPlate(facing, tiles);
+			FlatPlate plate = new FlatPlate(shape, facing, tiles);
 			assertEquals(shape, plate.shape());
 			s.addPlate(plate);
 			String name = shape.partName;
@@ -119,7 +119,9 @@ class FlatPlateTest
 
 	/**
 	 * Where a drawing puts them, in mm: on two cubes joined along x (x 0 to 24 and 32 to 56, y and z 0 to 24), the TWO on top
-	 * fills x 0 to 56, y 0 to 24, z 24 to 28 but for its balls, with no 4 mm extra. The X under five cubes in a plus sign fills
+	 * ({@code LongPlate2}) fills x 0 to 56, y 0 to 24, z 24 to 28 but for its balls, with no 4 mm extra; the LONG_EL
+	 * ({@code LongPlate2_el}) x -4 to 60, 4 mm past each end. On four cubes in a square (x and y 0 to 24 and 32 to 56) the
+	 * SQUARE fills x and y 0 to 56; the SIDE_CORNER on three of them reaches 4 mm past the ends of its two arms. The X under five cubes in a plus sign fills
 	 * the plus sign's 88 by 88 mm square from z -4 to 0, flush with the cubes' outer ends, but for its four empty corners.
 	 */
 	@Test
@@ -128,8 +130,33 @@ class FlatPlateTest
 		List<Stiffener.Tile> tiles = new ArrayList<>();
 		Structure s = cubesUnder(FlatPlate.Shape.TWO, Z_PLUS, tiles);
 		s.addPlate(new FlatPlate(Z_PLUS, tiles));
-		PlacedPart two = s.parts(RECIPES).stream().filter(p -> p.part().name().equals("FlatPlate2")).findFirst().orElseThrow();
+		PlacedPart two = s.parts(RECIPES).stream().filter(p -> p.part().name().equals("LongPlate2")).findFirst().orElseThrow();
 		assertSlab(two, 0, 56, 0, 24, 24, 28, 0);
+		List<Stiffener.Tile> elTiles = new ArrayList<>();
+		Structure el = cubesUnder(FlatPlate.Shape.LONG_EL, Z_PLUS, elTiles);
+		el.addPlate(new FlatPlate(FlatPlate.Shape.LONG_EL, Z_PLUS, elTiles));
+		PlacedPart longEl = el.parts(RECIPES).stream().filter(p -> p.part().name().equals("LongPlate2_el")).findFirst().orElseThrow();
+		assertSlab(longEl, -4, 60, 0, 24, 24, 28, 0);
+
+		List<Stiffener.Tile> squareTiles = new ArrayList<>();
+		Structure sq = cubesUnder(FlatPlate.Shape.SQUARE, Z_PLUS, squareTiles);
+		sq.addPlate(new FlatPlate(FlatPlate.Shape.SQUARE, Z_PLUS, squareTiles));
+		PlacedPart square = sq.parts(RECIPES).stream().filter(p -> p.part().name().equals("SquarePlate")).findFirst().orElseThrow();
+		assertSlab(square, 0, 56, 0, 56, 24, 28, 0);
+
+		List<Stiffener.Tile> cornerTiles = new ArrayList<>();
+		Structure sc = cubesUnder(FlatPlate.Shape.SIDE_CORNER, Z_PLUS, cornerTiles);
+		sc.addPlate(new FlatPlate(FlatPlate.Shape.SIDE_CORNER, Z_PLUS, cornerTiles));
+		PlacedPart corner = sc.parts(RECIPES).stream().filter(p -> p.part().name().equals("SideCornerPlate2x2")).findFirst().orElseThrow();
+		// an L: the slab x and y 0 to 60 but for the 36 by 36 mm square away from the corner tile
+		assertSlab(corner, 0, 60, 0, 60, 24, 28, 36 * 36 * 4);
+		var cornerSolid = corner.solid(CSG, 4);
+		for (double[] e : new double[][] {{59, 0}, {59, 23}, {0, 59}, {23, 59}, {0, 0}})
+		{
+			assertEquals(1, ShapeCheck.volume(CSG.intersection3D(cornerSolid, box(e[0], e[0] + 1, e[1], e[1] + 1, 24, 25))), 1e-6,
+					"the side corner at " + e[0] + ", " + e[1]);
+		}
+		assertEquals(0, ShapeCheck.volume(CSG.intersection3D(cornerSolid, box(24, 60, 24, 60, 24, 28))), 1e-6, "the side corner's empty square");
 
 		List<Stiffener.Tile> xTiles = new ArrayList<>();
 		Structure t = cubesUnder(FlatPlate.Shape.X, Direction.Z_MINUS, xTiles);
@@ -204,7 +231,7 @@ class FlatPlateTest
 				1 x BaseClicker
 				3 x Cube1x1x1
 				2 x DoubleBaseClicker
-				1 x FlatPlate2
+				1 x LongPlate2
 				3 x SinglePlate
 				""", PartsList.of(s, RECIPES).text());
 		for (int b : s.rule(RECIPES).bodies())
@@ -223,13 +250,13 @@ class FlatPlateTest
 		s.addPlate(new FlatPlate(Z_PLUS, tiles));
 		List<String> problems = s.jointProblems();
 		assertEquals(2, problems.size(), problems.toString());
-		assertTrue(problems.stream().allMatch(p -> p.startsWith("plate 1: the FlatPlate2's tile") && p.endsWith("lies where another stiffening plate does")));
+		assertTrue(problems.stream().allMatch(p -> p.startsWith("plate 1: the LongPlate2's tile") && p.endsWith("lies where another stiffening plate does")));
 
 		Structure t = new Structure(1);
 		t.place("cube0", CUBE, Vec3i.ZERO, Rotation.IDENTITY);
 		t.addPlate(new FlatPlate(Z_PLUS, List.of(new Stiffener.Tile("cube0", Stiffener.Face.of(new Vec3i(3, 3, 3), Z_PLUS)),
 				new Stiffener.Tile("cube0", Stiffener.Face.of(new Vec3i(11, 3, 3), Z_PLUS)))));
-		assertEquals(List.of("plate 0: the FlatPlate2's tile on cube0 at (11, 3, 6) quarter cells facing Z_PLUS finds no hole opening"),
+		assertEquals(List.of("plate 0: the LongPlate2's tile on cube0 at (11, 3, 6) quarter cells facing Z_PLUS finds no hole opening"),
 				t.jointProblems());
 
 		Structure u = new Structure(1);
@@ -242,7 +269,7 @@ class FlatPlateTest
 		u.addPlate(new FlatPlate(Direction.Z_MINUS, List.of(new Stiffener.Tile("b", Stiffener.Face.of(new Vec3i(3, 3, 11), Direction.Z_MINUS)),
 				new Stiffener.Tile("c", Stiffener.Face.of(new Vec3i(11, 3, 11), Direction.Z_MINUS)))));
 		assertEquals(List.of("plate 0: the FlatPlateTWO's tile on b at (3, 3, 8) quarter cells facing Z_MINUS cannot stand in for joint 0's plate there"
-				.replace("FlatPlateTWO", "FlatPlate2")), u.jointProblems());
+				.replace("FlatPlateTWO", "LongPlate2")), u.jointProblems());
 
 		assertThrows(UnsupportedOperationException.class, () -> new JointRecipes(CSG, 0.5, RES).flatPlate(FlatPlate.Shape.TWO));
 		Structure half = new Structure(0.5);
@@ -261,6 +288,6 @@ class FlatPlateTest
 		assertThrows(IllegalArgumentException.class, () -> new FlatPlate(Z_PLUS, List.of(a, new Stiffener.Tile("p", Stiffener.Face.of(new Vec3i(11, 11, 3), Z_PLUS)))));
 		assertThrows(IllegalArgumentException.class, () -> new FlatPlate(Z_PLUS, List.of(a, new Stiffener.Tile("p", Stiffener.Face.of(new Vec3i(11, 3, 3), Y_PLUS)))));
 		Structure s = new Structure(1);
-		assertThrows(IllegalArgumentException.class, () -> s.place("plate 0: FlatPlate2", CUBE, Vec3i.ZERO, Rotation.IDENTITY));
+		assertThrows(IllegalArgumentException.class, () -> s.place("plate 0: LongPlate2", CUBE, Vec3i.ZERO, Rotation.IDENTITY));
 	}
 }
