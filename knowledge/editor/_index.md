@@ -24,7 +24,7 @@ From the repo root: `mvn -q -o install -pl SmartCubes -DskipTests` (the library 
 - `GET /`: the page (Javalin static files from the classpath folder `/web`).
 - `GET /api/structure`: `{name, file, quarter, meshes: [{id, part}], parts: [{name, mesh, matrix, placed}], canUndo}`. `parts` is `structure.parts(recipes)` in its order (624 for the stand); `placed` marks the placements (the parts the clicks act on).
 - `GET /api/mesh/{id}`: the GLB of one made part, `model/gltf-binary`; 404 for an unknown id. Every mesh ever made stays fetchable.
-- `POST /api/add {nextTo, point, ray, length}`, `POST /api/turn {name, axis}`, `POST /api/remove {name}`, `POST /api/undo`: each answers a `Change` `{removed: [names], added: [parts], meshes: [new ones], problems, canUndo}`. A part that moved (same name, other matrix) is in both lists; the page drops the removed names, then sets the added. A click that cannot be done: 400 `{error}` (409 for undo with nothing to undo), nothing changed; any other failure 500 `{error}`.
+- `POST /api/add {nextTo, point, ray, length}`, `POST /api/turn {name, axis}`, `POST /api/remove {name}`, `POST /api/undo`: each answers a `Change` `{removed: [names], added: [parts], meshes: [the added parts' meshes], problems, canUndo}`. A part that moved (same name, other matrix) is in both lists; the page drops the removed names, then sets the added. A click that cannot be done: 400 `{error}` (409 for undo with nothing to undo), nothing changed; any other failure 500 `{error}`.
 - `GET /api/check`: `{problems}`, the full `Structure.check` (about 10 s on the stand; overlaps are 9 of them).
 
 How each click works and what it answers: `clicks/`.

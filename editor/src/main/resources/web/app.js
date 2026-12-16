@@ -2,7 +2,7 @@
 // It fetches /api/structure (every part: its name, mesh id, a 4x4 column-major matrix in mm, and whether it is
 // placed), loads each distinct mesh once from /api/mesh/{id} (GLB), and draws every part as an instance of its mesh.
 // A click picks a part (and the face hit); the buttons and keys send the clicks to the server, which answers with
-// what changed (parts removed by name, parts added, new meshes, the quick check's problems); the page applies that.
+// what changed (parts removed by name, parts added and their meshes, the quick check's problems); the page applies that.
 // Everything that matters is decided in Java. The structure's z is up.
 (function () {
 	'use strict';
@@ -218,7 +218,7 @@
 		redraw();
 	}
 
-	// Sends a click and applies the answer: removed names go, added parts come, new meshes are fetched first.
+	// Sends a click and applies the answer: removed names go, added parts come, meshes the page lacks are fetched first.
 	async function send(method, path, body) {
 		if (busy) return;
 		busy = true;

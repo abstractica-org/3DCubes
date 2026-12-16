@@ -347,17 +347,34 @@ class EditingTest
 		assertFalse(e.checkAll().isEmpty());
 	}
 
-	/** The new bar's mesh is the catalogue part already in the structure, not a second copy of the same shape. */
+	/**
+	 * The new bar's mesh is the catalogue part already in the structure, not a second copy of the same shape; and every
+	 * answer names the meshes of all the parts it adds, so a page that has just been loaded again (it has only the
+	 * meshes {@code view()} named) still gets a mesh it lacks: here a 5-long bar added, removed, the page reloaded, and
+	 * the bar brought back by undo.
+	 */
 	@Test
-	void aBarOfAKnownLengthReusesItsMesh() throws Exception
+	void everyAnswerNamesTheMeshesOfThePartsItAdds() throws Exception
 	{
 		EditorStructure e = small();
 		int meshes = e.meshIds().size();
 		EditorStructure.Change c = e.add("far", new double[] {172, 12, 24}, new double[] {0, 0, -1}, 3);
-		assertEquals(List.of(), c.meshes(), "Cube3x1x1 is lower's shape already");
-		assertEquals(meshes, e.meshIds().size());
+		assertEquals(meshes, e.meshIds().size(), "Cube3x1x1 is lower's shape already");
+		assertEquals(List.of(c.added().get(0).mesh()), c.meshes().stream().map(EditorStructure.MeshView::id).toList());
 		EditorStructure.Change d = e.add("far", new double[] {172, 0, 12}, new double[] {0, 1, 0}, 5);
-		assertEquals(1, d.meshes().size(), "Cube5x1x1 is new");
+		assertEquals(meshes + 1, e.meshIds().size(), "Cube5x1x1 is new");
 		assertArrayEquals(e.glb(d.meshes().get(0).id()), e.glb(d.added().get(0).mesh()));
+		String five = d.added().get(0).mesh();
+
+		e.remove(d.added().get(0).name());
+		Set<String> reloaded = e.view().meshes().stream().map(EditorStructure.MeshView::id).collect(Collectors.toSet());
+		assertFalse(reloaded.contains(five), "a reloaded page is not sent the mesh of a part that is gone");
+		EditorStructure.Change back = e.undo();
+		assertTrue(back.meshes().stream().anyMatch(m -> m.id().equals(five)), "undo brings the bar back with its mesh: " + back.meshes());
+		for (EditorStructure.PartView p : back.added())
+		{
+			assertTrue(reloaded.contains(p.mesh()) || back.meshes().stream().anyMatch(m -> m.id().equals(p.mesh())),
+					"the page has or is sent the mesh of " + p.name());
+		}
 	}
 }

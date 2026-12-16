@@ -39,7 +39,7 @@ import java.util.function.UnaryOperator;
  * <p>
  * The page's clicks change it (PLAN.md phase 9): {@link #add} a bar against a picked face, {@link #turn} a part a
  * quarter turn, {@link #remove} it, {@link #undo} the last of these. Each answers with a {@link Change}: the names of
- * the parts that went, the parts that came (a part that moved is both), the meshes the page has not had yet, and the
+ * the parts that went, the parts that came (a part that moved is both), the meshes of the parts that came, and the
  * quick check's problems ({@link Structure#check(JointRecipes, Set)}, overlaps measured only for the parts that came).
  * Only placed parts (bars, braces, feet) are clicked on; the parts a joint, an axle or a flat plate adds follow from
  * them. A click that cannot be done throws, and changes nothing.
@@ -68,11 +68,6 @@ public final class EditorStructure
 	private final Map<String, MadePart> madePartOfId = new LinkedHashMap<>();
 	private final Map<String, byte[]> glbOfId = new LinkedHashMap<>();
 	private final Deque<Structure> undo = new ArrayDeque<>();
-	/**
-	 * The meshes the page has been told of: the loaded structure's (by {@link #view}) and those in a click's answer that
-	 * went through. A click that fails after making a mesh leaves it out, so the next click that uses it sends it.
-	 */
-	private final Set<String> announced = new HashSet<>();
 
 	private Structure structure;
 	private List<PlacedPart> parts;
@@ -89,7 +84,6 @@ public final class EditorStructure
 			madeOfName.putIfAbsent(p.part().name(), p.part());
 		}
 		show(structure);
-		announced.addAll(glbOfId.keySet()); // the page gets these by view()
 	}
 
 	/** Reads the structure in {@code file} and makes its meshes. */
@@ -179,7 +173,6 @@ public final class EditorStructure
 			used.add(p.mesh());
 		}
 		List<MeshView> meshViews = new ArrayList<>();
-		announced.addAll(used);
 		for (String id : used)
 		{
 			meshViews.add(new MeshView(id, madePartOfId.get(id).name()));
@@ -329,21 +322,12 @@ public final class EditorStructure
 		{
 			Change c = diff(undo.peek());
 			undo.pop();
-			announce(c);
 			return new Change(c.removed(), c.added(), c.meshes(), c.problems(), !undo.isEmpty());
 		}
 		catch (RuntimeException e)
 		{
 			show(now);
 			throw e;
-		}
-	}
-
-	private void announce(Change c)
-	{
-		for (MeshView m : c.meshes())
-		{
-			announced.add(m.id());
 		}
 	}
 
@@ -370,7 +354,6 @@ public final class EditorStructure
 			throw e;
 		}
 		undo.push(before);
-		announce(c);
 		while (undo.size() > UNDO_DEPTH)
 		{
 			undo.removeLast();
@@ -408,13 +391,17 @@ public final class EditorStructure
 				removed.add(p.name());
 			}
 		}
-		List<MeshView> meshes = new ArrayList<>();
-		for (String id : glbOfId.keySet())
+		// the meshes of every part added, whether or not the page had them: a page loaded again since has only those
+		// view() named, and it skips the ones it has
+		Set<String> addedMeshes = new LinkedHashSet<>();
+		for (PartView p : added)
 		{
-			if (!announced.contains(id))
-			{
-				meshes.add(new MeshView(id, madePartOfId.get(id).name()));
-			}
+			addedMeshes.add(p.mesh());
+		}
+		List<MeshView> meshes = new ArrayList<>();
+		for (String id : addedMeshes)
+		{
+			meshes.add(new MeshView(id, madePartOfId.get(id).name()));
 		}
 		return new Change(removed, added, meshes, structure.check(recipes, changed), !undo.isEmpty());
 	}
@@ -509,7 +496,8 @@ public final class EditorStructure
 
 	/**
 	 * What a click changed: the names of the parts that went (a part that moved is among them, and among the added),
-	 * the parts that came, the meshes not sent before, the quick check's problems, and whether there is a click to undo.
+	 * the parts that came, the meshes those use (the page fetches those it lacks), the quick check's problems, and
+	 * whether there is a click to undo.
 	 */
 	public record Change(List<String> removed, List<PartView> added, List<MeshView> meshes, List<String> problems, boolean canUndo)
 	{
