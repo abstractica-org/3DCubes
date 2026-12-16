@@ -181,6 +181,16 @@ class ClickRoutesTest
 		assertEquals(before, new String(send("GET", "/api/structure", null).body(), StandardCharsets.UTF_8));
 	}
 
+	/** An unknown part is named as unknown, whatever its length (run 30's review: a fractional length got the length message). */
+	@Test
+	void anUnknownPartWithAFractionalLengthIsCalledUnknown() throws Exception
+	{
+		HttpResponse<byte[]> r = send("POST", "/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,32],\"ray\":[0,0,1],\"length\":2.5,\"part\":\"wheel\"}");
+		assertEquals(400, r.statusCode());
+		String error = JSON.readTree(r.body()).get("error").asText();
+		assertTrue(error.contains("bar, brace or foot, not wheel"), error);
+	}
+
 	@Test
 	void theFullCheckListsProblems() throws Exception
 	{
@@ -303,5 +313,29 @@ class ClickRoutesTest
 			assertFalse(EditorServer.isLocal(other), other);
 		}
 		assertFalse(EditorServer.isLocal(null));
+	}
+
+	/**
+	 * The Host check over the wire (a page from another site that rebinds its own name to this machine sends its own name
+	 * as Host). Java's HttpClient will not set Host, so the request is written on a plain socket.
+	 */
+	@Test
+	void aRequestNamingAnotherHostIsRefusedOverHttp() throws Exception
+	{
+		assertEquals(403, statusWithHost("evil.example:" + server.port()));
+		assertEquals(409, statusWithHost("localhost:" + server.port())); // nothing to undo: let through
+		assertEquals(409, statusWithHost("127.0.0.1:" + server.port()));
+		assertEquals(403, statusWithHost("localhost.evil.example:" + server.port()));
+	}
+
+	private int statusWithHost(String host) throws Exception
+	{
+		try (java.net.Socket socket = new java.net.Socket("localhost", server.port()))
+		{
+			socket.getOutputStream().write(("POST /api/undo HTTP/1.1\r\nHost: " + host
+					+ "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+			String statusLine = new java.io.BufferedReader(new java.io.InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII)).readLine();
+			return Integer.parseInt(statusLine.split(" ")[1]);
+		}
 	}
 }

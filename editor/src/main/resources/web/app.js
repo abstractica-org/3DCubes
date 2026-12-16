@@ -400,7 +400,7 @@
 		const key = e.key.toLowerCase();
 		let button = null;
 		if ((e.ctrlKey || e.metaKey) && key === 's') button = buttons.save; // also from the length box: never the browser's own save
-		else if (e.target === lengthEl || e.target === partKindEl) return; // typing there is not a key
+		else if (e.target === lengthEl) return; // typing there is not a key
 		else if ((e.ctrlKey || e.metaKey) && key === 'z') button = buttons.undo;
 		else if (e.ctrlKey || e.metaKey || e.altKey) return;
 		else if (key === 'a') button = buttons.add;
@@ -415,6 +415,9 @@
 		else if (key === 'p') button = buttons.stiffen;
 		else if (key === 'c') button = buttons.plates;
 		if (button) {
+			// the part choice keeps none of the editor's keys (letters, Delete, Backspace) for itself: not a pick by first letter, and
+			// the choice gives the keys back (also when the same part was chosen again, which fires no change)
+			if (e.target === partKindEl) partKindEl.blur();
 			e.preventDefault();
 			if (!button.disabled) button.click();
 		}

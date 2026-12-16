@@ -364,6 +364,15 @@ class PlatesTest
 		{
 			assertEquals(0, inside.count());
 		}
+		// a link to a FinalParts folder not there yet, and a link to that link (run 29's review: answered 500): refused
+		Path dangling = Files.createSymbolicLink(dir.resolve("later"), dir.resolve("gone/FinalParts"));
+		Path twice = Files.createSymbolicLink(dir.resolve("later2"), Path.of("later"));
+		for (Path bad : new Path[] {dangling, dangling.resolve("stand"), twice.resolve("stand")})
+		{
+			IllegalArgumentException x = assertThrows(IllegalArgumentException.class, () -> e.printFiles(bad), bad.toString());
+			assertTrue(x.getMessage().contains("FinalParts"), x.getMessage());
+		}
+		assertFalse(Files.exists(dir.resolve("gone")));
 		assertEquals(Path.of("print", "structure"), e.defaultPrintFolder());
 	}
 }

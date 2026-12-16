@@ -78,7 +78,8 @@ public final class EditorServer
 			config.routes.post("/api/add", ctx ->
 			{
 				AddClick c = body(ctx, AddClick.class);
-				if (c.length() != Math.rint(c.length()) && !"foot".equals(c.part())) // a foot's length is not used
+				boolean hasLength = c.part() == null || "bar".equals(c.part()) || "brace".equals(c.part()); // a foot's length is not used; an unknown part gets the unknown-part message
+				if (hasLength && c.length() != Math.rint(c.length()))
 				{
 					throw new IllegalArgumentException("A " + (c.part() == null ? "bar" : c.part()) + " is a whole number of cells long, not " + c.length());
 				}
