@@ -23,6 +23,7 @@ import org.abstractica.smartcubes.structure.StructureFile;
 import org.abstractica.smartcubes.structure.Vec3i;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -106,11 +107,16 @@ public final class EditorStructure
 
 	/**
 	 * Reads the structure in {@code file} and makes its meshes. A file that is not there yet, or holds nothing but blanks,
-	 * is a new structure with no parts (at scale 1), written there on the first save; a missing file's folder must exist.
+	 * is a new structure with no parts (at scale 1), written there on the first save; a missing file's folder must exist,
+	 * and a link that leads nowhere is refused.
 	 */
 	public static EditorStructure load(Path file) throws IOException
 	{
 		JavaCSG csg = JavaCSGFactory.createManifold();
+		if (Files.isSymbolicLink(file) && !Files.exists(file))
+		{
+			throw new IOException(file + " is a link that leads nowhere (" + Files.readSymbolicLink(file) + "): saving would replace the link");
+		}
 		if (!Files.exists(file))
 		{
 			Path folder = file.toAbsolutePath().normalize().getParent();
@@ -952,7 +958,7 @@ public final class EditorStructure
 			return List.of();
 		}
 		List<String> stls = new ArrayList<>();
-		for (String line : Files.readAllLines(list))
+		for (String line : Files.readAllLines(list, StandardCharsets.ISO_8859_1)) // any bytes read: a list not in UTF-8 names nothing printable, it does not stop printing
 		{
 			Matcher m = PARTS_LINE.matcher(line);
 			if (m.matches())

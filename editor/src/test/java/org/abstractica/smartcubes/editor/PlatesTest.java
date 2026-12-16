@@ -449,6 +449,10 @@ class PlatesTest
 		assertTrue(Files.isRegularFile(target));
 		assertTrue(Files.isDirectory(folder.resolve("sub.stl")));
 		assertTrue(Files.isRegularFile(folder.resolve("mine.stl")));
+
+		// a parts.txt not in UTF-8 does not stop printing
+		Files.write(folder.resolve("parts.txt"), new byte[] {(byte) 0xff, (byte) 0xfe, '\n'});
+		assertEquals(second.files(), e.printFiles(folder).files());
 	}
 
 	/**

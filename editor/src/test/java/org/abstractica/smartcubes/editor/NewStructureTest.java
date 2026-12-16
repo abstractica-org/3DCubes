@@ -91,6 +91,16 @@ class NewStructureTest
 	}
 
 	@Test
+	void aLinkThatLeadsNowhereIsRefused() throws Exception
+	{
+		Path link = dir.resolve("link.txt");
+		Files.createSymbolicLink(link, dir.resolve("gone.txt"));
+		IOException x = assertThrows(IOException.class, () -> EditorStructure.load(link));
+		assertTrue(x.getMessage().contains("leads nowhere"), x.getMessage());
+		assertTrue(Files.isSymbolicLink(link));
+	}
+
+	@Test
 	void theFirstPartOverHttp() throws Exception
 	{
 		EditorServer server = new EditorServer(EditorStructure.load(dir.resolve("new.txt"))).start(0);

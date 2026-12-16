@@ -25,7 +25,10 @@ Since run 32 it can also start from nothing: name a file that is not there yet, 
 
 The runs could keep polishing the small leftover faults (each is minor and written down), but that no longer moves the goal. Only your try can tell whether the editor is usable for real work. So the question is whether to stop adding and let you try now, or first add something that makes the first try easier.
 
-How to start it, from the repo's editor/ folder:
+How to start it: first build, from the repo's root folder:
+  mvn -q -o install -pl SmartCubes -DskipTests
+  mvn -q -o install -pl editor -DskipTests
+then, from the editor/ folder:
   mvn -q -o dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
   java --enable-native-access=ALL-UNNAMED -cp target/classes:$(cat target/classpath.txt) org.abstractica.smartcubes.editor.EditorServer /tmp/my-stand.txt
 Then open http://localhost:7070/. Every button shows its key and a tooltip. To start from the finished stand instead, pass a copy of SmartCubes/structures/printer-stand.txt. Never pass the file itself: saving over it turns a test red.
@@ -72,7 +75,7 @@ Then open http://localhost:7070/. Every button shows its key and a tooltip. To s
 
 ## Recommendation
 
-Try it now. The editor covers every step the stand needs, it can start from nothing, and each step is tested by the editor's 69 tests and by scripts that drive the real page. What is left is unknown until you use it: a guide or a speed-up written now guesses at your problems, while your try names them. The two known rough edges are not worth a run before you have seen them: the button tooltips already name every key, and choosing plates is done once, at the end. If you would rather have a short guide on the page first, that is one run.
+Try it now. The editor covers every step the stand needs, it can start from nothing, and each step is tested by the editor's 71 tests and by scripts that drive the real page. What is left is unknown until you use it: a guide or a speed-up written now guesses at your problems, while your try names them. The two known rough edges are not worth a run before you have seen them: the button tooltips already name every key, and choosing plates is done once, at the end. If you would rather have a short guide on the page first, that is one run.
 
 ## If nothing is decided
 
