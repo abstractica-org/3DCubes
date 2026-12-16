@@ -242,7 +242,12 @@
 	// Picking: a click (not a drag) on a part picks it and the face under the pointer.
 	const raycaster = new THREE.Raycaster();
 	let downAt = null;
-	renderer.domElement.addEventListener('pointerdown', function (e) { downAt = [e.clientX, e.clientY]; });
+	renderer.domElement.addEventListener('pointerdown', function (e) {
+		downAt = [e.clientX, e.clientY];
+		// the view's controls cancel the press, so the canvas never takes the focus: give it up here, else the part
+		// choice or the length box keeps it and every key goes to them (run 30's review: A did nothing, F changed the choice)
+		if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+	});
 	renderer.domElement.addEventListener('pointerup', function (e) {
 		if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
 		const rect = renderer.domElement.getBoundingClientRect();
@@ -361,6 +366,7 @@
 		lengthEl.max = kind === 'brace' ? 12 : 40;
 		buttons.add.textContent = 'Add ' + kind + ' (A)';
 		showPicked();
+		partKindEl.blur(); // a choice made, the keys are the editor's again (a focused select would take A or F as a choice)
 	});
 	['X', 'Y', 'Z'].forEach(function (axis) {
 		buttons['turn' + axis].addEventListener('click', function () {

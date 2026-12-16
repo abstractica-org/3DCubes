@@ -136,13 +136,13 @@ class ClickRoutesTest
 	}
 
 	/**
-	 * The add request's part: a foot on top of upper (its top face at z = 56) stands in cell (0, 0, 4), joins FIXED to
+	 * The add request's part: a foot on top of upper (its top face at z = 56; a foot's length is not used, so 2.5 is fine) stands in cell (0, 0, 4), joins FIXED to
 	 * upper; a bar from below against the foot's hole at (44, 12, 64) starts in cell (2, 0, 2); no part is a bar.
 	 */
 	@Test
 	void addTakesAPartAndAddsAgainstAFoot() throws Exception
 	{
-		JsonNode foot = ok("POST", "/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"ray\":[0,0,-1],\"length\":3,\"part\":\"foot\"}");
+		JsonNode foot = ok("POST", "/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"ray\":[0,0,-1],\"length\":2.5,\"part\":\"foot\"}");
 		assertEquals("foot 1", foot.get("added").get(0).get("name").asText());
 		assertEquals("PrinterStand", foot.get("meshes").get(0).get("part").asText());
 		assertEquals(new Vec3i(0, 0, 4), server.structure().structure().placement("foot 1").cell());
@@ -161,7 +161,7 @@ class ClickRoutesTest
 		assertEquals("Cube2x1x1", server.structure().structure().placement(plain.get("added").get(0).get("name").asText()).part().name());
 	}
 
-	/** An unknown part, a brace too short, or a click on a foot facing away from its holes: 400, and nothing changed. */
+	/** An unknown part, a brace too short or not a whole number of cells, or a click on a foot facing away from its holes: 400, and nothing changed. */
 	@Test
 	void anAddThatCannotBeDoneAnswers400() throws Exception
 	{
@@ -170,6 +170,7 @@ class ClickRoutesTest
 		for (String bad : new String[] {
 				"{\"nextTo\":\"upper\",\"point\":[12,12,32],\"ray\":[0,0,1],\"length\":2,\"part\":\"wheel\"}",
 				"{\"nextTo\":\"lower\",\"point\":[40,12,24],\"ray\":[0,0,-1],\"length\":1,\"part\":\"brace\"}",
+				"{\"nextTo\":\"lower\",\"point\":[40,12,24],\"ray\":[0,0,-1],\"length\":2.5,\"part\":\"brace\"}",
 				"{\"nextTo\":\"foot 1\",\"point\":[30,30,80],\"ray\":[0,0,-1],\"length\":2,\"part\":\"bar\"}",
 				"{\"nextTo\":\"foot 1\",\"point\":[30,30,80],\"ray\":[0,0,-1],\"length\":2,\"part\":7}"})
 		{

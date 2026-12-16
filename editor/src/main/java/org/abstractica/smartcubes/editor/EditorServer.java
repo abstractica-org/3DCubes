@@ -80,7 +80,7 @@ public final class EditorServer
 				AddClick c = body(ctx, AddClick.class);
 				if (c.length() != Math.rint(c.length()) && !"foot".equals(c.part())) // a foot's length is not used
 				{
-					throw new IllegalArgumentException("A bar is a whole number of cells long, not " + c.length());
+					throw new IllegalArgumentException("A " + (c.part() == null ? "bar" : c.part()) + " is a whole number of cells long, not " + c.length());
 				}
 				ctx.json(structure.add(c.nextTo(), c.point(), c.ray(), (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, c.length())), c.part()));
 			});

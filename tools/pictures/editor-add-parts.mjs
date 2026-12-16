@@ -116,8 +116,8 @@ async function wheel(notches) {
 	}
 	await sleep(200);
 }
-async function choose(kind) { // the part choice beside the length box, as a change from the page's own select
-	await evaluate(`(() => { const s = document.getElementById('partKind'); s.value = ${JSON.stringify(kind)}; s.dispatchEvent(new Event('change')); })()`);
+async function choose(kind) { // the part choice beside the length box, focused as a user's pick leaves it; the next click in the view must take the focus back, or the keys go to the select
+	await evaluate(`(() => { const s = document.getElementById('partKind'); s.focus(); s.value = ${JSON.stringify(kind)}; s.dispatchEvent(new Event('change')); })()`);
 }
 const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 0.01);
 const partNames = () => evaluate('window.editorTest.parts().map((p) => p.name)');
