@@ -745,7 +745,16 @@ public final class EditorStructure
 	 */
 	public synchronized PlatesChange choosePlates()
 	{
-		PlateChooser.Choice choice = new PlateChooser(structure.copy(), recipes).choose();
+		return addChoice(new PlateChooser(structure.copy(), recipes).choose());
+	}
+
+	/**
+	 * Adds a choice's plates as {@link #choosePlates} does, with its guard: a plate with a tile on a face already covered
+	 * (by a plate there before or one added earlier in the choice), or a corner the joint has already, is left out. Its own
+	 * method so a test can hand it a choice the chooser would not make, and see the guard fire.
+	 */
+	synchronized PlatesChange addChoice(PlateChooser.Choice choice)
+	{
 		Set<Stiffener.Face> covered = coveredFaces(structure);
 		Structure next = structure.copy();
 		int added = 0, leftOut = 0;

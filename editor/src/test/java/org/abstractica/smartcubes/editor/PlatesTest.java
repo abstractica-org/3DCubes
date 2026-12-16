@@ -9,6 +9,7 @@ import org.abstractica.smartcubes.structure.Joint;
 import org.abstractica.smartcubes.structure.JointKind;
 import org.abstractica.smartcubes.structure.JointRecipes;
 import org.abstractica.smartcubes.structure.PartsList;
+import org.abstractica.smartcubes.structure.PlateChooser;
 import org.abstractica.smartcubes.structure.Rotation;
 import org.abstractica.smartcubes.structure.Stiffener;
 import org.abstractica.smartcubes.structure.Structure;
@@ -168,6 +169,66 @@ class PlatesTest
 		EditorStructure.PlatesChange none = s.choosePlates();
 		assertEquals(0, none.added());
 		assertEquals(List.of(), none.bare());
+	}
+
+	/**
+	 * The editor's own guard, which the chooser never needs (it offers nothing on a covered face): handed a choice with every
+	 * plate twice, it adds each once and leaves the second out; handed the same choice again, it adds nothing, pushes no undo
+	 * step and changes nothing.
+	 */
+	@Test
+	void theGuardLeavesOutAPlateOnAFaceAlreadyCovered() throws Exception
+	{
+		EditorStructure e = endToEnd();
+		JointRecipes recipes = new JointRecipes(CSG, 1.0, EditorStructure.ANGULAR_RESOLUTION);
+		PlateChooser.Choice choice = new PlateChooser(e.structure(), recipes).choose();
+		assertEquals(4, choice.chosen().size());
+		List<PlateChooser.Candidate> twice = new ArrayList<>(choice.chosen());
+		twice.addAll(choice.chosen());
+
+		EditorStructure.PlatesChange p = e.addChoice(new PlateChooser.Choice(twice, List.of(), 0, 0, 0));
+		assertEquals(4, p.added());
+		assertEquals(4, p.leftOut(), "each plate's second copy lies on its own first copy's faces");
+		assertEquals(List.of(), p.bare());
+		assertEquals(4, e.structure().plates().size());
+		List<Stiffener.Face> faces = tileFaces(e.structure());
+		assertEquals(new HashSet<>(faces).size(), faces.size(), "no face is covered twice");
+
+		String plated = StructureFile.text(e.structure());
+		EditorStructure.PlatesChange again = e.addChoice(choice);
+		assertEquals(0, again.added());
+		assertEquals(4, again.leftOut(), "every plate lies on a plate already there");
+		assertEquals(List.of(), again.bare(), "the joint is plated by the plates already there");
+		assertEquals(List.of(), again.change().added());
+		assertEquals(plated, StructureFile.text(e.structure()));
+		e.undo();
+		assertFalse(e.view().canUndo(), "the second choice pushed no undo step");
+	}
+
+	/** A corner the joint has already (added by the guard's own first pass), handed to it again, is left out; the joint keeps its one corner. */
+	@Test
+	void theGuardLeavesOutACornerTheJointHasAlready() throws Exception
+	{
+		// a 4-long bar and a 4-long upright on its end: the chooser offers corners there (PlateChooserTest)
+		BasicBricks bricks = new BasicBricks(CSG, 1.0, EditorStructure.ANGULAR_RESOLUTION);
+		Structure s = new Structure(1.0);
+		s.place("bar", bricks.bar(4, 1, 1), Vec3i.ZERO, Rotation.IDENTITY);
+		s.place("up", bricks.bar(1, 1, 4), new Vec3i(0, 0, 2), Rotation.IDENTITY);
+		s.join("bar", "up", Vec3i.ZERO, Direction.Z_PLUS, JointKind.FIXED);
+		EditorStructure e = load(s, "corner.txt");
+		JointRecipes recipes = new JointRecipes(CSG, 1.0, EditorStructure.ANGULAR_RESOLUTION);
+		PlateChooser.Candidate corner = new PlateChooser(e.structure(), recipes).candidates().stream()
+				.filter(c -> c.plate() == null && c.joint() == 0).findFirst().orElseThrow();
+		PlateChooser.Choice one = new PlateChooser.Choice(List.of(corner), List.of(), 0, 0, 0);
+
+		assertEquals(1, e.addChoice(one).added());
+		List<Stiffener> had = e.structure().joints().get(0).stiffeners();
+		assertEquals(List.of(corner.stiffener()), had);
+
+		EditorStructure.PlatesChange p = e.addChoice(one);
+		assertEquals(0, p.added());
+		assertEquals(1, p.leftOut());
+		assertEquals(had, e.structure().joints().get(0).stiffeners());
 	}
 
 	@Test
