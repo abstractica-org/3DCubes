@@ -38,7 +38,8 @@ import java.util.Map;
  * <li>{@code GET /api/parts} the parts list ({@link EditorStructure.PartsListView}).</li>
  * </ul>
  * Run from {@code editor/}: {@code EditorServer [structure file] [port]}, by default
- * {@code ../SmartCubes/structures/printer-stand.txt} on port 7070, then open http://localhost:7070/.
+ * {@code ../SmartCubes/structures/printer-stand.txt} on port 7070, then open http://localhost:7070/. A file not there yet
+ * (or blank) is a new, empty structure, written there on the first save.
  */
 public final class EditorServer
 {

@@ -68,6 +68,8 @@ java --enable-native-access=ALL-UNNAMED -cp target/classes:$(cat target/classpat
 
 By default it shows `../SmartCubes/structures/printer-stand.txt` on port 7070:
 open http://localhost:7070/. Drag to turn the view, right-drag to move it, scroll to zoom.
+To start from nothing, name a file that is not there yet (or an empty one): the editor opens an empty structure, A adds
+the first part (bar, brace or foot) with nothing picked, and the first save writes the file.
 It answers only its own page on this machine: a request naming another host, or sent from another site's page, gets 403.
 
 ## What is where
@@ -87,4 +89,5 @@ full check, `POST /api/save`, `GET /api/parts` the parts list, `POST /api/print`
 (Node 22 and Playwright's `chrome-headless-shell`, no npm), checks each step and saves the
 `clicks-*.png` pictures in `docs/pictures/editor/`; `tools/pictures/editor-plates.mjs` does the same for the
 plates and print files on a small cross (`plates-*.png`); `tools/pictures/editor-add-parts.mjs` adds a foot on a
-small upright and a bar against it (`add-foot.png`, `add-against-foot.png`).
+small upright and a bar against it (`add-foot.png`, `add-against-foot.png`); `tools/pictures/editor-new.mjs`
+starts from a file not there yet (`new-*.png`).

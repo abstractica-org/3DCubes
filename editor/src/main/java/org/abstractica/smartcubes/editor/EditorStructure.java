@@ -104,12 +104,25 @@ public final class EditorStructure
 		show(structure);
 	}
 
-	/** Reads the structure in {@code file} and makes its meshes. */
+	/**
+	 * Reads the structure in {@code file} and makes its meshes. A file that is not there yet, or holds nothing but blanks,
+	 * is a new structure with no parts (at scale 1), written there on the first save; a missing file's folder must exist.
+	 */
 	public static EditorStructure load(Path file) throws IOException
 	{
 		JavaCSG csg = JavaCSGFactory.createManifold();
+		if (!Files.exists(file))
+		{
+			Path folder = file.toAbsolutePath().normalize().getParent();
+			if (folder == null || !Files.isDirectory(folder))
+			{
+				throw new IOException("No folder " + folder + " to start a new structure " + file.getFileName() + " in");
+			}
+			return new EditorStructure(file, "", new Structure(1.0), csg);
+		}
 		String text = Files.readString(file);
-		return new EditorStructure(file, leadingComments(text), StructureFile.read(text, csg, ANGULAR_RESOLUTION), csg);
+		Structure s = text.isBlank() ? new Structure(1.0) : StructureFile.read(text, csg, ANGULAR_RESOLUTION);
+		return new EditorStructure(file, leadingComments(text), s, csg);
 	}
 
 	/** The lines before the first that is neither empty nor a {@code #} comment, each ending in a line break; "" when none is a comment. */
@@ -245,6 +258,9 @@ public final class EditorStructure
 	 * out from the face. A brace or a foot is turned by the first of {@link Rotation#all()} that gives it a hole on its first
 	 * cell's face toward the clicked part, looking back at it; refused when none does. Named {@code bar k}, {@code brace k}
 	 * or {@code foot k}, the first free k. It is not joined: joints are picked in a later step.
+	 * <p>
+	 * On a structure with no parts, {@code nextTo} is null (nothing to pick) and the first part goes in cell (0, 0, 0) as
+	 * it is made (a bar or brace along x); with parts, a part to add against must be named.
 	 */
 	public synchronized Change add(String nextTo, double[] point, double[] ray, int length, String part)
 	{
@@ -253,7 +269,6 @@ public final class EditorStructure
 		{
 			throw new IllegalArgumentException("The editor adds a bar, brace or foot, not " + part);
 		}
-		Placement clicked = placedPart(nextTo);
 		if (kind.equals("bar") && (length < 1 || length > LONGEST_BAR))
 		{
 			throw new IllegalArgumentException("A bar is 1 to " + LONGEST_BAR + " cells long, not " + length);
@@ -262,6 +277,23 @@ public final class EditorStructure
 		{
 			throw new IllegalArgumentException("A brace is 2 to " + LONGEST_BRACE + " cells long, as printed, not " + length);
 		}
+		String partName = switch (kind)
+		{
+			case "brace" -> "CrossBrick" + length + "x1x1";
+			case "foot" -> "PrinterStand";
+			default -> "Cube" + length + "x1x1";
+		};
+		if (nextTo == null && structure.placements().isEmpty())
+		{
+			Structure first = structure.copy();
+			first.place(freeName(kind + " "), madeOfName.computeIfAbsent(partName, catalogue::part), Vec3i.ZERO, Rotation.IDENTITY);
+			return change(first);
+		}
+		if (nextTo == null)
+		{
+			throw new IllegalArgumentException("Pick a part to add the " + kind + " against");
+		}
+		Placement clicked = placedPart(nextTo);
 		Vec3i cellHit;
 		Direction out;
 		if (BAR.matcher(clicked.part().name()).matches())
@@ -289,12 +321,6 @@ public final class EditorStructure
 			out = face.out();
 		}
 		Vec3i at = cellHit.plus(Vec3i.of(out).times(2));
-		String partName = switch (kind)
-		{
-			case "brace" -> "CrossBrick" + length + "x1x1";
-			case "foot" -> "PrinterStand";
-			default -> "Cube" + length + "x1x1";
-		};
 		MadePart made = madeOfName.computeIfAbsent(partName, catalogue::part);
 		String name = freeName(kind + " ");
 		Rotation turn = null;
