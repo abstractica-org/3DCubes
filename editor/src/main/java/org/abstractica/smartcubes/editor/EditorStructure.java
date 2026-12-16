@@ -114,7 +114,7 @@ public final class EditorStructure
 	public static EditorStructure load(Path file) throws IOException
 	{
 		JavaCSG csg = JavaCSGFactory.createManifold();
-		if (Files.isSymbolicLink(file) && !Files.exists(file))
+		if (Files.isSymbolicLink(file) && Files.notExists(file))
 		{
 			throw new IOException(file + " is a link that leads nowhere (" + Files.readSymbolicLink(file) + "): saving would replace the link");
 		}
