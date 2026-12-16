@@ -3,11 +3,15 @@ package org.abstractica.smartcubes.editor;
 import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.javacsg.JavaCSGFactory;
 import org.abstractica.smartcubes.base.MadePart;
+import org.abstractica.smartcubes.base.connection.ConnectionPoint;
 import org.abstractica.smartcubes.base.connection.Direction;
+import org.abstractica.smartcubes.base.connection.Kind;
 import org.abstractica.smartcubes.baseline.ShapeCheck;
 import org.abstractica.smartcubes.structure.FlatPlate;
 import org.abstractica.smartcubes.structure.Joint;
+import org.abstractica.smartcubes.structure.JointKind;
 import org.abstractica.smartcubes.structure.JointRecipes;
+import org.abstractica.smartcubes.structure.PartsList;
 import org.abstractica.smartcubes.structure.PartCatalogue;
 import org.abstractica.smartcubes.structure.PlacedPart;
 import org.abstractica.smartcubes.structure.Placement;
@@ -308,6 +312,204 @@ public final class EditorStructure
 		return change(rebuilt(p -> p.name().equals(name) ? null : p,
 				j -> !j.a().equals(name) && !j.b().equals(name),
 				f -> f.tiles().stream().noneMatch(t -> t.part().equals(name))));
+	}
+
+	/**
+	 * Joins the placed parts {@code a} and {@code b} by a joint of {@code kind} ({@link JointKind}'s names: FIXED,
+	 * ROTATING_PLAIN, ROTATING_BEARING); for a turning kind {@code b} is the part that turns. The joint goes where a hole of
+	 * {@code a} opens facing a hole of {@code b} across the 8 mm a joint takes ({@link #joinPlaces}), on a face neither part
+	 * has a joint on yet. Where there are several such places, the one whose middle is nearest the points clicked on the two
+	 * parts ({@code pointA}, {@code pointB}, mm; either may be null) is taken. The recipe adds the joint's clickers and
+	 * plates, and a bearing joint its axle when it can have one; the quick check reports what does not fit.
+	 */
+	public synchronized Change join(String a, String b, String kind, double[] pointA, double[] pointB)
+	{
+		placedPart(a);
+		placedPart(b);
+		if (a.equals(b))
+		{
+			throw new IllegalArgumentException("A joint needs two parts, not " + a + " twice");
+		}
+		JointKind k = jointKind(kind);
+		List<Joint> places = joinPlaces(a, b, k);
+		if (places.isEmpty())
+		{
+			throw new IllegalArgumentException(a + " and " + b + " have no holes facing each other across the 8 mm a joint takes");
+		}
+		List<Joint> free = new ArrayList<>();
+		Set<String> taken = takenFaces();
+		for (Joint j : places)
+		{
+			if (!taken.contains(face(j.a(), j.faceA(), j.toward())) && !taken.contains(face(j.b(), j.faceB(), j.toward().opposite())))
+			{
+				free.add(j);
+			}
+		}
+		if (free.isEmpty())
+		{
+			throw new IllegalArgumentException("Every place where " + a + " and " + b + " meet has a joint already");
+		}
+		Joint best = free.get(0);
+		double bestScore = Double.POSITIVE_INFINITY;
+		double q = structure.quarter();
+		for (Joint j : free)
+		{
+			double score = 0;
+			for (double[] p : new double[][] {pointA, pointB})
+			{
+				if (p != null)
+				{
+					if (p.length != 3 || !Double.isFinite(p[0] + p[1] + p[2]))
+					{
+						throw new IllegalArgumentException("A point is three numbers, not " + Arrays.toString(p));
+					}
+					Vec3i m = j.middle();
+					score += Math.sqrt(sq(q * m.x() - p[0]) + sq(q * m.y() - p[1]) + sq(q * m.z() - p[2]));
+				}
+			}
+			if (score < bestScore)
+			{
+				bestScore = score;
+				best = j;
+			}
+		}
+		Structure next = structure.copy();
+		next.join(best.a(), best.b(), best.cell(), best.toward(), best.kind());
+		return change(next);
+	}
+
+	private static double sq(double v)
+	{
+		return v * v;
+	}
+
+	private static JointKind jointKind(String kind)
+	{
+		for (JointKind k : JointKind.values())
+		{
+			if (k.name().equals(kind))
+			{
+				return k;
+			}
+		}
+		throw new IllegalArgumentException("A joint is FIXED, ROTATING_PLAIN or ROTATING_BEARING, not " + kind);
+	}
+
+	/**
+	 * Every place a joint of {@code kind} from {@code a} to {@code b} could go, joints taken or not: each opening of a hole
+	 * of {@code a} on the quarter-cell lattice, 3 quarters out from the centre of one of the structure's cells, with an
+	 * opening of a hole of {@code b} 2 quarters on (8 mm), facing back. Found from the parts' own points, so it holds for
+	 * any part, not only bars.
+	 */
+	List<Joint> joinPlaces(String a, String b, JointKind kind)
+	{
+		double q = structure.quarter();
+		Set<String> holesOfB = new HashSet<>();
+		for (ConnectionPoint p : placedPart(b).placed().points(q))
+		{
+			Vec3i at = onLattice(p, q);
+			if (p.kind() == Kind.HOLE && at != null)
+			{
+				holesOfB.add(face(b, at, p.direction()));
+			}
+		}
+		Set<String> seen = new HashSet<>();
+		List<Joint> places = new ArrayList<>();
+		for (ConnectionPoint p : placedPart(a).placed().points(q))
+		{
+			Vec3i at = onLattice(p, q);
+			if (p.kind() != Kind.HOLE || at == null)
+			{
+				continue;
+			}
+			Direction toward = p.direction();
+			Vec3i fourCells = at.minus(Vec3i.of(toward).times(3)).minus(Placement.FIRST_CELL_CENTRE);
+			if (Math.floorMod(fourCells.x(), 4) != 0 || Math.floorMod(fourCells.y(), 4) != 0 || Math.floorMod(fourCells.z(), 4) != 0)
+			{
+				continue;
+			}
+			Vec3i cell = new Vec3i(fourCells.x() / 4, fourCells.y() / 4, fourCells.z() / 4);
+			Joint j = new Joint(a, b, cell, toward, kind);
+			if (holesOfB.contains(face(b, j.faceB(), toward.opposite())) && seen.add(face(a, at, toward)))
+			{
+				places.add(j);
+			}
+		}
+		return places;
+	}
+
+	/** A point's position in quarter cells, or null when it is not on the lattice. */
+	private static Vec3i onLattice(ConnectionPoint p, double q)
+	{
+		double x = p.x() / q, y = p.y() / q, z = p.z() / q;
+		long rx = Math.round(x), ry = Math.round(y), rz = Math.round(z);
+		if (Math.abs(x - rx) > 1e-6 || Math.abs(y - ry) > 1e-6 || Math.abs(z - rz) > 1e-6)
+		{
+			return null;
+		}
+		return new Vec3i((int) rx, (int) ry, (int) rz);
+	}
+
+	private static String face(String part, Vec3i at, Direction facing)
+	{
+		return part + "|" + at + "|" + facing;
+	}
+
+	/** The faces the joints have taken: each joint's two ends. */
+	private Set<String> takenFaces()
+	{
+		Set<String> taken = new HashSet<>();
+		for (Joint j : structure.joints())
+		{
+			taken.add(face(j.a(), j.faceA(), j.toward()));
+			taken.add(face(j.b(), j.faceB(), j.toward().opposite()));
+		}
+		return taken;
+	}
+
+	/**
+	 * Removes the joint whose part {@code partName} is (a name {@code "joint i: ..."}, as {@link #parts()} names them), with
+	 * its clickers, plates and stiffening plates; an axle that ran through it goes or shortens with it.
+	 */
+	public synchronized Change unjoin(String partName)
+	{
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("joint (\\d+): .*").matcher(partName == null ? "" : partName);
+		int i = m.matches() ? Integer.parseInt(m.group(1)) : -1;
+		boolean known = parts.stream().anyMatch(p -> p.name().equals(partName));
+		if (i < 0 || i >= structure.joints().size() || !known)
+		{
+			throw new IllegalArgumentException(partName == null ? "No part named" : partName + " is not a part of a joint"
+					+ (partName.matches("axle \\d+: .*") ? ": an axle comes with its bearing joints; remove one of them" : ""));
+		}
+		Joint gone = structure.joints().get(i);
+		return change(rebuilt(p -> p, j -> j != gone, f -> true));
+	}
+
+	/** Writes the structure to the file it was loaded from ({@link StructureFile}); returns that file. */
+	public synchronized Path save() throws IOException
+	{
+		StructureFile.save(structure, file);
+		return file;
+	}
+
+	/** The parts list ({@link PartsList}) of the structure as it stands. */
+	public synchronized PartsListView partsList()
+	{
+		PartsList list = PartsList.of(structure, recipes);
+		List<PartsListView.Row> rows = new ArrayList<>();
+		for (PartsList.Row r : list.rows())
+		{
+			rows.add(new PartsListView.Row(r.part().name(), r.count(), r.bought()));
+		}
+		return new PartsListView(rows, list.jointsWithoutAxle(), list.text());
+	}
+
+	/** The parts list as the page gets it: one row per kind of part, the bearing joints without an axle, and the list as text. */
+	public record PartsListView(List<Row> rows, int jointsWithoutAxle, String text)
+	{
+		public record Row(String part, int count, boolean bought)
+		{
+		}
 	}
 
 	/** Goes back to the structure before the last click; throws when there is none. */

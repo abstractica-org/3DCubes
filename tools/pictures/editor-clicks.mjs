@@ -3,7 +3,9 @@
 // no npm. Start the editor first (editor/README.md), then:
 //   node tools/pictures/editor-clicks.mjs [url] [out dir]
 // default http://localhost:7070/ and docs/pictures/editor/. It picks "bar z000", removes it and undoes that,
-// then picks it again, adds a 4-long bar on the face picked (its outer side, y = 0), turns that about x, and fails
+// then picks it again, adds a 4-long bar on the face picked (its outer side, y = 0), turns that about x and undoes
+// the turn, shift-clicks the new bar and joins it to bar z000 (F), picks a part of that joint and removes the joint
+// (Delete), undoes that, and asks for the parts list. It never saves (the structure file stays as it is). It fails
 // loudly when the page does not do what was asked.
 import { spawn } from 'node:child_process';
 import { readdirSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -76,17 +78,18 @@ async function picture(name) {
 	writeFileSync(join(out, name), Buffer.from(r.data, 'base64'));
 	console.log('saved', join(out, name));
 }
-// A real click at the middle of a part as it is drawn (its bounding box's centre, projected).
-async function clickPart(name) {
+// A real click at the middle of a part as it is drawn (its bounding box's centre, projected), or at the point of its
+// box at the fractions `where` of its size.
+async function clickPart(name, shift = false, where = null) {
 	const at = await evaluate(`(() => {
 		const p = window.editorTest.parts().find((q) => q.name === ${JSON.stringify(name)});
 		if (!p) return null;
-		const v = window.editorTest.screenPoint(p.name);
+		const v = window.editorTest.screenPoint(p.name, ${JSON.stringify(where)});
 		return v;
 	})()`);
 	if (!at) throw new Error('no part ' + name + ' to click');
 	for (const type of ['mousePressed', 'mouseReleased']) {
-		await cdp('Input.dispatchMouseEvent', { type, x: at[0], y: at[1], button: 'left', clickCount: 1 }, session);
+		await cdp('Input.dispatchMouseEvent', { type, x: at[0], y: at[1], button: 'left', clickCount: 1, modifiers: shift ? 8 : 0 }, session);
 	}
 	await sleep(100);
 }
@@ -145,6 +148,44 @@ try {
 	expect((await evaluate('window.editorTest.problems()')).startsWith('Check'), 'X turns it and the check answers: '
 		+ await evaluate('window.editorTest.problems()'));
 	await picture('clicks-4-turned.png');
+
+	await key('u', 'KeyU');
+	await clickPart('bar z000', false, [0.5, 0.5, 0.25]); // the new bar hides bar z000's middle
+	await clickPart(added[0], true);
+	const second = await evaluate('window.editorTest.second()');
+	expect(second && second.name === added[0] && (await picked()).name === 'bar z000',
+		'a shift-click on the new bar makes it the second part: ' + JSON.stringify(second));
+	await picture('join-1-two-picked.png');
+	const beforeJoin = await partNames();
+	await key('f', 'KeyF');
+	now = await partNames();
+	const jointParts = now.filter((n) => !beforeJoin.includes(n));
+	expect(jointParts.length > 1 && jointParts.every((n) => /^joint \d+: /.test(n)), 'F joins them: ' + jointParts);
+	const problems = await evaluate('window.editorTest.problems()');
+	expect(problems.includes('nothing wrong'), 'and the check finds nothing wrong: ' + problems);
+	expect(!(await evaluate('window.editorTest.second()')), 'the second part is let go of once joined');
+	await picture('join-2-joined.png');
+
+	let jointPicked = null;
+	// the joint lies in the 8 mm between the two bars: its plates show only at their edges, from above
+	for (const n of jointParts.filter((n) => /plate/.test(n))) {
+		await clickPart(n, false, [0.5, 0.5, 0.97]);
+		const q = await picked();
+		if (q && jointParts.includes(q.name)) { jointPicked = q.name; break; }
+	}
+	expect(jointPicked, 'a click picks one of the joint\'s parts: ' + jointPicked);
+	await key('Delete', 'Delete');
+	now = await partNames();
+	expect(now.length === beforeJoin.length && jointParts.every((n) => !now.includes(n)), 'Delete on it removes the joint');
+	await key('u', 'KeyU');
+	expect((await partNames()).length === beforeJoin.length + jointParts.length, 'U brings the joint back');
+
+	await evaluate("document.getElementById('parts').click()");
+	await idle();
+	const list = await evaluate('window.editorTest.list()');
+	expect(list.startsWith('Parts list') && list.includes('Cube4x1x1') && list.includes('Cube12x1x1'), 'the parts list: '
+		+ list.split('\n').slice(0, 4).join(' / ') + ' ...');
+	await picture('join-3-parts-list.png');
 	console.log('all steps as expected');
 } finally {
 	try { ws.close(); } catch (e) { /* closing anyway */ }

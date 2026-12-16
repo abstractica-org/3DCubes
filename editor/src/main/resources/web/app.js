@@ -1,7 +1,8 @@
 // The SmartCubes editor's page: a thin 3D view of the structure the server keeps, and the clicks.
 // It fetches /api/structure (every part: its name, mesh id, a 4x4 column-major matrix in mm, and whether it is
 // placed), loads each distinct mesh once from /api/mesh/{id} (GLB), and draws every part as an instance of its mesh.
-// A click picks a part (and the face hit); the buttons and keys send the clicks to the server, which answers with
+// A click picks a part (and the face hit), a shift-click a second part to join it to; the buttons and keys send the
+// clicks to the server, which answers with
 // what changed (parts removed by name, parts added and their meshes, the quick check's problems); the page applies that.
 // Everything that matters is decided in Java. The structure's z is up.
 (function () {
@@ -12,12 +13,17 @@
 	const problemsEl = document.getElementById('problems');
 	const viewEl = document.getElementById('view');
 	const lengthEl = document.getElementById('length');
+	const listEl = document.getElementById('list');
 	const buttons = {
 		add: document.getElementById('add'), turnX: document.getElementById('turnX'),
 		turnY: document.getElementById('turnY'), turnZ: document.getElementById('turnZ'),
 		remove: document.getElementById('remove'), undo: document.getElementById('undo'),
-		check: document.getElementById('check')
+		check: document.getElementById('check'),
+		joinFixed: document.getElementById('joinFixed'), joinTurning: document.getElementById('joinTurning'),
+		joinBearing: document.getElementById('joinBearing'),
+		parts: document.getElementById('parts'), save: document.getElementById('save')
 	};
+	const SECOND_COLOUR = new THREE.Color(0xff8fd0);   // the part shift-clicked to join to: pink
 
 	// Colours by the kind of part, from the made part's name.
 	function colourOf(partName) {
@@ -70,6 +76,7 @@
 	let parts = new Map();            // name -> { name, mesh, matrix, placed }
 	let drawn = [];                   // the InstancedMeshes in the scene
 	let picked = null;                // { name, point: [x, y, z] or null, ray: the view direction, or null }
+	let second = null;                // the part to join the picked one to: { name, point }, or null
 	let canUndo = false;
 	let busy = false;
 
@@ -111,7 +118,8 @@
 			colour.setHex(colourOf(partOfMesh[id]));
 			list.forEach(function (p, i) {
 				mesh.setMatrixAt(i, matrix.fromArray(p.matrix));
-				mesh.setColorAt(i, picked && picked.name === p.name ? PICKED_COLOUR : colour);
+				mesh.setColorAt(i, picked && picked.name === p.name ? PICKED_COLOUR
+					: second && second.name === p.name ? SECOND_COLOUR : colour);
 			});
 			mesh.instanceMatrix.needsUpdate = true;
 			mesh.instanceColor.needsUpdate = true;
@@ -177,19 +185,34 @@
 	function updateButtons() {
 		const placed = picked && parts.has(picked.name) && parts.get(picked.name).placed;
 		buttons.add.disabled = busy || !placed || !picked.ray;
-		buttons.turnX.disabled = buttons.turnY.disabled = buttons.turnZ.disabled = buttons.remove.disabled = busy || !placed;
+		buttons.turnX.disabled = buttons.turnY.disabled = buttons.turnZ.disabled = busy || !placed;
+		buttons.remove.disabled = busy || !(placed || isJointPart());
+		buttons.remove.textContent = isJointPart() ? 'Remove joint (Del)' : 'Remove (Del)';
+		const pair = placed && second && parts.has(second.name) && parts.get(second.name).placed;
+		buttons.joinFixed.disabled = buttons.joinTurning.disabled = buttons.joinBearing.disabled = busy || !pair;
 		buttons.undo.disabled = busy || !canUndo;
-		buttons.check.disabled = busy;
+		buttons.check.disabled = buttons.parts.disabled = buttons.save.disabled = busy;
+	}
+
+	// whether the picked part is one of a joint's own parts (named "joint i: ..."), which Delete takes away with its joint
+	function isJointPart() {
+		return !!(picked && parts.has(picked.name) && /^joint \d+: /.test(picked.name));
 	}
 
 	function showPicked() {
+		if (second && (!parts.has(second.name) || !picked || second.name === picked.name)) second = null;
 		if (!picked || !parts.has(picked.name)) {
 			picked = null;
+			second = null;
 			pickedEl.textContent = 'Click a part to pick it.';
 		} else if (!parts.get(picked.name).placed) {
-			pickedEl.textContent = 'Picked: ' + picked.name + ' (it comes with a joint or a plate; pick a bar to change it)';
+			pickedEl.textContent = 'Picked: ' + picked.name + (isJointPart() ? ' (Delete removes its joint)'
+				: ' (it comes with an axle or a plate; pick a bar to change it)');
+		} else if (second) {
+			pickedEl.textContent = 'Picked: ' + picked.name + ', then ' + second.name + ' (join them: F, T or B; ' + second.name + ' is the one that turns)';
 		} else {
-			pickedEl.textContent = 'Picked: ' + picked.name + (picked.ray ? '' : ' (click a face of it to add a bar there)');
+			pickedEl.textContent = 'Picked: ' + picked.name + (picked.ray ? '' : ' (click a face of it to add a bar there)')
+				+ ' (shift-click another part to join it)';
 		}
 		updateButtons();
 	}
@@ -202,15 +225,21 @@
 		if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
 		const rect = renderer.domElement.getBoundingClientRect();
 		const pointer = new THREE.Vector2((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1);
-		pickAt(pointer);
+		pickAt(pointer, e.shiftKey);
 	});
 
-	function pickAt(pointer) {
+	function pickAt(pointer, shift) {
 		raycaster.setFromCamera(pointer, camera);
 		const hit = raycaster.intersectObjects(drawn, false)[0];
-		if (!hit) {
+		if (shift && picked) {
+			// a shift-click picks the second part, to join the picked one to; on nothing, or on the picked part, it lets go of it
+			const name = hit ? hit.object.userData.partNames[hit.instanceId] : null;
+			second = name && name !== picked.name ? { name: name, point: hit.point.toArray() } : null;
+		} else if (!hit) {
 			picked = null;
+			second = null;
 		} else {
+			second = null;
 			// the server finds the face from where this ray went into the part
 			picked = { name: hit.object.userData.partNames[hit.instanceId], point: hit.point.toArray(), ray: raycaster.ray.direction.toArray() };
 		}
@@ -219,8 +248,10 @@
 	}
 
 	// Sends a click and applies the answer: removed names go, added parts come, meshes the page lacks are fetched first.
+	// Answers whether the server did it.
 	async function send(method, path, body) {
-		if (busy) return;
+		if (busy) return false;
+		let done = false;
 		busy = true;
 		updateButtons();
 		statusEl.textContent = 'Working…';
@@ -236,6 +267,9 @@
 			if (!response.ok) throw new Error(answer.error || ('HTTP ' + response.status));
 			if (answer.removed) await applyChange(answer);
 			else if (answer.problems) showProblems(answer.problems, 'Full check');
+			else if (answer.rows) showList('Parts list', answer.text);
+			else if (answer.saved) showList('Saved', answer.saved);
+			done = true;
 		} catch (e) {
 			showProblems([e.message], 'Not done');
 		} finally {
@@ -243,6 +277,12 @@
 			showStatus(structureName);
 			showPicked();
 		}
+		return done;
+	}
+
+	function showList(title, text) {
+		listEl.style.display = 'block';
+		listEl.textContent = title + '\n' + text;
 	}
 
 	async function applyChange(change) {
@@ -259,6 +299,7 @@
 		}
 		const addedPlaced = change.added.filter(function (p) { return p.placed && !gone.has(p.name); });
 		if (addedPlaced.length === 1) picked = { name: addedPlaced[0].name, point: null, ray: null }; // a new bar is picked
+		if (second && change.added.some(function (p) { return p.name === second.name; })) second = null;
 		redraw();
 		showProblems(change.problems, 'Check');
 	}
@@ -273,8 +314,19 @@
 		});
 	});
 	buttons.remove.addEventListener('click', function () {
-		if (picked) send('POST', 'api/remove', { name: picked.name });
+		if (isJointPart()) send('POST', 'api/unjoin', { name: picked.name });
+		else if (picked) send('POST', 'api/remove', { name: picked.name });
 	});
+	[['joinFixed', 'FIXED'], ['joinTurning', 'ROTATING_PLAIN'], ['joinBearing', 'ROTATING_BEARING']].forEach(function (b) {
+		buttons[b[0]].addEventListener('click', async function () {
+			if (!picked || !second) return;
+			const b2 = second;
+			const done = await send('POST', 'api/join', { a: picked.name, b: b2.name, kind: b[1], pointA: picked.point, pointB: b2.point });
+			if (done && second === b2) { second = null; showPicked(); redraw(); } // joined: let go of the second part
+		});
+	});
+	buttons.parts.addEventListener('click', function () { send('GET', 'api/parts'); });
+	buttons.save.addEventListener('click', function () { send('POST', 'api/save'); });
 	buttons.undo.addEventListener('click', function () { send('POST', 'api/undo'); });
 	buttons.check.addEventListener('click', function () { send('GET', 'api/check'); });
 
@@ -283,6 +335,7 @@
 		const key = e.key.toLowerCase();
 		let button = null;
 		if ((e.ctrlKey || e.metaKey) && key === 'z') button = buttons.undo;
+		else if ((e.ctrlKey || e.metaKey) && key === 's') button = buttons.save;
 		else if (e.ctrlKey || e.metaKey || e.altKey) return;
 		else if (key === 'a') button = buttons.add;
 		else if (key === 'x') button = buttons.turnX;
@@ -290,6 +343,9 @@
 		else if (key === 'z') button = buttons.turnZ;
 		else if (key === 'delete' || key === 'backspace') button = buttons.remove;
 		else if (key === 'u') button = buttons.undo;
+		else if (key === 'f') button = buttons.joinFixed;
+		else if (key === 't') button = buttons.joinTurning;
+		else if (key === 'b') button = buttons.joinBearing;
 		if (button) {
 			e.preventDefault();
 			if (!button.disabled) button.click();
@@ -316,16 +372,21 @@
 
 	// For tools/pictures/editor-clicks.mjs, which drives the page headless with real mouse and key events.
 	window.editorTest = {
-		// where the middle of a part's bounding box is drawn, in CSS pixels of the page
-		screenPoint: function (name) {
+		// where a point of a part's bounding box is drawn, in CSS pixels of the page: its middle, or the point at the
+		// fractions [fx, fy, fz] of the box's size from its low corner
+		screenPoint: function (name, at) {
 			const p = parts.get(name);
 			if (!p) return null;
 			const box = geometries[p.mesh].boundingBox.clone().applyMatrix4(new THREE.Matrix4().fromArray(p.matrix));
-			const v = box.getCenter(new THREE.Vector3()).project(camera);
+			const f = at || [0.5, 0.5, 0.5];
+			const v = new THREE.Vector3(box.min.x + f[0] * (box.max.x - box.min.x), box.min.y + f[1] * (box.max.y - box.min.y),
+				box.min.z + f[2] * (box.max.z - box.min.z)).project(camera);
 			const rect = renderer.domElement.getBoundingClientRect();
 			return [rect.left + (v.x + 1) / 2 * rect.width, rect.top + (1 - v.y) / 2 * rect.height];
 		},
 		picked: function () { return picked; },
+		second: function () { return second; },
+		list: function () { return listEl.textContent; },
 		// a part's bounding box in mm, as drawn: [min x, y, z, max x, y, z]
 		box: function (name) {
 			const p = parts.get(name);

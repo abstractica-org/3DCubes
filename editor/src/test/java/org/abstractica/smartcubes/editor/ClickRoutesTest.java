@@ -144,4 +144,37 @@ class ClickRoutesTest
 		assertTrue(check.get("problems").size() > 0);
 		assertTrue(check.get("problems").get(0).asText().contains("overlap"), check.toString());
 	}
+
+	@Test
+	void joinUnjoinSaveAndThePartsList() throws Exception
+	{
+		ok("POST", "/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"ray\":[0,0,-1],\"length\":2}");
+		JsonNode join = ok("POST", "/api/join", "{\"a\":\"upper\",\"b\":\"bar 1\",\"kind\":\"ROTATING_PLAIN\",\"pointA\":[12,12,24],\"pointB\":null}");
+		assertEquals(0, join.get("removed").size());
+		assertTrue(join.get("added").size() > 1, "the joint's clicker and plates");
+		String jointPart = join.get("added").get(0).get("name").asText();
+		assertTrue(jointPart.startsWith("joint 1: "), jointPart);
+		assertEquals(0, join.get("problems").size(), join.toString());
+
+		JsonNode parts = ok("GET", "/api/parts", null);
+		assertTrue(parts.get("text").asText().contains("Cube2x1x1"), parts.toString());
+		assertTrue(parts.get("rows").size() > 2);
+
+		JsonNode saved = ok("POST", "/api/save", null);
+		Path file = Path.of(saved.get("saved").asText());
+		assertTrue(java.nio.file.Files.readString(file).contains("ROTATING_PLAIN"));
+
+		JsonNode unjoin = ok("POST", "/api/unjoin", "{\"name\":\"" + jointPart + "\"}");
+		assertEquals(join.get("added").size(), unjoin.get("removed").size());
+
+		for (String[] bad : new String[][] {
+				{"/api/join", "{\"a\":\"upper\",\"b\":\"bar 1\",\"kind\":\"WELDED\"}"},
+				{"/api/join", "{\"a\":\"upper\",\"b\":\"lower\",\"kind\":\"FIXED\"}"},
+				{"/api/join", "null"},
+				{"/api/unjoin", "{\"name\":\"lower\"}"}})
+		{
+			HttpResponse<byte[]> r = send("POST", bad[0], bad[1]);
+			assertEquals(400, r.statusCode(), bad[1] + ": " + new String(r.body(), StandardCharsets.UTF_8));
+		}
+	}
 }

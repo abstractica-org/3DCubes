@@ -16,6 +16,7 @@
 		#problems ul { margin: 2px 0 0 0; padding-left: 16px; }
 		#problems.bad { color: #a01818; }
 		#status { left: 8px; bottom: 6px; color: #555; }
+		#list { right: 8px; bottom: 6px; max-width: 40%; max-height: 35%; overflow: auto; display: none; white-space: pre; }
 	</style>
 </head>
 <body>
@@ -26,11 +27,17 @@
 	<button id="turnX" title="X: a quarter turn about x, through the part's first cell">Turn x (X)</button>
 	<button id="turnY" title="Y: a quarter turn about y">Turn y (Y)</button>
 	<button id="turnZ" title="Z: a quarter turn about z">Turn z (Z)</button>
-	<button id="remove" title="Delete: remove the picked part, its joints and the plates on it">Remove (Del)</button>
+	<button id="remove" title="Delete: remove the picked part, its joints and the plates on it; on a joint's part, remove that joint">Remove (Del)</button>
+	<button id="joinFixed" title="F: join the picked part to the shift-clicked one, fixed">Join fixed (F)</button>
+	<button id="joinTurning" title="T: join them by a plain turning joint; the shift-clicked part turns">Join turning (T)</button>
+	<button id="joinBearing" title="B: join them by a turning joint on the thrust ball bearing; the shift-clicked part turns">Join on bearing (B)</button>
 	<button id="undo" title="Ctrl+Z or U">Undo (U)</button>
 	<button id="check" title="Every rule, every pair of parts; slow on a big structure">Check all</button>
+	<button id="parts" title="How many of each part the structure needs">Parts list</button>
+	<button id="save" title="Ctrl+S: write the structure to its file">Save (Ctrl+S)</button>
 </div>
 <div id="picked" class="panel">Click a part to pick it.</div>
+<div id="list" class="panel"></div>
 <div id="problems" class="panel"></div>
 <div id="status" class="panel">Loading…</div>
 <!-- three.js release 128 and two of its add-ons (examples/js), MIT licence: three/LICENSE -->
