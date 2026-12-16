@@ -23,8 +23,10 @@ import org.abstractica.smartcubes.structure.StructureFile;
 import org.abstractica.smartcubes.structure.Vec3i;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
@@ -41,6 +43,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The structure the editor keeps, and what the page is sent about it: every placed part with the id of its mesh and its
@@ -101,12 +105,30 @@ public final class EditorStructure
 		show(structure);
 	}
 
-	/** Reads the structure in {@code file} and makes its meshes. */
+	/**
+	 * Reads the structure in {@code file} and makes its meshes. A file that is not there yet, or holds nothing but blanks,
+	 * is a new structure with no parts (at scale 1), written there on the first save; a missing file's folder must exist,
+	 * and a link that leads nowhere is refused.
+	 */
 	public static EditorStructure load(Path file) throws IOException
 	{
 		JavaCSG csg = JavaCSGFactory.createManifold();
+		if (Files.isSymbolicLink(file) && !Files.exists(file))
+		{
+			throw new IOException(file + " is a link that leads nowhere (" + Files.readSymbolicLink(file) + "): saving would replace the link");
+		}
+		if (!Files.exists(file))
+		{
+			Path folder = file.toAbsolutePath().normalize().getParent();
+			if (folder == null || !Files.isDirectory(folder))
+			{
+				throw new IOException("No folder " + folder + " to start a new structure " + file.getFileName() + " in");
+			}
+			return new EditorStructure(file, "", new Structure(1.0), csg);
+		}
 		String text = Files.readString(file);
-		return new EditorStructure(file, leadingComments(text), StructureFile.read(text, csg, ANGULAR_RESOLUTION), csg);
+		Structure s = text.isBlank() ? new Structure(1.0) : StructureFile.read(text, csg, ANGULAR_RESOLUTION);
+		return new EditorStructure(file, leadingComments(text), s, csg);
 	}
 
 	/** The lines before the first that is neither empty nor a {@code #} comment, each ending in a line break; "" when none is a comment. */
@@ -242,6 +264,9 @@ public final class EditorStructure
 	 * out from the face. A brace or a foot is turned by the first of {@link Rotation#all()} that gives it a hole on its first
 	 * cell's face toward the clicked part, looking back at it; refused when none does. Named {@code bar k}, {@code brace k}
 	 * or {@code foot k}, the first free k. It is not joined: joints are picked in a later step.
+	 * <p>
+	 * On a structure with no parts, {@code nextTo} is null (nothing to pick) and the first part goes in cell (0, 0, 0) as
+	 * it is made (a bar or brace along x); with parts, a part to add against must be named.
 	 */
 	public synchronized Change add(String nextTo, double[] point, double[] ray, int length, String part)
 	{
@@ -250,7 +275,6 @@ public final class EditorStructure
 		{
 			throw new IllegalArgumentException("The editor adds a bar, brace or foot, not " + part);
 		}
-		Placement clicked = placedPart(nextTo);
 		if (kind.equals("bar") && (length < 1 || length > LONGEST_BAR))
 		{
 			throw new IllegalArgumentException("A bar is 1 to " + LONGEST_BAR + " cells long, not " + length);
@@ -259,6 +283,23 @@ public final class EditorStructure
 		{
 			throw new IllegalArgumentException("A brace is 2 to " + LONGEST_BRACE + " cells long, as printed, not " + length);
 		}
+		String partName = switch (kind)
+		{
+			case "brace" -> "CrossBrick" + length + "x1x1";
+			case "foot" -> "PrinterStand";
+			default -> "Cube" + length + "x1x1";
+		};
+		if (nextTo == null && structure.placements().isEmpty())
+		{
+			Structure first = structure.copy();
+			first.place(freeName(kind + " "), madeOfName.computeIfAbsent(partName, catalogue::part), Vec3i.ZERO, Rotation.IDENTITY);
+			return change(first);
+		}
+		if (nextTo == null)
+		{
+			throw new IllegalArgumentException("Pick a part to add the " + kind + " against");
+		}
+		Placement clicked = placedPart(nextTo);
 		Vec3i cellHit;
 		Direction out;
 		if (BAR.matcher(clicked.part().name()).matches())
@@ -286,12 +327,6 @@ public final class EditorStructure
 			out = face.out();
 		}
 		Vec3i at = cellHit.plus(Vec3i.of(out).times(2));
-		String partName = switch (kind)
-		{
-			case "brace" -> "CrossBrick" + length + "x1x1";
-			case "foot" -> "PrinterStand";
-			default -> "Cube" + length + "x1x1";
-		};
 		MadePart made = madeOfName.computeIfAbsent(partName, catalogue::part);
 		String name = freeName(kind + " ");
 		Rotation turn = null;
@@ -745,7 +780,16 @@ public final class EditorStructure
 	 */
 	public synchronized PlatesChange choosePlates()
 	{
-		PlateChooser.Choice choice = new PlateChooser(structure.copy(), recipes).choose();
+		return addChoice(new PlateChooser(structure.copy(), recipes).choose());
+	}
+
+	/**
+	 * Adds a choice's plates as {@link #choosePlates} does, with its guard: a plate with a tile on a face already covered
+	 * (by a plate there before or one added earlier in the choice), or a corner the joint has already, is left out. Its own
+	 * method so a test can hand it a choice the chooser would not make, and see the guard fire.
+	 */
+	synchronized PlatesChange addChoice(PlateChooser.Choice choice)
+	{
 		Set<Stiffener.Face> covered = coveredFaces(structure);
 		Structure next = structure.copy();
 		int added = 0, leftOut = 0;
@@ -854,7 +898,8 @@ public final class EditorStructure
 	 * Writes the print files ({@link PartsList#save}: one STL per printed part and {@code parts.txt}) into {@code folder}.
 	 * The parts are made again at {@link #PRINT_RESOLUTION} segments a circle, as PartsList says to: the structure is
 	 * read back from its file text at that resolution. A folder with a path component named {@code FinalParts} (the print
-	 * projects') is refused, also when a link leads there.
+	 * projects') is refused, also when a link leads there; so is a folder whose {@code parts.txt} is a link (the list would
+	 * be written through it). An STL file there that is a link is replaced by the file, the link's target left alone.
 	 */
 	public synchronized PrintView printFiles(Path folder) throws IOException
 	{
@@ -878,11 +923,53 @@ public final class EditorStructure
 				}
 			}
 		}
+		if (Files.isSymbolicLink(where.resolve("parts.txt")))
+		{
+			throw new IllegalArgumentException("Not into " + folder + ": its parts.txt is a link, and the list would be written through it");
+		}
 		Structure fine = StructureFile.read(StructureFile.text(structure), csg, PRINT_RESOLUTION);
 		PartsList list = PartsList.of(fine, new JointRecipes(csg, fine.scale(), PRINT_RESOLUTION));
+		List<String> earlier = earlierPrint(where);
 		List<Path> stls = list.save(csg, where);
-		return new PrintView(where.toString(), stls.size(), stls.stream().map(p -> p.getFileName().toString()).toList());
+		List<String> files = stls.stream().map(p -> p.getFileName().toString()).toList();
+		List<String> removed = new ArrayList<>();
+		for (String stl : earlier)
+		{
+			Path old = where.resolve(stl);
+			if (!files.contains(stl) && where.equals(old.getParent()) && Files.isRegularFile(old, LinkOption.NOFOLLOW_LINKS))
+			{
+				Files.delete(old);
+				removed.add(stl);
+			}
+		}
+		return new PrintView(where.toString(), stls.size(), files, removed);
 	}
+
+	/**
+	 * The STL files an earlier print wrote into {@code folder}: one {@code <name>.stl} for each {@code "<count> x <name>"}
+	 * line of the {@code parts.txt} there ({@link PartsList#text}), none when there is no such file. Only these may be
+	 * removed on printing again: anything else in the folder is the user's.
+	 */
+	private static List<String> earlierPrint(Path folder) throws IOException
+	{
+		Path list = folder.resolve("parts.txt");
+		if (!Files.isRegularFile(list))
+		{
+			return List.of();
+		}
+		List<String> stls = new ArrayList<>();
+		for (String line : Files.readAllLines(list, StandardCharsets.ISO_8859_1)) // any bytes read: a list not in UTF-8 names nothing printable, it does not stop printing
+		{
+			Matcher m = PARTS_LINE.matcher(line);
+			if (m.matches())
+			{
+				stls.add(m.group(1) + ".stl");
+			}
+		}
+		return stls;
+	}
+
+	private static final Pattern PARTS_LINE = Pattern.compile("\\d+ x (.+)");
 
 	/**
 	 * Where each link on the way to {@code where} says it leads, followed link by link (at most 40), also when it leads
@@ -912,8 +999,11 @@ public final class EditorStructure
 		return Path.of("print", view().name());
 	}
 
-	/** Where the print files went, how many STLs, and their file names. */
-	public record PrintView(String folder, int stls, List<String> files)
+	/**
+	 * Where the print files went, how many STLs, their file names, and the STLs of an earlier print into the same folder
+	 * that this one no longer needs, removed.
+	 */
+	public record PrintView(String folder, int stls, List<String> files, List<String> oldFilesRemoved)
 	{
 	}
 

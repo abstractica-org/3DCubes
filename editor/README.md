@@ -36,7 +36,8 @@ Click a part to pick it (yellow). Then:
   lines (`#`) at the top of the file are kept; comments further down are not.
 - **Parts list**: how many of each part the structure needs, bottom right.
 - **Print files**: one STL per printed part, made fine (128 segments a circle), and `parts.txt`, written into
-  `print/<structure name>/` under the folder the server runs in (`editor/print/`, which git ignores).
+  `print/<structure name>/` under the folder the server runs in (`editor/print/`, which git ignores). Printing
+  again removes the STLs the earlier print's `parts.txt` names that are no longer needed, and nothing else.
 - **Check all**: every rule and every pair of parts (about 10 s for the printer stand). After each
   click a quicker check runs by itself, measuring overlaps only for the parts that changed.
 
@@ -49,7 +50,7 @@ From the repository root (Java 22 or newer, Maven):
 
 ```bash
 mvn -q -o install -pl SmartCubes -DskipTests   # put the parts library in ~/.m2 (no 20-minute test run)
-mvn -o verify -pl editor                        # build the editor and run its tests only (51 tests, ~55 s)
+mvn -o verify -pl editor                        # build the editor and run its tests only (71 tests, a few minutes)
 ```
 
 Drop `-o` the first time, to download the dependencies. Re-run the first line after any change
@@ -67,6 +68,8 @@ java --enable-native-access=ALL-UNNAMED -cp target/classes:$(cat target/classpat
 
 By default it shows `../SmartCubes/structures/printer-stand.txt` on port 7070:
 open http://localhost:7070/. Drag to turn the view, right-drag to move it, scroll to zoom.
+To start from nothing, name a file that is not there yet (or an empty one): the editor opens an empty structure, A adds
+the first part (bar, brace or foot) with nothing picked, and the first save writes the file.
 It answers only its own page on this machine: a request naming another host, or sent from another site's page, gets 403.
 
 ## What is where
@@ -86,4 +89,5 @@ full check, `POST /api/save`, `GET /api/parts` the parts list, `POST /api/print`
 (Node 22 and Playwright's `chrome-headless-shell`, no npm), checks each step and saves the
 `clicks-*.png` pictures in `docs/pictures/editor/`; `tools/pictures/editor-plates.mjs` does the same for the
 plates and print files on a small cross (`plates-*.png`); `tools/pictures/editor-add-parts.mjs` adds a foot on a
-small upright and a bar against it (`add-foot.png`, `add-against-foot.png`).
+small upright and a bar against it (`add-foot.png`, `add-against-foot.png`); `tools/pictures/editor-new.mjs`
+starts from a file not there yet (`new-*.png`).

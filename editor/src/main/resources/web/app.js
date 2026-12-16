@@ -187,7 +187,7 @@
 
 	function updateButtons() {
 		const placed = picked && parts.has(picked.name) && parts.get(picked.name).placed;
-		buttons.add.disabled = busy || !placed || !picked.ray;
+		buttons.add.disabled = busy || (parts.size > 0 && (!placed || !picked.ray)); // on an empty structure A adds the first part
 		buttons.turnX.disabled = buttons.turnY.disabled = buttons.turnZ.disabled = busy || !placed;
 		buttons.remove.disabled = busy || !(placed || isJointPart() || isPlatePart());
 		buttons.remove.textContent = isStiffenerPart() ? 'Remove stiffener (Del)' : isJointPart() ? 'Remove joint (Del)'
@@ -220,7 +220,7 @@
 		if (!picked || !parts.has(picked.name)) {
 			picked = null;
 			second = null;
-			pickedEl.textContent = 'Click a part to pick it.';
+			pickedEl.textContent = parts.size === 0 ? 'An empty structure: A adds the first ' + partKindEl.value + '.' : 'Click a part to pick it.';
 		} else if (!parts.get(picked.name).placed) {
 			pickedEl.textContent = 'Picked: ' + picked.name
 				+ (isStiffenerPart() ? ' (Delete removes this stiffening plate; P adds another)'
@@ -298,7 +298,8 @@
 			if (!response.ok) throw new Error(answer.error || ('HTTP ' + response.status));
 			if (answer.change) await showPlates(answer);
 			else if (answer.removed) await applyChange(answer);
-			else if (answer.stls !== undefined) showList('Print files', answer.stls + ' STL files and parts.txt in ' + answer.folder);
+			else if (answer.stls !== undefined) showList('Print files', answer.stls + ' STL files and parts.txt in ' + answer.folder
+				+ (answer.oldFilesRemoved.length ? '\nRemoved, from an earlier print and no longer needed: ' + answer.oldFilesRemoved.join(', ') : ''));
 			else if (answer.problems) showProblems(answer.problems, 'Full check');
 			else if (answer.rows) showList('Parts list', answer.text);
 			else if (answer.saved) showList('Saved', answer.saved);
@@ -320,6 +321,7 @@
 	}
 
 	async function applyChange(change) {
+		const wasEmpty = parts.size === 0;
 		await loadMeshes(change.meshes);
 		const gone = new Set(change.removed);
 		const next = new Map();
@@ -340,6 +342,7 @@
 		if (addedPlaced.length === 1) picked = { name: addedPlaced[0].name, point: null, ray: null }; // a new bar is picked
 		if (second && change.added.some(function (p) { return p.name === second.name; })) second = null;
 		redraw();
+		if (wasEmpty && parts.size > 0) frame(boundingBox()); // the first part: the camera looks at it
 		showProblems(change.problems, 'Check');
 	}
 
@@ -355,6 +358,10 @@
 	}
 
 	buttons.add.addEventListener('click', function () {
+		if (parts.size === 0) {
+			send('POST', 'api/add', { nextTo: null, length: Number(lengthEl.value), part: partKindEl.value });
+			return;
+		}
 		if (!picked || !picked.ray) return;
 		send('POST', 'api/add', { nextTo: picked.name, point: picked.point, ray: picked.ray, length: Number(lengthEl.value), part: partKindEl.value });
 	});

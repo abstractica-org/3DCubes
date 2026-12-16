@@ -9,6 +9,7 @@ import org.abstractica.smartcubes.structure.Joint;
 import org.abstractica.smartcubes.structure.JointKind;
 import org.abstractica.smartcubes.structure.JointRecipes;
 import org.abstractica.smartcubes.structure.PartsList;
+import org.abstractica.smartcubes.structure.PlateChooser;
 import org.abstractica.smartcubes.structure.Rotation;
 import org.abstractica.smartcubes.structure.Stiffener;
 import org.abstractica.smartcubes.structure.Structure;
@@ -168,6 +169,70 @@ class PlatesTest
 		EditorStructure.PlatesChange none = s.choosePlates();
 		assertEquals(0, none.added());
 		assertEquals(List.of(), none.bare());
+	}
+
+	/**
+	 * The editor's own guard, which the chooser never needs (it offers nothing on a covered face): handed a choice with every
+	 * plate twice, it adds each once and leaves the second out; handed the same choice again, it adds nothing, pushes no undo
+	 * step and changes nothing.
+	 */
+	@Test
+	void theGuardLeavesOutAPlateOnAFaceAlreadyCovered() throws Exception
+	{
+		EditorStructure e = endToEnd();
+		JointRecipes recipes = new JointRecipes(CSG, 1.0, EditorStructure.ANGULAR_RESOLUTION);
+		PlateChooser.Choice choice = new PlateChooser(e.structure(), recipes).choose();
+		assertEquals(4, choice.chosen().size());
+		List<PlateChooser.Candidate> twice = new ArrayList<>(choice.chosen());
+		twice.addAll(choice.chosen());
+
+		EditorStructure.PlatesChange p = e.addChoice(new PlateChooser.Choice(twice, List.of(), 0, 0, 0));
+		assertEquals(4, p.added());
+		assertEquals(4, p.leftOut(), "each plate's second copy lies on its own first copy's faces");
+		assertEquals(List.of(), p.bare());
+		assertEquals(4, e.structure().plates().size());
+		List<Stiffener.Face> faces = tileFaces(e.structure());
+		assertEquals(new HashSet<>(faces).size(), faces.size(), "no face is covered twice");
+
+		String plated = StructureFile.text(e.structure());
+		EditorStructure.PlatesChange again = e.addChoice(choice);
+		assertEquals(0, again.added());
+		assertEquals(4, again.leftOut(), "every plate lies on a plate already there");
+		assertEquals(List.of(), again.bare(), "the joint is plated by the plates already there");
+		assertEquals(List.of(), again.change().added());
+		assertEquals(plated, StructureFile.text(e.structure()));
+		e.undo();
+		assertFalse(e.view().canUndo(), "the second choice pushed no undo step");
+	}
+
+	/**
+	 * A corner the joint has already (added by the guard's own first pass), handed to it again, is left out; the joint keeps
+	 * its one corner. Its tiles lie on faces the first copy covers, so the face check catches it: the guard's second clause
+	 * (a corner the joint has already) is subsumed by the face check and this test does not tell it apart.
+	 */
+	@Test
+	void theGuardLeavesOutACornerTheJointHasAlready() throws Exception
+	{
+		// a 4-long bar and a 4-long upright on its end: the chooser offers corners there (PlateChooserTest)
+		BasicBricks bricks = new BasicBricks(CSG, 1.0, EditorStructure.ANGULAR_RESOLUTION);
+		Structure s = new Structure(1.0);
+		s.place("bar", bricks.bar(4, 1, 1), Vec3i.ZERO, Rotation.IDENTITY);
+		s.place("up", bricks.bar(1, 1, 4), new Vec3i(0, 0, 2), Rotation.IDENTITY);
+		s.join("bar", "up", Vec3i.ZERO, Direction.Z_PLUS, JointKind.FIXED);
+		EditorStructure e = load(s, "corner.txt");
+		JointRecipes recipes = new JointRecipes(CSG, 1.0, EditorStructure.ANGULAR_RESOLUTION);
+		PlateChooser.Candidate corner = new PlateChooser(e.structure(), recipes).candidates().stream()
+				.filter(c -> c.plate() == null && c.joint() == 0).findFirst().orElseThrow();
+		PlateChooser.Choice one = new PlateChooser.Choice(List.of(corner), List.of(), 0, 0, 0);
+
+		assertEquals(1, e.addChoice(one).added());
+		List<Stiffener> had = e.structure().joints().get(0).stiffeners();
+		assertEquals(List.of(corner.stiffener()), had);
+
+		EditorStructure.PlatesChange p = e.addChoice(one);
+		assertEquals(0, p.added());
+		assertEquals(1, p.leftOut());
+		assertEquals(had, e.structure().joints().get(0).stiffeners());
 	}
 
 	@Test
@@ -339,6 +404,91 @@ class PlatesTest
 		{
 			assertTrue(Files.size(folder.resolve(stl)) > Files.size(coarse.resolve(stl)), stl + " is finer than at 32");
 		}
+	}
+
+	/**
+	 * Printing again into the same folder removes the STLs of the earlier print (those its parts.txt names) that this print
+	 * no longer writes, and nothing else: not the user's own files, not a file parts.txt names outside the folder, not a link.
+	 */
+	@Test
+	void printingAgainRemovesOnlyTheEarlierPrintsFilesNoLongerNeeded() throws Exception
+	{
+		EditorStructure e = endToEnd();
+		e.choosePlates();
+		Path folder = dir.resolve("print");
+		EditorStructure.PrintView first = e.printFiles(folder);
+		assertTrue(first.files().contains("LongPlate2_el.stl"));
+		assertEquals(List.of(), first.oldFilesRemoved());
+		Files.writeString(folder.resolve("mine.stl"), "the user's own");
+		Files.writeString(folder.resolve("notes.txt"), "the user's own");
+
+		e.undo(); // the plates go
+		EditorStructure.PrintView second = e.printFiles(folder);
+		assertFalse(second.files().contains("LongPlate2_el.stl"));
+		List<String> gone = first.files().stream().filter(f -> !second.files().contains(f)).toList();
+		assertTrue(gone.contains("LongPlate2_el.stl"), gone.toString());
+		assertEquals(gone, second.oldFilesRemoved());
+		Set<String> expected = new HashSet<>(second.files());
+		expected.add("mine.stl");
+		expected.add("notes.txt");
+		expected.add("parts.txt");
+		try (Stream<Path> files = Files.list(folder))
+		{
+			assertEquals(expected, files.map(p -> p.getFileName().toString()).collect(Collectors.toSet()));
+		}
+
+		// a parts.txt that names files outside the folder, a link and a folder: none of them goes
+		Path outside = dir.resolve("outside.stl");
+		Files.writeString(outside, "outside");
+		Path target = dir.resolve("target.stl");
+		Files.writeString(target, "target");
+		Files.createSymbolicLink(folder.resolve("linked.stl"), target);
+		Files.createDirectories(folder.resolve("sub.stl"));
+		Files.writeString(folder.resolve("parts.txt"), Files.readString(folder.resolve("parts.txt"))
+				+ "1 x ../outside\n1 x " + outside.toAbsolutePath().toString().replace(".stl", "") + "\n1 x linked\n1 x sub\n");
+		EditorStructure.PrintView third = e.printFiles(folder);
+		assertEquals(List.of(), third.oldFilesRemoved());
+		assertTrue(Files.isRegularFile(outside));
+		assertTrue(Files.isSymbolicLink(folder.resolve("linked.stl")));
+		assertTrue(Files.isRegularFile(target));
+		assertTrue(Files.isDirectory(folder.resolve("sub.stl")));
+		assertTrue(Files.isRegularFile(folder.resolve("mine.stl")));
+
+		// a parts.txt not in UTF-8 does not stop printing
+		Files.write(folder.resolve("parts.txt"), new byte[] {(byte) 0xff, (byte) 0xfe, '\n'});
+		assertEquals(second.files(), e.printFiles(folder).files());
+	}
+
+	/**
+	 * A folder whose parts.txt is a link is refused before anything is written (the list would go through it); an STL that
+	 * is a link is replaced by the file, and the link's target is left as it was.
+	 */
+	@Test
+	void printFilesWriteNothingThroughALink() throws Exception
+	{
+		EditorStructure e = endToEnd();
+		Path elsewhere = dir.resolve("elsewhere.txt");
+		Files.writeString(elsewhere, "not a parts list");
+		Path folder = dir.resolve("linked");
+		Files.createDirectories(folder);
+		Files.createSymbolicLink(folder.resolve("parts.txt"), elsewhere);
+		IllegalArgumentException x = assertThrows(IllegalArgumentException.class, () -> e.printFiles(folder));
+		assertTrue(x.getMessage().contains("parts.txt is a link"), x.getMessage());
+		assertEquals("not a parts list", Files.readString(elsewhere));
+		try (Stream<Path> files = Files.list(folder))
+		{
+			assertEquals(1, files.count(), "nothing written");
+		}
+
+		Path target = dir.resolve("target.stl");
+		Files.writeString(target, "the user's");
+		Path other = dir.resolve("other");
+		Files.createDirectories(other);
+		Files.createSymbolicLink(other.resolve("Cube3x1x1.stl"), target);
+		e.printFiles(other);
+		assertFalse(Files.isSymbolicLink(other.resolve("Cube3x1x1.stl")));
+		assertTrue(Files.size(other.resolve("Cube3x1x1.stl")) > 84);
+		assertEquals("the user's", Files.readString(target));
 	}
 
 	@Test

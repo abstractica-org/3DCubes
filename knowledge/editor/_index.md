@@ -30,7 +30,7 @@ From the repo root: `mvn -q -o install -pl SmartCubes -DskipTests` (the library 
 - `POST /api/save`: writes the structure to the file it was loaded from (atomically, its leading `#` lines kept), answers `{saved: <file>}`. `GET /api/parts`: `{rows: [{part, count, bought}], jointsWithoutAxle, text}`.
 - `POST /api/stiffen {name}` (a fixed joint's part) and `POST /api/unplate {name}` (a `plate k: …` part): `Change`s (run 29). `/api/unjoin` on a part of one of a joint's stiffening plates removes only that plate.
 - `POST /api/plates`: `{change: Change, added, leftOut, bare: [{joint, a, b, why}]}`; a wrapper, not a `Change` with more fields, so every other click's answer stays as it was. With nothing to add, `change` has empty lists and no undo step is pushed.
-- `POST /api/print {folder?}` (body optional): `{folder, stls, files}`; default folder `print/<name>` under the server's working directory (`editor/print/`, git-ignored); a folder with a component named `FinalParts` (any case) is 400.
+- `POST /api/print {folder?}` (body optional): `{folder, stls, files, oldFilesRemoved}` (since run 32: an earlier print's STLs no longer needed, removed; a folder whose `parts.txt` is a link is 400); default folder `print/<name>` under the server's working directory (`editor/print/`, git-ignored); a folder with a component named `FinalParts` (any case) is 400.
 
 How each click works and what it answers: `clicks/`.
 
