@@ -1,10 +1,13 @@
 package org.abstractica.smartcubes.editor;
 
+import com.fasterxml.jackson.core.JacksonException;
 import io.javalin.Javalin;
+import io.javalin.http.BadRequestResponse;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.staticfiles.Location;
 
 import java.nio.file.Path;
+import java.util.Map;
 
 /**
  * The editor's web server (PLAN.md phase 9; decisions/2026-12-15-what-should-the-editor-s-server-be-built.md): it keeps
@@ -12,7 +15,12 @@ import java.nio.file.Path;
  * <ul>
  * <li>{@code GET /} the page, from {@code src/main/resources/web/} (three.js r128 under {@code /three/});</li>
  * <li>{@code GET /api/structure} the placed parts, as JSON ({@link EditorStructure.View});</li>
- * <li>{@code GET /api/mesh/{id}} one made part's shape, as a GLB file, made once when the structure was loaded.</li>
+ * <li>{@code GET /api/mesh/{id}} one made part's shape, as a GLB file, made once;</li>
+ * <li>{@code POST /api/add} {@code {"nextTo", "point", "ray", "length"}}, {@code POST /api/turn}
+ * {@code {"name", "axis"}}, {@code POST /api/remove} {@code {"name"}} and {@code POST /api/undo}: the clicks, each
+ * answered with what changed ({@link EditorStructure.Change}); a click that cannot be done answers 400 (409 for undo
+ * with nothing to undo) with {@code {"error"}} and changes nothing;</li>
+ * <li>{@code GET /api/check} the full check, {@code {"problems"}} (about 10 s for the printer stand).</li>
  * </ul>
  * Run from {@code editor/}: {@code EditorServer [structure file] [port]}, by default
  * {@code ../SmartCubes/structures/printer-stand.txt} on port 7070, then open http://localhost:7070/.
@@ -42,6 +50,36 @@ public final class EditorServer
 				}
 				ctx.contentType("model/gltf-binary").result(glb);
 			});
+			config.routes.post("/api/add", ctx ->
+			{
+				AddClick c = body(ctx, AddClick.class);
+				if (c.length() != Math.rint(c.length()))
+				{
+					throw new IllegalArgumentException("A bar is a whole number of cells long, not " + c.length());
+				}
+				ctx.json(structure.add(c.nextTo(), c.point(), c.ray(), (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, c.length()))));
+			});
+			config.routes.post("/api/turn", ctx ->
+			{
+				TurnClick c = body(ctx, TurnClick.class);
+				ctx.json(structure.turn(c.name(), c.axis()));
+			});
+			config.routes.post("/api/remove", ctx -> ctx.json(structure.remove(body(ctx, RemoveClick.class).name())));
+			config.routes.post("/api/undo", ctx -> ctx.json(structure.undo()));
+			config.routes.get("/api/check", ctx -> ctx.json(Map.of("problems", structure.checkAll())));
+			config.routes.exception(IllegalArgumentException.class,
+					(e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("error", String.valueOf(e.getMessage()))));
+			config.routes.exception(EditorStructure.NothingToUndo.class,
+					(e, ctx) -> ctx.status(HttpStatus.CONFLICT).json(Map.of("error", String.valueOf(e.getMessage()))));
+			config.routes.exception(JacksonException.class, // a click's body that is not the JSON it should be
+					(e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("error", "Not a click: " + e.getOriginalMessage())));
+			config.routes.exception(BadRequestResponse.class,
+					(e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("error", String.valueOf(e.getMessage()))));
+			config.routes.exception(Exception.class, (e, ctx) ->
+			{
+				e.printStackTrace();
+				ctx.status(HttpStatus.INTERNAL_SERVER_ERROR).json(Map.of("error", "The server failed: " + e));
+			});
 		});
 	}
 
@@ -65,6 +103,38 @@ public final class EditorServer
 	public EditorStructure structure()
 	{
 		return structure;
+	}
+
+	/** A click's body; JSON {@code null} is no click. */
+	private static <T> T body(io.javalin.http.Context ctx, Class<T> type)
+	{
+		T body;
+		try
+		{
+			body = ctx.bodyAsClass(type);
+		}
+		catch (NullPointerException e) // Javalin's own check on a body of JSON null
+		{
+			body = null;
+		}
+		if (body == null)
+		{
+			throw new IllegalArgumentException("No click in the request");
+		}
+		return body;
+	}
+
+	/** A bar to add against a face of {@code nextTo}: see {@link EditorStructure#add}. */
+	public record AddClick(String nextTo, double[] point, double[] ray, double length)
+	{
+	}
+
+	public record TurnClick(String name, String axis)
+	{
+	}
+
+	public record RemoveClick(String name)
+	{
 	}
 
 	public static void main(String[] args) throws Exception

@@ -566,6 +566,17 @@ public final class Structure
 	/** What is wrong with the structure, one line each; empty when nothing is. */
 	public List<String> check(JointRecipes recipes)
 	{
+		return check(recipes, null);
+	}
+
+	/**
+	 * {@link #check(JointRecipes)}, measuring only the overlaps of pairs with a part named in {@code changed} (every pair
+	 * when it is null): the editor's check after one click, which cannot have made an overlap between two parts it did not
+	 * touch. Everything else is checked in full. Overlaps are the slow part: about 10 s for the printer stand, against
+	 * about half a second for one part's.
+	 */
+	public List<String> check(JointRecipes recipes, Set<String> changed)
+	{
 		List<String> problems = new ArrayList<>(jointProblems());
 		if (!problems.isEmpty())
 		{
@@ -593,7 +604,7 @@ public final class Structure
 						+ ") cannot turn: it is in a loop of turning joints that locks");
 			}
 		}
-		problems.addAll(overlaps(recipes));
+		problems.addAll(overlaps(recipes, changed));
 		return problems;
 	}
 
