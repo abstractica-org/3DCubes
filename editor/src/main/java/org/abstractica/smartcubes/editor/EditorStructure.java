@@ -15,6 +15,7 @@ import org.abstractica.smartcubes.structure.PartsList;
 import org.abstractica.smartcubes.structure.PartCatalogue;
 import org.abstractica.smartcubes.structure.PlacedPart;
 import org.abstractica.smartcubes.structure.Placement;
+import org.abstractica.smartcubes.structure.PlateChooser;
 import org.abstractica.smartcubes.structure.Rotation;
 import org.abstractica.smartcubes.structure.Stiffener;
 import org.abstractica.smartcubes.structure.Structure;
@@ -22,11 +23,15 @@ import org.abstractica.smartcubes.structure.StructureFile;
 import org.abstractica.smartcubes.structure.Vec3i;
 
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -63,7 +68,12 @@ public final class EditorStructure
 	/** How many clicks can be undone. */
 	public static final int UNDO_DEPTH = 200;
 
+	/** Print files are made at this many segments a circle (PartsList: make the structure at 128 to print it). */
+	public static final int PRINT_RESOLUTION = 128;
+
 	private final Path file;
+	/** The file's leading comment lines (and blank lines among them), written back first on save: StructureFile skips them. */
+	private final String leadingComments;
 	private final JavaCSG csg;
 	private final JointRecipes recipes;
 	private final PartCatalogue catalogue;
@@ -77,9 +87,10 @@ public final class EditorStructure
 	private List<PlacedPart> parts;
 	private List<PartView> partViews;
 
-	private EditorStructure(Path file, Structure structure, JavaCSG csg)
+	private EditorStructure(Path file, String leadingComments, Structure structure, JavaCSG csg)
 	{
 		this.file = file;
+		this.leadingComments = leadingComments;
 		this.csg = csg;
 		this.recipes = new JointRecipes(csg, structure.scale(), ANGULAR_RESOLUTION);
 		this.catalogue = new PartCatalogue(csg, structure.scale(), ANGULAR_RESOLUTION);
@@ -94,7 +105,26 @@ public final class EditorStructure
 	public static EditorStructure load(Path file) throws IOException
 	{
 		JavaCSG csg = JavaCSGFactory.createManifold();
-		return new EditorStructure(file, StructureFile.load(file, csg, ANGULAR_RESOLUTION), csg);
+		String text = Files.readString(file);
+		return new EditorStructure(file, leadingComments(text), StructureFile.read(text, csg, ANGULAR_RESOLUTION), csg);
+	}
+
+	/** The lines before the first that is neither empty nor a {@code #} comment, each ending in a line break; "" when none is a comment. */
+	static String leadingComments(String text)
+	{
+		StringBuilder sb = new StringBuilder();
+		boolean any = false;
+		for (String line : text.split("\n", -1))
+		{
+			String l = line.strip();
+			if (!l.isEmpty() && !l.startsWith("#"))
+			{
+				break;
+			}
+			any |= l.startsWith("#");
+			sb.append(line.endsWith("\r") ? line.substring(0, line.length() - 1) : line).append('\n');
+		}
+		return any ? sb.toString() : "";
 	}
 
 	/** Makes {@code s} the structure shown: its parts, their views, and a mesh for each new shape. */
@@ -469,12 +499,13 @@ public final class EditorStructure
 
 	/**
 	 * Removes the joint whose part {@code partName} is (a name {@code "joint i: ..."}, as {@link #parts()} names them), with
-	 * its clickers, plates and stiffening plates; an axle that ran through it goes or shortens with it.
+	 * its clickers, plates and stiffening plates; an axle that ran through it goes or shortens with it. A part of one of the
+	 * joint's stiffening plates (the plate, or a base clicker through one of its tiles) removes only that stiffener
+	 * ({@link #stiffenerOf}).
 	 */
 	public synchronized Change unjoin(String partName)
 	{
-		java.util.regex.Matcher m = java.util.regex.Pattern.compile("joint (\\d+): .*").matcher(partName == null ? "" : partName);
-		int i = m.matches() ? Integer.parseInt(m.group(1)) : -1;
+		int i = numberIn(partName, "joint");
 		boolean known = parts.stream().anyMatch(p -> p.name().equals(partName));
 		if (i < 0 || i >= structure.joints().size() || !known)
 		{
@@ -482,13 +513,278 @@ public final class EditorStructure
 					+ (partName.matches("axle \\d+: .*") ? ": an axle comes with its bearing joints; remove one of them" : ""));
 		}
 		Joint gone = structure.joints().get(i);
+		int k = stiffenerOf(i, partName);
+		if (k >= 0)
+		{
+			List<Stiffener> kept = new ArrayList<>(gone.stiffeners());
+			kept.remove(k);
+			Joint less = new Joint(gone.a(), gone.b(), gone.cell(), gone.toward(), gone.kind(), kept);
+			return change(rebuiltMapping(p -> p, j -> j == gone ? less : j, f -> true));
+		}
 		return change(rebuilt(p -> p, j -> j != gone, f -> true));
 	}
 
-	/** Writes the structure to the file it was loaded from ({@link StructureFile}); returns that file. */
+	/**
+	 * The number n in a name {@code "<word> n: ..."}, or -1 when the name is not one (or the number is too large to be
+	 * one).
+	 */
+	private static int numberIn(String partName, String word)
+	{
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile(word + " (\\d{1,9}): .*").matcher(partName == null ? "" : partName);
+		return m.matches() ? Integer.parseInt(m.group(1)) : -1;
+	}
+
+	/**
+	 * Which of joint {@code i}'s stiffeners the part {@code partName} belongs to, or -1 for the joint's own parts. Told
+	 * apart by what the joint has without each stiffener: the names of joint i's parts now, less those it has with that
+	 * stiffener left out, counted as a multiset, are that stiffener's parts. Not by the names' words: a part name is free
+	 * text, so "joint 0: base clicker at ..." could also be a joint's own plate on a part so named.
+	 */
+	private int stiffenerOf(int i, String partName)
+	{
+		Joint j = structure.joints().get(i);
+		Map<String, Integer> now = countNames(structure.jointParts(i, recipes));
+		for (int k = 0; k < j.stiffeners().size(); k++)
+		{
+			List<Stiffener> kept = new ArrayList<>(j.stiffeners());
+			kept.remove(k);
+			Joint less = new Joint(j.a(), j.b(), j.cell(), j.toward(), j.kind(), kept);
+			Map<String, Integer> without = countNames(rebuiltMapping(p -> p, o -> o == j ? less : o, f -> true).jointParts(i, recipes));
+			if (now.getOrDefault(partName, 0) > without.getOrDefault(partName, 0))
+			{
+				return k;
+			}
+		}
+		return -1;
+	}
+
+	private static Map<String, Integer> countNames(List<PlacedPart> parts)
+	{
+		Map<String, Integer> count = new HashMap<>();
+		for (PlacedPart p : parts)
+		{
+			count.merge(p.name(), 1, Integer::sum);
+		}
+		return count;
+	}
+
+	/** Removes the flat plate whose part {@code partName} is (a name {@code "plate k: ..."}): the plate and its base clickers. */
+	public synchronized Change removePlate(String partName)
+	{
+		int k = numberIn(partName, "plate");
+		boolean known = parts.stream().anyMatch(p -> p.name().equals(partName));
+		if (k < 0 || k >= structure.plates().size() || !known)
+		{
+			throw new IllegalArgumentException(partName == null ? "No part named" : partName + " is not a part of a flat plate");
+		}
+		FlatPlate gone = structure.plates().get(k);
+		return change(rebuilt(p -> p, j -> true, f -> f != gone));
+	}
+
+	/**
+	 * Adds to the fixed joint whose part {@code partName} is (a {@code "joint i: ..."} part) the first stiffening plate of
+	 * {@link Structure#stiffenersThatFit} it does not have yet. Refused for a turning joint (a plate would hold it still)
+	 * and when none fits.
+	 */
+	public synchronized Change stiffen(String partName)
+	{
+		int i = numberIn(partName, "joint");
+		boolean known = parts.stream().anyMatch(p -> p.name().equals(partName));
+		if (i < 0 || i >= structure.joints().size() || !known)
+		{
+			throw new IllegalArgumentException(partName == null ? "No part named" : "Pick a part of a fixed joint to stiffen it, not " + partName);
+		}
+		Joint j = structure.joints().get(i);
+		if (j.rotating())
+		{
+			throw new IllegalArgumentException("Joint " + i + " (" + j.a() + " to " + j.b() + ") turns (" + j.kind()
+					+ "): a stiffening plate would hold it still");
+		}
+		for (Stiffener s : structure.stiffenersThatFit(i, recipes))
+		{
+			if (!j.stiffeners().contains(s))
+			{
+				Structure next = structure.copy();
+				next.stiffen(i, s);
+				return change(next);
+			}
+		}
+		throw new IllegalArgumentException("No more stiffening plates fit at joint " + i + " (" + j.a() + " to " + j.b() + ")");
+	}
+
+	/**
+	 * Chooses the structure's plates ({@link PlateChooser}) and adds them, one undo step. The chooser measures its candidates
+	 * against the structure as it stands, plates included: one whose tile lies on a face a plate covers already adds a
+	 * joint problem, and one that overlaps a plate there overlaps, so neither is offered. As a guard, a chosen plate with a
+	 * tile on a face already covered, or a corner the joint has already, is left out all the same (counted in
+	 * {@link PlatesChange#leftOut}). The bare joints are the fixed ones with no plate after it, old or new, and why. Slow on a
+	 * big structure: a cross about 3 s, the printer stand from bare nearly two minutes.
+	 */
+	public synchronized PlatesChange choosePlates()
+	{
+		PlateChooser.Choice choice = new PlateChooser(structure.copy(), recipes).choose();
+		Set<Stiffener.Face> covered = coveredFaces(structure);
+		Structure next = structure.copy();
+		int added = 0, leftOut = 0;
+		for (PlateChooser.Candidate c : choice.chosen())
+		{
+			List<Stiffener.Tile> tiles = c.plate() != null ? c.plate().tiles() : c.stiffener().tiles(next.joints().get(c.joint()));
+			boolean twice = tiles.stream().anyMatch(t -> covered.contains(t.face()))
+					|| (c.stiffener() != null && next.joints().get(c.joint()).stiffeners().contains(c.stiffener()));
+			if (twice)
+			{
+				leftOut++;
+				continue;
+			}
+			tiles.forEach(t -> covered.add(t.face()));
+			if (c.plate() != null)
+			{
+				next.addPlate(c.plate());
+			}
+			else
+			{
+				next.stiffen(c.joint(), c.stiffener());
+			}
+			added++;
+		}
+		Map<Integer, String> why = new HashMap<>();
+		choice.bare().forEach(b -> why.put(b.joint(), b.why()));
+		Set<Integer> plated = platedJoints(next);
+		List<BareJoint> bare = new ArrayList<>();
+		for (int i = 0; i < next.joints().size(); i++)
+		{
+			Joint j = next.joints().get(i);
+			if (!j.rotating() && !plated.contains(i))
+			{
+				bare.add(new BareJoint(i, j.a(), j.b(), why.getOrDefault(i, "its chosen plate was left out: it would lie on a plate already there")));
+			}
+		}
+		Change c = added == 0 ? new Change(List.of(), List.of(), List.of(), structure.check(recipes, Set.of()), !undo.isEmpty()) : change(next);
+		return new PlatesChange(c, added, leftOut, bare);
+	}
+
+	/** Every face a stiffening plate's or a flat plate's tile covers. */
+	private static Set<Stiffener.Face> coveredFaces(Structure s)
+	{
+		Set<Stiffener.Face> faces = new HashSet<>();
+		for (Joint j : s.joints())
+		{
+			for (Stiffener st : j.stiffeners())
+			{
+				st.tiles(j).forEach(t -> faces.add(t.face()));
+			}
+		}
+		for (FlatPlate f : s.plates())
+		{
+			f.tiles().forEach(t -> faces.add(t.face()));
+		}
+		return faces;
+	}
+
+	/**
+	 * The fixed joints a plate holds, as {@link PlateChooser} counts them: those with a stiffening plate, and those a flat
+	 * plate spans (two neighbouring tiles on the joint's two parts, at its two cells).
+	 */
+	static Set<Integer> platedJoints(Structure s)
+	{
+		Set<Integer> plated = new HashSet<>();
+		List<Joint> joints = s.joints();
+		for (int i = 0; i < joints.size(); i++)
+		{
+			if (!joints.get(i).stiffeners().isEmpty())
+			{
+				plated.add(i);
+			}
+		}
+		for (FlatPlate f : s.plates())
+		{
+			Vec3i out = Vec3i.of(f.facing()).times(3);
+			for (int[] pair : f.neighbours())
+			{
+				Stiffener.Tile a = f.tiles().get(pair[0]), b = f.tiles().get(pair[1]);
+				Set<Vec3i> cells = Set.of(a.face().at().minus(out), b.face().at().minus(out));
+				for (int i = 0; i < joints.size(); i++)
+				{
+					Joint j = joints.get(i);
+					if (!j.rotating() && !a.part().equals(b.part()) && Set.of(j.a(), j.b()).equals(Set.of(a.part(), b.part()))
+							&& Set.of(j.centre(), j.centre().plus(Vec3i.of(j.toward()).times(8))).equals(cells))
+					{
+						plated.add(i);
+					}
+				}
+			}
+		}
+		return plated;
+	}
+
+	/** What choosing plates did: the change (one undo step; none when nothing was added), how many plates it added, how many it left out, and the fixed joints still bare. */
+	public record PlatesChange(Change change, int added, int leftOut, List<BareJoint> bare)
+	{
+	}
+
+	/** A fixed joint with no plate, its two parts, and why. */
+	public record BareJoint(int joint, String a, String b, String why)
+	{
+	}
+
+	/**
+	 * Writes the print files ({@link PartsList#save}: one STL per printed part and {@code parts.txt}) into {@code folder}.
+	 * The parts are made again at {@link #PRINT_RESOLUTION} segments a circle, as PartsList says to: the structure is
+	 * read back from its file text at that resolution. A folder with a path component named {@code FinalParts} (the print
+	 * projects') is refused.
+	 */
+	public synchronized PrintView printFiles(Path folder) throws IOException
+	{
+		Path where = folder.toAbsolutePath().normalize();
+		for (Path name : where)
+		{
+			if (name.toString().equalsIgnoreCase("FinalParts"))
+			{
+				throw new IllegalArgumentException("Not into " + folder + ": FinalParts holds the printed parts' print projects");
+			}
+		}
+		Structure fine = StructureFile.read(StructureFile.text(structure), csg, PRINT_RESOLUTION);
+		PartsList list = PartsList.of(fine, new JointRecipes(csg, fine.scale(), PRINT_RESOLUTION));
+		List<Path> stls = list.save(csg, where);
+		return new PrintView(where.toString(), stls.size(), stls.stream().map(p -> p.getFileName().toString()).toList());
+	}
+
+	/** The print files' folder ({@code print/<structure name>} under the working directory). */
+	public synchronized Path defaultPrintFolder()
+	{
+		return Path.of("print", view().name());
+	}
+
+	/** Where the print files went, how many STLs, and their file names. */
+	public record PrintView(String folder, int stls, List<String> files)
+	{
+	}
+
+	/**
+	 * Writes the structure to the file it was loaded from ({@link StructureFile}), its leading comment lines first; returns
+	 * that file. Atomic: written to a temporary file in the same folder, then moved over it.
+	 */
 	public synchronized Path save() throws IOException
 	{
-		StructureFile.save(structure, file);
+		String text = leadingComments + StructureFile.text(structure);
+		Path folder = file.toAbsolutePath().getParent();
+		Path temp = Files.createTempFile(folder, "." + file.getFileName(), ".tmp");
+		try
+		{
+			Files.writeString(temp, text);
+			try
+			{
+				Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			}
+			catch (AtomicMoveNotSupportedException e)
+			{
+				Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+			}
+		}
+		finally
+		{
+			Files.deleteIfExists(temp);
+		}
 		return file;
 	}
 
@@ -611,6 +907,12 @@ public final class EditorStructure
 	/** The structure with each placement mapped (to null: left out), and only the joints and flat plates kept. */
 	private Structure rebuilt(UnaryOperator<Placement> map, Predicate<Joint> keepJoint, Predicate<FlatPlate> keepPlate)
 	{
+		return rebuiltMapping(map, j -> keepJoint.test(j) ? j : null, keepPlate);
+	}
+
+	/** The structure with each placement and joint mapped (to null: left out), and only the flat plates kept. */
+	private Structure rebuiltMapping(UnaryOperator<Placement> map, UnaryOperator<Joint> mapJoint, Predicate<FlatPlate> keepPlate)
+	{
 		Structure s = new Structure(structure.scale());
 		for (Placement p : structure.placements())
 		{
@@ -622,11 +924,12 @@ public final class EditorStructure
 		}
 		for (Joint j : structure.joints())
 		{
-			if (keepJoint.test(j))
+			Joint k = mapJoint.apply(j);
+			if (k != null)
 			{
-				s.join(j.a(), j.b(), j.cell(), j.toward(), j.kind());
+				s.join(k.a(), k.b(), k.cell(), k.toward(), k.kind());
 				int i = s.joints().size() - 1;
-				for (Stiffener st : j.stiffeners())
+				for (Stiffener st : k.stiffeners())
 				{
 					s.stiffen(i, st);
 				}
