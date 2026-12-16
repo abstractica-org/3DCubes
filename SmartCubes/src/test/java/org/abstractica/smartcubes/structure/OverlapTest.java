@@ -64,6 +64,31 @@ class OverlapTest
 		}
 	}
 
+	/**
+	 * The editor's quick check after one click ({@code check(recipes, changed)}): the same lines as the full check, except
+	 * that only overlaps with a changed part are measured.
+	 */
+	@Test
+	void theQuickCheckMeasuresOnlyOverlapsWithAChangedPart()
+	{
+		Structure s = new Structure(1.0);
+		s.place("one", CUBE, Vec3i.ZERO, Rotation.IDENTITY);
+		s.place("two", CUBE, new Vec3i(1, 0, 0), Rotation.IDENTITY);    // overlaps one
+		s.place("three", CUBE, new Vec3i(0, 5, 0), Rotation.IDENTITY);
+		s.place("four", CUBE, new Vec3i(1, 5, 0), Rotation.IDENTITY);   // overlaps three
+		List<String> all = s.check(RECIPES);
+		assertEquals(2, all.size(), all.toString());
+		assertEquals(all, s.check(RECIPES, null));
+		List<String> ofTwo = s.check(RECIPES, java.util.Set.of("two"));
+		assertEquals(1, ofTwo.size(), ofTwo.toString());
+		assertTrue(ofTwo.get(0).startsWith("one and two overlap by "), ofTwo.get(0));
+		assertEquals(List.of(), s.check(RECIPES, java.util.Set.of()));
+		// a joint's problem is reported whatever changed
+		s.join("one", "three", Vec3i.ZERO, Direction.X_MINUS, JointKind.FIXED);
+		assertEquals(s.jointProblems(), s.check(RECIPES, java.util.Set.of()));
+		assertTrue(!s.jointProblems().isEmpty());
+	}
+
 	/** A part's solid is turned as its points are: a lopsided box at each of the 24 turns, against its turned corners. */
 	@Test
 	void solidsTurnAsPointsDo()
