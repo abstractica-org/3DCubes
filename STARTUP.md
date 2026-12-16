@@ -1,6 +1,6 @@
 # STARTUP — 3dcubes
 
-Handoff from driven run 29 (2026-12-16, session 16834230): phase 9 step 4, plates and print files in the editor — Choose plates (C: `PlateChooser` on the whole structure, one undo step, lists bare joints), Stiffen (P: next stiffener that fits a picked fixed joint), Delete on a plate or a stiffener's part removes just that, Print files (`POST /api/print`: STLs + parts.txt at resolution 128 into `editor/print/<name>/`, never into or through a link into `FinalParts`). The `/api/*` routes answer only the editor's own page on this machine. Pictures `docs/pictures/editor/plates-*.png`. Read `PLAN.md` (especially "The model behind phases 7–9" and "9. The editor"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md`, `tools/autopilot/runs/0029.md` and `knowledge/editor/` (its child `clicks/` and grandchild `clicks/plates/`) first.
+Handoff from driven run 30 (2026-12-16, session 51b2c68d): the editor's Add takes a part — bar, brace (`CrossBrick<n>x1x1`, 2–12) or foot (`PrinterStand`) — and adds against a brace or a foot from its own `HOLE` points (nearest viewer-facing hole to the click); bars against bars unchanged. Pictures `docs/pictures/editor/add-foot.png`, `add-against-foot.png`. Run 29 before it built plates and print files. Read `PLAN.md` (especially "The model behind phases 7–9" and "9. The editor"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md`, `tools/autopilot/runs/0030.md` and `knowledge/editor/` (its child `clicks/` and grandchild `clicks/plates/`) first.
 
 ## Where it stands
 
@@ -67,7 +67,7 @@ Handoff from driven run 29 (2026-12-16, session 16834230): phase 9 step 4, plate
 
 - `decisions/2026-12-15-should-a-plate-that-takes-the-place.md` — proposed (low, blocks nothing): should a plate standing in for several joints' own small plates count as stiffening them? "Yes" (recommended, 80) gives the stand's feet their second SquarePlate (on the foot's faces; it spans no joint today, so it is never a candidate).
 
-## Phase 9 so far (runs 26–29)
+## Phase 9 so far (runs 26–30)
 
 - `editor/` beside `SmartCubes/`, under a root aggregator `pom.xml` (modules only; `SmartCubes/pom.xml` unchanged and has no parent). Classes: `EditorServer` (routes `/`, `/api/structure`, `/api/mesh/{id}`; `start(port)`, port 0 = free), `EditorStructure` (loads at resolution 32, mesh id = MadePart name, GLBs made once at load), `PartMatrix` (column-major 4×4 = lift, then rotation, then quarter·offset, as `PlacedPart.solid`), `TriangleMesh` (through a temp binary STL: JavaCSG has no public triangle access), `GlbWriter`. Page: `editor/src/main/resources/web/` (`index.html`, `app.js`, `three/` r128 + OrbitControls + GLTFLoader + LICENSE, sha256 equal to unpkg `three@0.128.0`), one `InstancedMesh` per shape, Z up.
 - Build and test from the root: `mvn -q -o install -pl SmartCubes -DskipTests` (again after any change under `SmartCubes/src` — the editor builds against `~/.m2`'s copy), then `mvn -o verify -pl editor` (27 tests, ~45 s). A plain `mvn verify` at the root also runs SmartCubes' 20-minute suite. Run: see `editor/README.md` (plain `java`, `localhost:7070`).
@@ -78,6 +78,8 @@ Handoff from driven run 29 (2026-12-16, session 16834230): phase 9 step 4, plate
 - **Saving over `SmartCubes/structures/printer-stand.txt` turns SmartCubes' `mvn verify` red** (`PrinterStandStructureTest` pins it). Run the editor and the driver on a copy (`/tmp/stand-copy.txt`, port 7071).
 - Run 29: `EditorStructure.choosePlates()` (→ `PlatesChange {change, added, leftOut, bare}`), `stiffen(name)`, `removePlate(name)`, stiffener removal through `unjoin` (told apart by rebuilding the joint without each stiffener), `printFiles(folder)` / `defaultPrintFolder()`; routes `POST /api/plates|stiffen|unplate|print`. Save atomic, keeps leading `#` lines, the file's permissions, and follows a link. A `before("/api/*")` guard: Host must be localhost/127.0.0.1/[::1], and an Origin, if any, the same host and port. Editor tests: 51 (`PlatesTest` new). Driver: `node tools/pictures/editor-plates.mjs` against `EditorServer /tmp/cross.txt 7071` (copy of `tools/pictures/editor-plates-cross.txt`; the file must be named `cross.txt`, the driver checks `print/cross`); delete `editor/print/` after.
 - Choose plates on the saved stand: 20 s, adds nothing, names the 16 foot joints bare (the feet record); from bare about 2 min; it holds the session lock, no cancel.
+- Run 30: `EditorStructure.add(nextTo, point, ray, length, part)` (`part` null/"bar"/"brace"/"foot"; brace or foot turned by the first `Rotation` putting a `HOLE` on its first cell's face looking back; against a non-bar the cell comes from `holeFace`); `/api/add` takes `part`. Page: a bar/brace/foot select that blurs on change, and any focused box blurs on a press in the view. Editor tests: 60 (`AddingPartsTest` new). `EditingTest.aBarIsAddedOnlyAgainstABar` became `aBarIsAddedAgainstABraceFromItsHoles` (the refusal it pinned was removed on purpose; both reviews: a new rule, not a weakening). Driver: `node tools/pictures/editor-add-parts.mjs http://localhost:7072/` against `EditorServer /tmp/upright.txt 7072` (copy of `tools/pictures/editor-add-parts-upright.txt`); to add under a foot the camera must look up (its holes face down).
+- Nits left from run 30's second review: a click on a brace face without a hole adds at the nearest viewer-facing hole, possibly a cell away (documented); an unknown part with a fractional length answers the length message, not the unknown-part one (`EditorServer` ~83); `looksBack`'s direction check and `holeFace`'s on-grid filter are unreachable by today's parts, so untested; the driver does not exercise the view-press blur; re-choosing the same option fires no change, so the select keeps the keys until a press in the view.
 - Nits left from run 29's reviews: the Host check is unit-tested only (`isLocal`), not over HTTP (Java's HttpClient will not set Host); the editor's own second-plate guard (`leftOut`) never fires in tests; a link into FinalParts that points nowhere answers 500 not 400; `parts.txt` is written through a link if one sits in the folder (library's `PartsList.save`); printing again leaves stale STLs; JoiningTest's permissions test assumes POSIX; the guard accepts [::1] though the server listens on IPv4 only; a GET without Origin from another site passes (it can read nothing; `/api/check` costs 10 s).
 - Optional nit: no unit test pins that -0.0 and 0.0 are one vertex (`TriangleMesh`).
 
@@ -90,13 +92,13 @@ Handoff from driven run 29 (2026-12-16, session 16834230): phase 9 step 4, plate
 
 ## Next run's scope
 
-The editor now does everything PLAN phase 9 lists; its "done" is Tog building the printer stand in it.
+The editor now does everything PLAN phase 9 lists, and since run 30 it can add every part the stand has (bars, braces, feet); its "done" is Tog building the printer stand in it.
 
 1. If Tog rules on the feet record, carry it out (a tile standing in for a fixed joint's own plate counts as plating that joint; the editor's bare-joint count and `PlateChooser`'s would then agree; regenerate the stand by `PrinterStandStructure`'s `main`).
-2. If Tog answers any "decided on your behalf" of runs 25, 28 or 29, carry it out.
-3. Adding against braces and feet (needs the parts' own cells; `joinPlaces` shows the points-based way).
+2. If Tog answers any "decided on your behalf" of runs 25, 28, 29 or 30, carry it out.
+3. Run 30's nits (above), small ones first (the unknown-part message and the re-chosen option are one-liners).
 4. Choose plates near a click, or cancellable, if it proves slow on a real structure (do not tune `PlateChooser` itself without one).
-5. Run 29's nits (above), small ones first.
+5. Run 29's nits (above).
 
 Facts:
 - The core parts' features are axis-aligned on a 4 mm lattice. The bearing parts are fixed millimetres and sit off it in z.

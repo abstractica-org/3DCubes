@@ -13,6 +13,7 @@
 	const problemsEl = document.getElementById('problems');
 	const viewEl = document.getElementById('view');
 	const lengthEl = document.getElementById('length');
+	const partKindEl = document.getElementById('partKind'); // what Add adds: bar, brace or foot
 	const listEl = document.getElementById('list');
 	const buttons = {
 		add: document.getElementById('add'), turnX: document.getElementById('turnX'),
@@ -232,7 +233,7 @@
 		} else if (second) {
 			pickedEl.textContent = 'Picked: ' + picked.name + ', then ' + second.name + ' (only a bar, a brace or a foot can be joined)';
 		} else {
-			pickedEl.textContent = 'Picked: ' + picked.name + ' (' + (picked.ray ? '' : 'click a face of it to add a bar there; ')
+			pickedEl.textContent = 'Picked: ' + picked.name + ' (' + (picked.ray ? 'A adds a ' + partKindEl.value + ' against the face clicked; ' : 'click a face of it to add a ' + partKindEl.value + ' there; ')
 				+ 'shift-click another part to join it)';
 		}
 		updateButtons();
@@ -241,7 +242,12 @@
 	// Picking: a click (not a drag) on a part picks it and the face under the pointer.
 	const raycaster = new THREE.Raycaster();
 	let downAt = null;
-	renderer.domElement.addEventListener('pointerdown', function (e) { downAt = [e.clientX, e.clientY]; });
+	renderer.domElement.addEventListener('pointerdown', function (e) {
+		downAt = [e.clientX, e.clientY];
+		// the view's controls cancel the press, so the canvas never takes the focus: give it up here, else the part
+		// choice or the length box keeps it and every key goes to them (run 30's review: A did nothing, F changed the choice)
+		if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+	});
 	renderer.domElement.addEventListener('pointerup', function (e) {
 		if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
 		const rect = renderer.domElement.getBoundingClientRect();
@@ -350,7 +356,17 @@
 
 	buttons.add.addEventListener('click', function () {
 		if (!picked || !picked.ray) return;
-		send('POST', 'api/add', { nextTo: picked.name, point: picked.point, ray: picked.ray, length: Number(lengthEl.value) });
+		send('POST', 'api/add', { nextTo: picked.name, point: picked.point, ray: picked.ray, length: Number(lengthEl.value), part: partKindEl.value });
+	});
+	// the length box follows the chosen part: a bar 1 to 40 cells, a brace 2 to 12 (as printed), a foot has none
+	partKindEl.addEventListener('change', function () {
+		const kind = partKindEl.value;
+		lengthEl.disabled = kind === 'foot';
+		lengthEl.min = kind === 'brace' ? 2 : 1;
+		lengthEl.max = kind === 'brace' ? 12 : 40;
+		buttons.add.textContent = 'Add ' + kind + ' (A)';
+		showPicked();
+		partKindEl.blur(); // a choice made, the keys are the editor's again (a focused select would take A or F as a choice)
 	});
 	['X', 'Y', 'Z'].forEach(function (axis) {
 		buttons['turn' + axis].addEventListener('click', function () {
@@ -384,7 +400,7 @@
 		const key = e.key.toLowerCase();
 		let button = null;
 		if ((e.ctrlKey || e.metaKey) && key === 's') button = buttons.save; // also from the length box: never the browser's own save
-		else if (e.target === lengthEl) return;
+		else if (e.target === lengthEl || e.target === partKindEl) return; // typing there is not a key
 		else if ((e.ctrlKey || e.metaKey) && key === 'z') button = buttons.undo;
 		else if (e.ctrlKey || e.metaKey || e.altKey) return;
 		else if (key === 'a') button = buttons.add;

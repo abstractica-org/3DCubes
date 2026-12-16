@@ -314,16 +314,24 @@ class EditingTest
 		assertEquals(new Vec3i(4, 0, 0), e.structure().placement(f.added().get(0).name()).cell());
 	}
 
-	/** Braces and feet stick out past their cells: adding against them is refused for now. */
+	/**
+	 * Braces and feet stick out past their cells: adding against them was refused until run 30. Now the cell is found
+	 * from the brace's own holes (AddingPartsTest): the bar starts two cells out from a cell of the brace that has a hole
+	 * opening 12 mm above its centre, facing up at the viewer.
+	 */
 	@Test
-	void aBarIsAddedOnlyAgainstABar() throws Exception
+	void aBarIsAddedAgainstABraceFromItsHoles() throws Exception
 	{
 		EditorStructure e = EditorStructure.load(EditorServer.DEFAULT_STRUCTURE);
 		var brace = e.structure().placements().stream().filter(p -> p.part().name().startsWith("CrossBrick")).findFirst().orElseThrow();
 		double[] middle = {0, 0, 0};
-		IllegalArgumentException x = assertThrows(IllegalArgumentException.class,
-				() -> e.add(brace.name(), middle, new double[] {0, 0, -1}, 2));
-		assertTrue(x.getMessage().contains("only against a bar"), x.getMessage());
+		EditorStructure.Change c = e.add(brace.name(), middle, new double[] {0, 0, -1}, 2);
+		Placement bar = e.structure().placement(c.added().get(0).name());
+		assertEquals(Direction.Z_PLUS, bar.rotation().apply(Direction.X_PLUS));
+		Vec3i cell = bar.cell().minus(new Vec3i(0, 0, 2));
+		assertTrue(brace.placed().points(e.structure().quarter()).stream().anyMatch(p -> p.kind() == org.abstractica.smartcubes.base.connection.Kind.HOLE
+				&& p.direction() == Direction.Z_PLUS && p.x() == 16 * cell.x() + 12 && p.y() == 16 * cell.y() + 12 && p.z() == 16 * cell.z() + 24),
+				"a hole of the brace opens up from cell " + cell);
 	}
 
 	@Test

@@ -135,6 +135,52 @@ class ClickRoutesTest
 		assertEquals(before, new String(send("GET", "/api/structure", null).body(), StandardCharsets.UTF_8));
 	}
 
+	/**
+	 * The add request's part: a foot on top of upper (its top face at z = 56; a foot's length is not used, so 2.5 is fine) stands in cell (0, 0, 4), joins FIXED to
+	 * upper; a bar from below against the foot's hole at (44, 12, 64) starts in cell (2, 0, 2); no part is a bar.
+	 */
+	@Test
+	void addTakesAPartAndAddsAgainstAFoot() throws Exception
+	{
+		JsonNode foot = ok("POST", "/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"ray\":[0,0,-1],\"length\":2.5,\"part\":\"foot\"}");
+		assertEquals("foot 1", foot.get("added").get(0).get("name").asText());
+		assertEquals("PrinterStand", foot.get("meshes").get(0).get("part").asText());
+		assertEquals(new Vec3i(0, 0, 4), server.structure().structure().placement("foot 1").cell());
+		JsonNode join = ok("POST", "/api/join", "{\"a\":\"upper\",\"b\":\"foot 1\",\"kind\":\"FIXED\"}");
+		assertEquals(0, join.get("problems").size(), join.get("problems").toString());
+
+		JsonNode bar = ok("POST", "/api/add", "{\"nextTo\":\"foot 1\",\"point\":[40,10,64],\"ray\":[0,0,1],\"length\":1,\"part\":\"bar\"}");
+		assertEquals("bar 1", bar.get("added").get(0).get("name").asText());
+		assertEquals(new Vec3i(2, 0, 2), server.structure().structure().placement("bar 1").cell());
+
+		JsonNode brace = ok("POST", "/api/add", "{\"nextTo\":\"lower\",\"point\":[40,12,24],\"ray\":[0,0,-1],\"length\":2,\"part\":\"brace\"}");
+		assertEquals("brace 1", brace.get("added").get(0).get("name").asText());
+		assertEquals("CrossBrick2x1x1", server.structure().structure().placement("brace 1").part().name());
+
+		JsonNode plain = ok("POST", "/api/add", "{\"nextTo\":\"lower\",\"point\":[56,12,12],\"ray\":[-1,0,0],\"length\":2}");
+		assertEquals("Cube2x1x1", server.structure().structure().placement(plain.get("added").get(0).get("name").asText()).part().name());
+	}
+
+	/** An unknown part, a brace too short or not a whole number of cells, or a click on a foot facing away from its holes: 400, and nothing changed. */
+	@Test
+	void anAddThatCannotBeDoneAnswers400() throws Exception
+	{
+		ok("POST", "/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"ray\":[0,0,-1],\"part\":\"foot\"}");
+		String before = new String(send("GET", "/api/structure", null).body(), StandardCharsets.UTF_8);
+		for (String bad : new String[] {
+				"{\"nextTo\":\"upper\",\"point\":[12,12,32],\"ray\":[0,0,1],\"length\":2,\"part\":\"wheel\"}",
+				"{\"nextTo\":\"lower\",\"point\":[40,12,24],\"ray\":[0,0,-1],\"length\":1,\"part\":\"brace\"}",
+				"{\"nextTo\":\"lower\",\"point\":[40,12,24],\"ray\":[0,0,-1],\"length\":2.5,\"part\":\"brace\"}",
+				"{\"nextTo\":\"foot 1\",\"point\":[30,30,80],\"ray\":[0,0,-1],\"length\":2,\"part\":\"bar\"}",
+				"{\"nextTo\":\"foot 1\",\"point\":[30,30,80],\"ray\":[0,0,-1],\"length\":2,\"part\":7}"})
+		{
+			HttpResponse<byte[]> r = send("POST", "/api/add", bad);
+			assertEquals(400, r.statusCode(), bad + ": " + new String(r.body(), StandardCharsets.UTF_8));
+			assertTrue(JSON.readTree(r.body()).hasNonNull("error"), bad);
+		}
+		assertEquals(before, new String(send("GET", "/api/structure", null).body(), StandardCharsets.UTF_8));
+	}
+
 	@Test
 	void theFullCheckListsProblems() throws Exception
 	{

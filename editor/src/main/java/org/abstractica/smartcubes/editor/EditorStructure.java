@@ -46,7 +46,7 @@ import java.util.function.UnaryOperator;
  * The structure the editor keeps, and what the page is sent about it: every placed part with the id of its mesh and its
  * matrix ({@link PartMatrix}), and one GLB mesh per distinct made part, made the first time a part of it is shown.
  * <p>
- * The page's clicks change it (PLAN.md phase 9): {@link #add} a bar against a picked face, {@link #turn} a part a
+ * The page's clicks change it (PLAN.md phase 9): {@link #add} a bar, a brace or a foot against a picked face, {@link #turn} a part a
  * quarter turn, {@link #remove} it, {@link #undo} the last of these. Each answers with a {@link Change}: the names of
  * the parts that went, the parts that came (a part that moved is both), the meshes of the parts that came, and the
  * quick check's problems ({@link Structure#check(JointRecipes, Set)}, overlaps measured only for the parts that came).
@@ -63,7 +63,7 @@ public final class EditorStructure
 	public static final int ANGULAR_RESOLUTION = 32;
 	/** The longest bar the editor adds, in cells. */
 	public static final int LONGEST_BAR = 40;
-	/** The parts a bar is added against: bars and bricks, whose bounding box is their cells' (a brace's or a foot's is not). */
+	/** The parts whose clicked cell is found from their bounding box: bars and bricks, whose bounding box is their cells' (a brace's or a foot's is not). */
 	private static final java.util.regex.Pattern BAR = java.util.regex.Pattern.compile("Cube\\d+x\\d+x\\d+");
 	/** How many clicks can be undone. */
 	public static final int UNDO_DEPTH = 200;
@@ -221,57 +221,180 @@ public final class EditorStructure
 		return structure.check(recipes);
 	}
 
-	/**
-	 * Adds a bar {@code length} cells long against a face of the placed part {@code nextTo}: the face the click went in
-	 * through. The page sends the point hit ({@code point}, mm) and the direction it was looking along ({@code ray});
-	 * the face is where that ray enters the part's bounding box ({@link #entryFace}). So a click on a chamfer, a dimple
-	 * or deep in a hole still counts as the face it was made through; the hit face's own normal would not. The bar's
-	 * first cell is two cells out from the part's cell under that entry point, leaving the 8 mm a joint takes, and the
-	 * bar runs straight out from the face. It is not joined: joints are picked in a later step. Only against a bar
-	 * ({@code Cube...}) for now: the cell under a point is found from the part's bounding box, which is its cells' only
-	 * for a bar.
-	 */
+	/** Adds a bar: {@link #add(String, double[], double[], int, String)} with part {@code "bar"}. */
 	public synchronized Change add(String nextTo, double[] point, double[] ray, int length)
 	{
-		Placement part = placedPart(nextTo);
-		if (!BAR.matcher(part.part().name()).matches())
+		return add(nextTo, point, ray, length, null);
+	}
+
+	/**
+	 * Adds a part against a face of the placed part {@code nextTo}: {@code part} is {@code "bar"} (also when null), a bar
+	 * {@code Cube<length>x1x1}; {@code "brace"}, a brace {@code CrossBrick<length>x1x1}, 2 to {@link #LONGEST_BRACE} cells
+	 * long as printed; or {@code "foot"}, the printer stand's foot {@code PrinterStand} (the length is not used). The page
+	 * sends the point hit ({@code point}, mm) and the direction it was looking along ({@code ray}).
+	 * <p>
+	 * The clicked cell and the way out of it: against a bar ({@code Cube...}), where the ray enters the bar's bounding box
+	 * ({@link #entryFace}), so a click on a chamfer, a dimple or deep in a hole still counts as the face it was made
+	 * through (the hit face's own normal would not), the cell the bar's under that entry point; against a brace or a foot,
+	 * whose bounding box is not its cells', from its own holes ({@link #holeFace}).
+	 * <p>
+	 * The new part's first cell is two cells out from the clicked cell, leaving the 8 mm a joint takes. A bar runs straight
+	 * out from the face. A brace or a foot is turned by the first of {@link Rotation#all()} that gives it a hole on its first
+	 * cell's face toward the clicked part, looking back at it; refused when none does. Named {@code bar k}, {@code brace k}
+	 * or {@code foot k}, the first free k. It is not joined: joints are picked in a later step.
+	 */
+	public synchronized Change add(String nextTo, double[] point, double[] ray, int length, String part)
+	{
+		String kind = part == null ? "bar" : part;
+		if (!List.of("bar", "brace", "foot").contains(kind))
 		{
-			throw new IllegalArgumentException(nextTo + " is a " + part.part().name() + ": for now a bar is added only against a bar");
+			throw new IllegalArgumentException("The editor adds a bar, brace or foot, not " + part);
 		}
-		if (length < 1 || length > LONGEST_BAR)
+		Placement clicked = placedPart(nextTo);
+		if (kind.equals("bar") && (length < 1 || length > LONGEST_BAR))
 		{
 			throw new IllegalArgumentException("A bar is 1 to " + LONGEST_BAR + " cells long, not " + length);
 		}
-		double[] box = ShapeCheck.boundingBox(part.placed().solid(csg, structure.quarter()));
-		Entry entry = entryFace(box, point, ray);
-		Direction out = entry.face();
-		double cell = structure.cellSize(), half = 12 * structure.scale(); // a bar is 24 mm thick: its faces 12 mm off its cells' centres
-		int[] c = new int[3];
-		for (int k = 0; k < 3; k++)
+		if (kind.equals("brace") && (length < 2 || length > LONGEST_BRACE))
 		{
-			// the centre of the bar's cell under the entry point: 12 mm in from the face, and along the face no nearer
-			// its edge than a cell's centre is (a cell's 24 mm overlaps its neighbours' by 8 mm, so the outer 4 mm of a
-			// face, chamfers included, would round to the cell beside the bar)
-			double centre = entry.point()[k] - half * (k == 0 ? out.x : k == 1 ? out.y : out.z);
-			centre = Math.max(box[k] + half, Math.min(box[k + 3] - half, centre));
-			c[k] = (int) Math.round((centre - half) / cell); // cell c is centred on (16 c + 12) mm
+			throw new IllegalArgumentException("A brace is 2 to " + LONGEST_BRACE + " cells long, as printed, not " + length);
 		}
-		Vec3i at = new Vec3i(c[0], c[1], c[2]).plus(Vec3i.of(out).times(2));
+		Vec3i cellHit;
+		Direction out;
+		if (BAR.matcher(clicked.part().name()).matches())
+		{
+			double[] box = ShapeCheck.boundingBox(clicked.placed().solid(csg, structure.quarter()));
+			Entry entry = entryFace(box, point, ray);
+			out = entry.face();
+			double cell = structure.cellSize(), half = 12 * structure.scale(); // a bar is 24 mm thick: its faces 12 mm off its cells' centres
+			int[] c = new int[3];
+			for (int k = 0; k < 3; k++)
+			{
+				// the centre of the bar's cell under the entry point: 12 mm in from the face, and along the face no nearer
+				// its edge than a cell's centre is (a cell's 24 mm overlaps its neighbours' by 8 mm, so the outer 4 mm of a
+				// face, chamfers included, would round to the cell beside the bar)
+				double centre = entry.point()[k] - half * (k == 0 ? out.x : k == 1 ? out.y : out.z);
+				centre = Math.max(box[k] + half, Math.min(box[k + 3] - half, centre));
+				c[k] = (int) Math.round((centre - half) / cell); // cell c is centred on (16 c + 12) mm
+			}
+			cellHit = new Vec3i(c[0], c[1], c[2]);
+		}
+		else
+		{
+			HoleFace face = holeFace(clicked, point, ray);
+			cellHit = face.cell();
+			out = face.out();
+		}
+		Vec3i at = cellHit.plus(Vec3i.of(out).times(2));
+		String partName = switch (kind)
+		{
+			case "brace" -> "CrossBrick" + length + "x1x1";
+			case "foot" -> "PrinterStand";
+			default -> "Cube" + length + "x1x1";
+		};
+		MadePart made = madeOfName.computeIfAbsent(partName, catalogue::part);
+		String name = freeName(kind + " ");
 		Rotation turn = null;
 		for (Rotation r : Rotation.all())
 		{
-			if (r.apply(Direction.X_PLUS) == out)
+			if (kind.equals("bar") ? r.apply(Direction.X_PLUS) == out // a bar is made along +x
+					: looksBack(new Placement(name, made, at, r), at, out))
 			{
-				turn = r; // a bar is made along +x
+				turn = r;
 				break;
 			}
 		}
-		String partName = "Cube" + length + "x1x1";
-		MadePart bar = madeOfName.computeIfAbsent(partName, catalogue::part);
-		String name = freeName("bar ");
+		if (turn == null)
+		{
+			throw new IllegalArgumentException("No way to turn a " + partName + " so a hole of its first cell looks back at " + nextTo);
+		}
 		Structure next = structure.copy();
-		next.place(name, bar, at, turn);
+		next.place(name, made, at, turn);
 		return change(next);
+	}
+
+	/** The longest brace, in cells: the catalogue's braces are CrossBrick2x1x1 to CrossBrick12x1x1, as printed. */
+	public static final int LONGEST_BRACE = 12;
+
+	/**
+	 * Whether the placed part {@code p} has a hole opening on the face of its first cell {@code at} toward {@code -out},
+	 * facing {@code -out}: the face 12 mm from the cell's centre, within a hundredth of a mm (at the structure's scale).
+	 */
+	private boolean looksBack(Placement p, Vec3i at, Direction out)
+	{
+		double scale = structure.scale(), cell = structure.cellSize();
+		double[] want = new double[3];
+		for (int k = 0; k < 3; k++)
+		{
+			want[k] = cell * at.get(k) + 12 * scale - 12 * scale * Vec3i.of(out).get(k);
+		}
+		for (ConnectionPoint h : p.placed().points(structure.quarter()))
+		{
+			if (h.kind() == Kind.HOLE && h.direction() == out.opposite() && Math.abs(h.x() - want[0]) < 0.01 * scale
+					&& Math.abs(h.y() - want[1]) < 0.01 * scale && Math.abs(h.z() - want[2]) < 0.01 * scale)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** The clicked cell of a part and the way out of it, found from one of its holes. */
+	record HoleFace(Vec3i cell, Direction out)
+	{
+	}
+
+	/**
+	 * Where a click on a brace or a foot went in, from the part's own holes rather than its bounding box (which is not its
+	 * cells'): of its hole openings that face the viewer (direction · ray &lt; 0) and whose cell (the opening less 12 mm
+	 * along its direction) is the centre of one of the structure's cells, the one nearest the point hit. Its cell, and its
+	 * direction as the way out. Refused when there is none.
+	 */
+	HoleFace holeFace(Placement part, double[] point, double[] ray)
+	{
+		if (point == null || point.length != 3 || ray == null || ray.length != 3)
+		{
+			throw new IllegalArgumentException("The point and the ray are three numbers each");
+		}
+		if (!Double.isFinite(point[0] + point[1] + point[2]) || !Double.isFinite(ray[0] + ray[1] + ray[2]))
+		{
+			throw new IllegalArgumentException("No ray along " + Arrays.toString(ray) + " from " + Arrays.toString(point));
+		}
+		double scale = structure.scale(), cell = structure.cellSize();
+		HoleFace best = null;
+		double bestDistance = Double.POSITIVE_INFINITY;
+		for (ConnectionPoint h : part.placed().points(structure.quarter()))
+		{
+			Direction d = h.direction();
+			if (h.kind() != Kind.HOLE || d.x * ray[0] + d.y * ray[1] + d.z * ray[2] >= 0)
+			{
+				continue;
+			}
+			double[] opening = {h.x(), h.y(), h.z()};
+			int[] c = new int[3];
+			boolean centre = true;
+			for (int k = 0; k < 3; k++)
+			{
+				double n = (opening[k] - 12 * scale * Vec3i.of(d).get(k) - 12 * scale) / cell; // cell c is centred on (16 c + 12) mm
+				c[k] = (int) Math.round(n);
+				centre &= Math.abs(n - c[k]) < 1e-6;
+			}
+			if (!centre)
+			{
+				continue;
+			}
+			double distance = sq(opening[0] - point[0]) + sq(opening[1] - point[1]) + sq(opening[2] - point[2]);
+			if (distance < bestDistance)
+			{
+				bestDistance = distance;
+				best = new HoleFace(new Vec3i(c[0], c[1], c[2]), d);
+			}
+		}
+		if (best == null)
+		{
+			throw new IllegalArgumentException("No hole of " + part.name() + " faces the way you looked: click a face of it with a hole in it");
+		}
+		return best;
 	}
 
 	/** Where a ray enters a box, and through which face (its outward direction). */

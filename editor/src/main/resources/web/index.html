@@ -14,6 +14,7 @@
 		#tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 		#tools button { font-size: 12px; padding: 2px 8px; }
 		#tools input { width: 3.5em; font-size: 12px; }
+		#tools select { font-size: 12px; }
 		#problems { right: 8px; top: 8px; max-width: 40%; max-height: 60%; overflow: auto; display: none; }
 		#problems ul { margin: 2px 0 0 0; padding-left: 16px; }
 		#problems.bad { color: #a01818; }
@@ -25,8 +26,10 @@
 <div id="view"></div>
 <div id="top">
 <div id="tools" class="panel">
-	<label>Bar length <input id="length" type="number" min="1" max="40" value="3"></label>
-	<button id="add" title="A: a bar against the picked face, pointing out of it">Add bar (A)</button>
+	<label>Add <select id="partKind" autocomplete="off" title="What A adds: a bar, a brace (CrossBrick, 2 to 12 long) or a foot (PrinterStand)">
+		<option value="bar">bar</option><option value="brace">brace</option><option value="foot">foot</option></select></label>
+	<label>length <input id="length" type="number" min="1" max="40" value="3"></label>
+	<button id="add" title="A: the chosen part against the picked face, two cells out; a bar points out of it, a brace or a foot is turned so a hole of it looks back">Add bar (A)</button>
 	<button id="turnX" title="X: a quarter turn about x, through the part's first cell">Turn x (X)</button>
 	<button id="turnY" title="Y: a quarter turn about y">Turn y (Y)</button>
 	<button id="turnZ" title="Z: a quarter turn about z">Turn z (Z)</button>

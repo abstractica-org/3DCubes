@@ -17,7 +17,8 @@ import java.util.Map;
  * <li>{@code GET /} the page, from {@code src/main/resources/web/} (three.js r128 under {@code /three/});</li>
  * <li>{@code GET /api/structure} the placed parts, as JSON ({@link EditorStructure.View});</li>
  * <li>{@code GET /api/mesh/{id}} one made part's shape, as a GLB file, made once;</li>
- * <li>{@code POST /api/add} {@code {"nextTo", "point", "ray", "length"}}, {@code POST /api/turn}
+ * <li>{@code POST /api/add} {@code {"nextTo", "point", "ray", "length", "part"}} ({@code part}: {@code "bar"}, the
+ * default, {@code "brace"} or {@code "foot"}), {@code POST /api/turn}
  * {@code {"name", "axis"}}, {@code POST /api/remove} {@code {"name"}} and {@code POST /api/undo}: the clicks, each
  * answered with what changed ({@link EditorStructure.Change}); a click that cannot be done answers 400 (409 for undo
  * with nothing to undo) with {@code {"error"}} and changes nothing;</li>
@@ -77,11 +78,11 @@ public final class EditorServer
 			config.routes.post("/api/add", ctx ->
 			{
 				AddClick c = body(ctx, AddClick.class);
-				if (c.length() != Math.rint(c.length()))
+				if (c.length() != Math.rint(c.length()) && !"foot".equals(c.part())) // a foot's length is not used
 				{
-					throw new IllegalArgumentException("A bar is a whole number of cells long, not " + c.length());
+					throw new IllegalArgumentException("A " + (c.part() == null ? "bar" : c.part()) + " is a whole number of cells long, not " + c.length());
 				}
-				ctx.json(structure.add(c.nextTo(), c.point(), c.ray(), (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, c.length()))));
+				ctx.json(structure.add(c.nextTo(), c.point(), c.ray(), (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, c.length())), c.part()));
 			});
 			config.routes.post("/api/turn", ctx ->
 			{
@@ -177,8 +178,8 @@ public final class EditorServer
 		return body;
 	}
 
-	/** A bar to add against a face of {@code nextTo}: see {@link EditorStructure#add}. */
-	public record AddClick(String nextTo, double[] point, double[] ray, double length)
+	/** A part ({@code "bar"}, the default, {@code "brace"} or {@code "foot"}) to add against a face of {@code nextTo}: see {@link EditorStructure#add}. */
+	public record AddClick(String nextTo, double[] point, double[] ray, double length, String part)
 	{
 	}
 
