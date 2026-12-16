@@ -19,7 +19,9 @@ Click a part to pick it (yellow). Then:
   thrust ball bearing): join the two where their holes face each other across 8 mm; for a turning joint the
   shift-clicked part is the one that turns. Where they meet at several places, the one nearest your two clicks.
 - **U** or **Ctrl+Z**: undo, one click at a time.
-- **Save** (Ctrl+S): write the structure back to the file it was loaded from. **Parts list**: how many
+- **Save** (Ctrl+S): write the structure back to the file it was loaded from. Careful with the default,
+  `SmartCubes/structures/printer-stand.txt`: a SmartCubes test pins that file to the stand its builder makes,
+  so saving an edited stand over it fails `mvn verify`. Start the editor on a copy to try things out. **Parts list**: how many
   of each part it needs, bottom right.
 - **Check all**: every rule and every pair of parts (about 10 s for the printer stand). After each
   click a quicker check runs by itself, measuring overlaps only for the parts that changed.

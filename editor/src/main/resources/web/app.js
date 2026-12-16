@@ -207,12 +207,14 @@
 			pickedEl.textContent = 'Click a part to pick it.';
 		} else if (!parts.get(picked.name).placed) {
 			pickedEl.textContent = 'Picked: ' + picked.name + (isJointPart() ? ' (Delete removes its joint)'
-				: ' (it comes with an axle or a plate; pick a bar to change it)');
-		} else if (second) {
+				: ' (it follows from bearing joints or is a flat plate; pick a bar to change it)');
+		} else if (second && parts.get(second.name).placed) {
 			pickedEl.textContent = 'Picked: ' + picked.name + ', then ' + second.name + ' (join them: F, T or B; ' + second.name + ' is the one that turns)';
+		} else if (second) {
+			pickedEl.textContent = 'Picked: ' + picked.name + ', then ' + second.name + ' (only a bar, a brace or a foot can be joined)';
 		} else {
-			pickedEl.textContent = 'Picked: ' + picked.name + (picked.ray ? '' : ' (click a face of it to add a bar there)')
-				+ ' (shift-click another part to join it)';
+			pickedEl.textContent = 'Picked: ' + picked.name + ' (' + (picked.ray ? '' : 'click a face of it to add a bar there; ')
+				+ 'shift-click another part to join it)';
 		}
 		updateButtons();
 	}
@@ -293,6 +295,11 @@
 		change.added.forEach(function (p) { next.set(p.name, p); });
 		parts = next;
 		canUndo = change.canUndo;
+		if (picked && gone.has(picked.name) && !parts.get(picked.name)?.placed) {
+			// a joint's, an axle's or a plate's part that went: its name may now be another's (unjoining renumbers the
+			// later joints), so the pick goes with it rather than move to a part never clicked
+			picked = null;
+		}
 		if (picked) {
 			// a part that moved keeps its pick, but its face is no longer where it was
 			if (change.added.some(function (p) { return p.name === picked.name; })) picked = { name: picked.name, point: null, ray: null };
@@ -331,11 +338,11 @@
 	buttons.check.addEventListener('click', function () { send('GET', 'api/check'); });
 
 	window.addEventListener('keydown', function (e) {
-		if (e.target === lengthEl) return;
 		const key = e.key.toLowerCase();
 		let button = null;
-		if ((e.ctrlKey || e.metaKey) && key === 'z') button = buttons.undo;
-		else if ((e.ctrlKey || e.metaKey) && key === 's') button = buttons.save;
+		if ((e.ctrlKey || e.metaKey) && key === 's') button = buttons.save; // also from the length box: never the browser's own save
+		else if (e.target === lengthEl) return;
+		else if ((e.ctrlKey || e.metaKey) && key === 'z') button = buttons.undo;
 		else if (e.ctrlKey || e.metaKey || e.altKey) return;
 		else if (key === 'a') button = buttons.add;
 		else if (key === 'x') button = buttons.turnX;

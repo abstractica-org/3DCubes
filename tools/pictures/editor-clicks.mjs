@@ -177,8 +177,33 @@ try {
 	await key('Delete', 'Delete');
 	now = await partNames();
 	expect(now.length === beforeJoin.length && jointParts.every((n) => !now.includes(n)), 'Delete on it removes the joint');
+	expect(!(await picked()), 'and the pick goes with it');
 	await key('u', 'KeyU');
 	expect((await partNames()).length === beforeJoin.length + jointParts.length, 'U brings the joint back');
+
+	// a joint that is not the last: the later joints are renumbered, so a part of the next joint takes the removed
+	// part's name; the pick must not move to it
+	let early = null;
+	// a joint's plates lie in the 8 mm between two bars: try each plate at its middle and the middles of its box's faces
+	const spots = [null, [0.5, 0.5, 0.97], [0.5, 0.5, 0.03], [0.5, 0.97, 0.5], [0.5, 0.03, 0.5], [0.97, 0.5, 0.5], [0.03, 0.5, 0.5]];
+	const names = await partNames();
+	// a plate whose name the next joint's part will take: joint i's "square plate on X" when joint i + 1 has one too
+	const renamed = (n) => { const m = n.match(/^joint (\d+): (.*)$/); return m && names.includes('joint ' + (+m[1] + 1) + ': ' + m[2]); };
+	search: for (const n of names.filter((n) => /^joint \d+: square plate/.test(n) && !jointParts.includes(n) && renamed(n))) {
+		for (const where of spots) {
+			await clickPart(n, false, where);
+			const q = await picked();
+			if (q && q.name === n) { early = n; break search; }
+		}
+	}
+	expect(early, 'a click picks a plate of an earlier joint: ' + early);
+	const count = (await partNames()).length;
+	await key('Delete', 'Delete');
+	expect((await partNames()).includes(early), 'after its joint goes, its name is a later joint\'s part\'s');
+	expect((await partNames()).length < count && !(await picked()), 'Delete removes ' + early.split(':')[0]
+		+ ' and the pick does not move to the renumbered joint: ' + JSON.stringify(await picked()));
+	await key('u', 'KeyU');
+	expect((await partNames()).length === count, 'U brings it back');
 
 	await evaluate("document.getElementById('parts').click()");
 	await idle();
