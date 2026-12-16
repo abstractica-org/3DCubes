@@ -2,7 +2,7 @@
 
 Phase 9 of `PLAN.md`: a browser view of a SmartCubes structure, served by a small Java server
 (Javalin) that uses `SmartCubes/` as a library. It shows a saved structure; you can add, turn
-and remove bars, join two parts by a joint of the kind you pick, choose the plates, undo, save, see the
+and remove bars, braces and feet, join two parts by a joint of the kind you pick, choose the plates, undo, save, see the
 parts list and write the print files.
 
 ![A new bar (pink) about to be joined to an upright (yellow) of the printer stand](../docs/pictures/editor/join-1-two-picked.png)
@@ -11,8 +11,10 @@ parts list and write the print files.
 
 Click a part to pick it (yellow). Then:
 
-- **A**, Add bar: a bar of the length in the box, against the face of a bar you clicked, pointing
-  straight out of it, with 8 mm of room for a joint. It is not joined yet. Not yet against a brace or a foot.
+- **A**, Add: the part chosen beside the length box (a bar or a brace of the length in the box, or a foot),
+  against the face you clicked, with 8 mm of room for a joint. A bar points straight out of the face; a brace or a
+  foot is turned so a hole of its first cell looks back at the clicked part. It is not joined yet. Against a brace or
+  a foot, the face is that of its hole nearest your click, among those facing you.
 - **X**, **Y**, **Z**: a quarter turn about that axis, through the part's first cell.
 - **Delete**: remove the part, its joints and the plates lying on it. On one of a joint's own parts (a
   clicker or plate), remove that joint. On a flat plate's part (`plate k: …`), remove that plate. On a part of
@@ -83,4 +85,5 @@ full check, `POST /api/save`, `GET /api/parts` the parts list, `POST /api/print`
 `tools/pictures/editor-clicks.mjs` drives the running page headless with real mouse and key events
 (Node 22 and Playwright's `chrome-headless-shell`, no npm), checks each step and saves the
 `clicks-*.png` pictures in `docs/pictures/editor/`; `tools/pictures/editor-plates.mjs` does the same for the
-plates and print files on a small cross (`plates-*.png`).
+plates and print files on a small cross (`plates-*.png`); `tools/pictures/editor-add-parts.mjs` adds a foot on a
+small upright and a bar against it (`add-foot.png`, `add-against-foot.png`).
