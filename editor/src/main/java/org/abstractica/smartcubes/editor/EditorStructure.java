@@ -25,6 +25,7 @@ import org.abstractica.smartcubes.structure.Vec3i;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
@@ -41,6 +42,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The structure the editor keeps, and what the page is sent about it: every placed part with the id of its mesh and its
@@ -889,9 +892,47 @@ public final class EditorStructure
 		}
 		Structure fine = StructureFile.read(StructureFile.text(structure), csg, PRINT_RESOLUTION);
 		PartsList list = PartsList.of(fine, new JointRecipes(csg, fine.scale(), PRINT_RESOLUTION));
+		List<String> earlier = earlierPrint(where);
 		List<Path> stls = list.save(csg, where);
-		return new PrintView(where.toString(), stls.size(), stls.stream().map(p -> p.getFileName().toString()).toList());
+		List<String> files = stls.stream().map(p -> p.getFileName().toString()).toList();
+		List<String> removed = new ArrayList<>();
+		for (String stl : earlier)
+		{
+			Path old = where.resolve(stl);
+			if (!files.contains(stl) && where.equals(old.getParent()) && Files.isRegularFile(old, LinkOption.NOFOLLOW_LINKS))
+			{
+				Files.delete(old);
+				removed.add(stl);
+			}
+		}
+		return new PrintView(where.toString(), stls.size(), files, removed);
 	}
+
+	/**
+	 * The STL files an earlier print wrote into {@code folder}: one {@code <name>.stl} for each {@code "<count> x <name>"}
+	 * line of the {@code parts.txt} there ({@link PartsList#text}), none when there is no such file. Only these may be
+	 * removed on printing again: anything else in the folder is the user's.
+	 */
+	private static List<String> earlierPrint(Path folder) throws IOException
+	{
+		Path list = folder.resolve("parts.txt");
+		if (!Files.isRegularFile(list))
+		{
+			return List.of();
+		}
+		List<String> stls = new ArrayList<>();
+		for (String line : Files.readAllLines(list))
+		{
+			Matcher m = PARTS_LINE.matcher(line);
+			if (m.matches())
+			{
+				stls.add(m.group(1) + ".stl");
+			}
+		}
+		return stls;
+	}
+
+	private static final Pattern PARTS_LINE = Pattern.compile("\\d+ x (.+)");
 
 	/**
 	 * Where each link on the way to {@code where} says it leads, followed link by link (at most 40), also when it leads
@@ -921,8 +962,11 @@ public final class EditorStructure
 		return Path.of("print", view().name());
 	}
 
-	/** Where the print files went, how many STLs, and their file names. */
-	public record PrintView(String folder, int stls, List<String> files)
+	/**
+	 * Where the print files went, how many STLs, their file names, and the STLs of an earlier print into the same folder
+	 * that this one no longer needs, removed.
+	 */
+	public record PrintView(String folder, int stls, List<String> files, List<String> oldFilesRemoved)
 	{
 	}
 

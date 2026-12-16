@@ -298,7 +298,8 @@
 			if (!response.ok) throw new Error(answer.error || ('HTTP ' + response.status));
 			if (answer.change) await showPlates(answer);
 			else if (answer.removed) await applyChange(answer);
-			else if (answer.stls !== undefined) showList('Print files', answer.stls + ' STL files and parts.txt in ' + answer.folder);
+			else if (answer.stls !== undefined) showList('Print files', answer.stls + ' STL files and parts.txt in ' + answer.folder
+				+ (answer.oldFilesRemoved.length ? '\nRemoved, from an earlier print and no longer needed: ' + answer.oldFilesRemoved.join(', ') : ''));
 			else if (answer.problems) showProblems(answer.problems, 'Full check');
 			else if (answer.rows) showList('Parts list', answer.text);
 			else if (answer.saved) showList('Saved', answer.saved);

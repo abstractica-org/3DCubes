@@ -402,6 +402,55 @@ class PlatesTest
 		}
 	}
 
+	/**
+	 * Printing again into the same folder removes the STLs of the earlier print (those its parts.txt names) that this print
+	 * no longer writes, and nothing else: not the user's own files, not a file parts.txt names outside the folder, not a link.
+	 */
+	@Test
+	void printingAgainRemovesOnlyTheEarlierPrintsFilesNoLongerNeeded() throws Exception
+	{
+		EditorStructure e = endToEnd();
+		e.choosePlates();
+		Path folder = dir.resolve("print");
+		EditorStructure.PrintView first = e.printFiles(folder);
+		assertTrue(first.files().contains("LongPlate2_el.stl"));
+		assertEquals(List.of(), first.oldFilesRemoved());
+		Files.writeString(folder.resolve("mine.stl"), "the user's own");
+		Files.writeString(folder.resolve("notes.txt"), "the user's own");
+
+		e.undo(); // the plates go
+		EditorStructure.PrintView second = e.printFiles(folder);
+		assertFalse(second.files().contains("LongPlate2_el.stl"));
+		List<String> gone = first.files().stream().filter(f -> !second.files().contains(f)).toList();
+		assertTrue(gone.contains("LongPlate2_el.stl"), gone.toString());
+		assertEquals(gone, second.oldFilesRemoved());
+		Set<String> expected = new HashSet<>(second.files());
+		expected.add("mine.stl");
+		expected.add("notes.txt");
+		expected.add("parts.txt");
+		try (Stream<Path> files = Files.list(folder))
+		{
+			assertEquals(expected, files.map(p -> p.getFileName().toString()).collect(Collectors.toSet()));
+		}
+
+		// a parts.txt that names files outside the folder, a link and a folder: none of them goes
+		Path outside = dir.resolve("outside.stl");
+		Files.writeString(outside, "outside");
+		Path target = dir.resolve("target.stl");
+		Files.writeString(target, "target");
+		Files.createSymbolicLink(folder.resolve("linked.stl"), target);
+		Files.createDirectories(folder.resolve("sub.stl"));
+		Files.writeString(folder.resolve("parts.txt"), Files.readString(folder.resolve("parts.txt"))
+				+ "1 x ../outside\n1 x " + outside.toAbsolutePath().toString().replace(".stl", "") + "\n1 x linked\n1 x sub\n");
+		EditorStructure.PrintView third = e.printFiles(folder);
+		assertEquals(List.of(), third.oldFilesRemoved());
+		assertTrue(Files.isRegularFile(outside));
+		assertTrue(Files.isSymbolicLink(folder.resolve("linked.stl")));
+		assertTrue(Files.isRegularFile(target));
+		assertTrue(Files.isDirectory(folder.resolve("sub.stl")));
+		assertTrue(Files.isRegularFile(folder.resolve("mine.stl")));
+	}
+
 	@Test
 	void printFilesNeverGoIntoFinalParts() throws Exception
 	{

@@ -190,7 +190,7 @@ try {
 	await sleep(100);
 	await until('!window.editorTest.busy()', 'the print files', 600000);
 	const list = await evaluate('window.editorTest.list()');
-	const m = list.match(/^Print files\n(\d+) STL files and parts.txt in (.*)$/);
+	const m = list.match(/^Print files\n(\d+) STL files and parts.txt in (.*)(\nRemoved, from an earlier print[^\n]*)?$/);
 	expect(m && +m[1] > 0 && /print\/cross$/.test(m[2]), 'Print files reports the folder and the STLs: ' + list.replace('\n', ' / '));
 	await picture('plates-5-print-files.png');
 	console.log('all steps as expected');

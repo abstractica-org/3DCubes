@@ -36,7 +36,8 @@ Click a part to pick it (yellow). Then:
   lines (`#`) at the top of the file are kept; comments further down are not.
 - **Parts list**: how many of each part the structure needs, bottom right.
 - **Print files**: one STL per printed part, made fine (128 segments a circle), and `parts.txt`, written into
-  `print/<structure name>/` under the folder the server runs in (`editor/print/`, which git ignores).
+  `print/<structure name>/` under the folder the server runs in (`editor/print/`, which git ignores). Printing
+  again removes the STLs the earlier print's `parts.txt` names that are no longer needed, and nothing else.
 - **Check all**: every rule and every pair of parts (about 10 s for the printer stand). After each
   click a quicker check runs by itself, measuring overlaps only for the parts that changed.
 

@@ -266,6 +266,8 @@ class ClickRoutesTest
 		JsonNode print = ok("POST", "/api/print", "{\"folder\":\"" + folder.toString().replace("\\", "\\\\") + "\"}");
 		assertEquals(folder.toAbsolutePath().normalize().toString(), print.get("folder").asText());
 		assertEquals(print.get("files").size(), print.get("stls").asInt());
+		assertEquals(0, print.get("oldFilesRemoved").size(), "a first print removes nothing");
+		assertFalse(print.has("removed"), "the page reads an answer with \"removed\" as an edit");
 		for (JsonNode f : print.get("files"))
 		{
 			assertTrue(java.nio.file.Files.isRegularFile(folder.resolve(f.asText())), f.asText());

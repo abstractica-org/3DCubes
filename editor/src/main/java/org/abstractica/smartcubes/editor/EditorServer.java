@@ -30,7 +30,8 @@ import java.util.Map;
  * <li>{@code POST /api/plates} chooses the plates ({@link EditorStructure.PlatesChange}: the change, how many were added,
  * the bare joints); slow on a big structure;</li>
  * <li>{@code POST /api/print} {@code {"folder"}} (optional; by default {@code print/<structure name>} under the working
- * directory) writes the print files at angular resolution 128 ({@link EditorStructure.PrintView}); a folder in
+ * directory) writes the print files at angular resolution 128 ({@link EditorStructure.PrintView}: also the STLs of an
+ * earlier print into the folder that are no longer needed, removed); a folder in
  * {@code FinalParts} answers 400;</li>
  * <li>{@code GET /api/check} the full check, {@code {"problems"}} (about 10 s for the printer stand);</li>
  * <li>{@code POST /api/save} writes the structure to its file, {@code {"saved"}} (the file);</li>
