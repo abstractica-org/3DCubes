@@ -7,7 +7,8 @@
 // (a foot on top, its holes looking down at the upright), zooms out to see it (the page frames only on load), joins the two fixed (shift-click, F) and checks the quick
 // check finds nothing wrong (add-foot.png); then turns the camera to look from below, picks the foot near the hole over
 // its far corner, chooses "bar", presses A (a bar hanging down from that hole), joins it to the foot, turns the camera
-// back and saves add-against-foot.png. It never saves the structure.
+// back and saves add-against-foot.png. Then it checks that A on the focused part choice, and a press in the view after
+// the length box had the keys, both leave the keys to the editor. It never saves the structure.
 import { spawn } from 'node:child_process';
 import { readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -194,6 +195,19 @@ try {
 	await drag(200);
 	await clickPart('bar 1', false, [0.5, 0.5, 0.5]);
 	await picture('add-against-foot.png');
+
+	// the keys come back to the editor without a change of choice (run 30's nits 4 and 5), after the pictures
+	await evaluate("document.getElementById('partKind').focus()"); // the same part chosen again: no change event
+	let beforeKeys = await partNames();
+	await key('a', 'KeyA');
+	expect(await evaluate("document.activeElement !== document.getElementById('partKind')"), 'A on the focused part choice gives the keys back');
+	expect((await partNames()).length === beforeKeys.length + 1, 'and adds the part');
+	await evaluate("document.getElementById('length').focus()");
+	await clickPart('bar 1', false, [0.5, 0.5, 0.5]); // a real press in the view
+	expect(await evaluate("document.activeElement !== document.getElementById('length')"), 'a press in the view takes the keys from the length box');
+	beforeKeys = await partNames();
+	await key('a', 'KeyA');
+	expect((await partNames()).length === beforeKeys.length + 1, 'and A adds again');
 	console.log('all steps as expected');
 } finally {
 	try { ws.close(); } catch (e) { /* closing anyway */ }

@@ -866,7 +866,9 @@ public final class EditorStructure
 			existing = existing.getParent();
 		}
 		Path real = existing == null ? where : existing.toRealPath().resolve(existing.relativize(where));
-		for (Path p : List.of(where, real))
+		List<Path> paths = new ArrayList<>(List.of(where, real));
+		paths.addAll(linkTargets(where)); // a link that leads nowhere yet (toRealPath stops before it) is read as written
+		for (Path p : paths)
 		{
 			for (Path name : p)
 			{
@@ -880,6 +882,28 @@ public final class EditorStructure
 		PartsList list = PartsList.of(fine, new JointRecipes(csg, fine.scale(), PRINT_RESOLUTION));
 		List<Path> stls = list.save(csg, where);
 		return new PrintView(where.toString(), stls.size(), stls.stream().map(p -> p.getFileName().toString()).toList());
+	}
+
+	/**
+	 * Where each link on the way to {@code where} says it leads, followed link by link (at most 40), also when it leads
+	 * nowhere: each target with the rest of {@code where} after the link.
+	 */
+	private static List<Path> linkTargets(Path where) throws IOException
+	{
+		List<Path> targets = new ArrayList<>();
+		Path prefix = where.getRoot();
+		for (Path name : where)
+		{
+			prefix = prefix == null ? name : prefix.resolve(name);
+			Path link = prefix;
+			for (int hops = 0; hops < 40 && Files.isSymbolicLink(link); hops++)
+			{
+				Path parent = link.getParent();
+				link = (parent == null ? Files.readSymbolicLink(link) : parent.resolve(Files.readSymbolicLink(link))).normalize();
+				targets.add(link.resolve(prefix.relativize(where)));
+			}
+		}
+		return targets;
 	}
 
 	/** The print files' folder ({@code print/<structure name>} under the working directory). */

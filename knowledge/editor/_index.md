@@ -17,7 +17,7 @@ Tog's ruling: `decisions/2026-12-15-what-should-the-editor-s-server-be-built.md`
 
 ## Build, test, run
 
-From the repo root: `mvn -q -o install -pl SmartCubes -DskipTests` (the library into `~/.m2`; again after any change under `SmartCubes/src`), then `mvn -o verify -pl editor` (the editor's 60 tests only, about 55 s; `EditingTest` loads the stand twice; `PlatesTest` runs the chooser on two bars only). `mvn verify` from the root would also run SmartCubes' 20-minute suite. Run: from `editor/`, `mvn -q -o dependency:build-classpath -Dmdep.outputFile=target/classpath.txt`, then `java --enable-native-access=ALL-UNNAMED -cp target/classes:$(cat target/classpath.txt) org.abstractica.smartcubes.editor.EditorServer [file] [port]`; defaults `../SmartCubes/structures/printer-stand.txt` and 7070; it listens on `localhost` only. Loading the stand takes about 2 s.
+From the repo root: `mvn -q -o install -pl SmartCubes -DskipTests` (the library into `~/.m2`; again after any change under `SmartCubes/src`), then `mvn -o verify -pl editor` (the editor's 62 tests only, about 55 s; `EditingTest` loads the stand twice; `PlatesTest` runs the chooser on two bars only). `mvn verify` from the root would also run SmartCubes' 20-minute suite. Run: from `editor/`, `mvn -q -o dependency:build-classpath -Dmdep.outputFile=target/classpath.txt`, then `java --enable-native-access=ALL-UNNAMED -cp target/classes:$(cat target/classpath.txt) org.abstractica.smartcubes.editor.EditorServer [file] [port]`; defaults `../SmartCubes/structures/printer-stand.txt` and 7070; it listens on `localhost` only. Loading the stand takes about 2 s.
 
 ## Routes
 
@@ -34,7 +34,7 @@ From the repo root: `mvn -q -o install -pl SmartCubes -DskipTests` (the library 
 
 How each click works and what it answers: `clicks/`.
 
-Every `/api/*` request must name this machine in `Host` (localhost, 127.0.0.1, [::1]) and, when it carries an `Origin`, that origin must be the same host and port: another site's page open in the browser cannot click or write print files (run 29's review; `ClickRoutesTest.anotherSitesPageCannotClickOrWriteFiles`).
+Every `/api/*` request must name this machine in `Host` (localhost, 127.0.0.1, [::1]) and, when it carries an `Origin`, that origin must be the same host and port: another site's page open in the browser cannot click or write print files (run 29's review; `ClickRoutesTest.anotherSitesPageCannotClickOrWriteFiles`; the Host check over a plain socket since run 31, `aRequestNamingAnotherHostIsRefusedOverHttp`, as Java's HttpClient will not set Host).
 
 ## Conventions
 
@@ -54,4 +54,5 @@ Javalin 7.3.0, the newest on Maven Central; it works on Java 22 (it needs 17). I
 - JavaCSG's public interface gives a solid's triangles only as a file: `TriangleMesh.of` writes a binary STL to a temporary file and reads it back, merging corners at the same position.
 - Comparing meshes corner by corner needs a tolerance (0.001 mm), not rounding: float corners at 300 mm fall on both sides of a rounding boundary.
 - Driving the page: `node tools/pictures/editor-clicks.mjs [url] [dir]` against a running server: Chrome's DevTools protocol over Node 22's built-in `WebSocket`, real `Input.dispatchMouseEvent`/`dispatchKeyEvent`, checks each step and saves pictures; `editor-add-parts.mjs` does the same for adding a foot and a bar against it, on a copy of `tools/pictures/editor-add-parts-upright.txt` (port 7072; it zooms out with wheel events, since the page frames only on load, and drags the camera to look from below at the foot's holes). Start the server fresh first: it keeps the previous session's edits. Run it on a copy of the stand file (`EditorServer /tmp/copy.txt 7071`); a click on a part hidden behind another picks the front one, so `clickPart` takes an optional point of the box (`[fx, fy, fz]` fractions; a joint shows only at its plates' top edges, `[0.5, 0.5, 0.97]`).
+- **The page's keys:** a focused control swallows the single-key shortcuts (run 30's first review: after picking from the part choice, A did nothing and F switched the choice to "foot"). Since run 31 only the length box keeps keys for itself: a letter pressed on the focused part choice is the editor's key and gives the keys back (also when the same part was chosen again, which fires no change); a press in the view gives them back from any control. Any new focusable control must do the same. `editor-add-parts.mjs` checks both and fails without either.
 - A headless picture: `chrome-headless-shell --headless --use-angle=swiftshader --enable-unsafe-swiftshader --screenshot=out.png --window-size=1200,900 --virtual-time-budget=20000 http://localhost:PORT/` (Playwright's shell under `~/.cache/ms-playwright/`). The page sets `preserveDrawingBuffer`.
