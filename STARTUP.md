@@ -1,6 +1,6 @@
 # STARTUP — 3dcubes
 
-Handoff from driven run 27 (2026-12-16, session 736beb30): phase 9 step 2, the editor's first clicks — pick a part, add a bar against the clicked face of a bar (not joined), turn a part a quarter turn, remove it (its joints and the plates on it go too), undo; each click answered with what changed and a quick check (`Structure.check(recipes, changed)`, new in SmartCubes), the full check on a button. Pictures `docs/pictures/editor/clicks-*.png`. Read `PLAN.md` (especially "The model behind phases 7–9" and "9. The editor"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md`, `tools/autopilot/runs/0027.md` and `knowledge/editor/` (and its child `clicks/`) first.
+Handoff from driven run 28 (2026-12-16, session 217432e9): phase 9 step 3, joining in the editor — pick a part, shift-click a second, F/T/B joins them FIXED / ROTATING_PLAIN / ROTATING_BEARING where their holes face each other (`EditorStructure.join`, `joinPlaces`), Delete on a joint's part unjoins, Save (Ctrl+S) writes the loaded file, Parts list. Pictures `docs/pictures/editor/join-*.png`. Read `PLAN.md` (especially "The model behind phases 7–9" and "9. The editor"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md`, `tools/autopilot/runs/0028.md` and `knowledge/editor/` (and its child `clicks/`) first.
 
 ## Where it stands
 
@@ -67,13 +67,16 @@ Handoff from driven run 27 (2026-12-16, session 736beb30): phase 9 step 2, the e
 
 - `decisions/2026-12-15-should-a-plate-that-takes-the-place.md` — proposed (low, blocks nothing): should a plate standing in for several joints' own small plates count as stiffening them? "Yes" (recommended, 80) gives the stand's feet their second SquarePlate (on the foot's faces; it spans no joint today, so it is never a candidate).
 
-## Phase 9 so far (runs 26–27)
+## Phase 9 so far (runs 26–28)
 
 - `editor/` beside `SmartCubes/`, under a root aggregator `pom.xml` (modules only; `SmartCubes/pom.xml` unchanged and has no parent). Classes: `EditorServer` (routes `/`, `/api/structure`, `/api/mesh/{id}`; `start(port)`, port 0 = free), `EditorStructure` (loads at resolution 32, mesh id = MadePart name, GLBs made once at load), `PartMatrix` (column-major 4×4 = lift, then rotation, then quarter·offset, as `PlacedPart.solid`), `TriangleMesh` (through a temp binary STL: JavaCSG has no public triangle access), `GlbWriter`. Page: `editor/src/main/resources/web/` (`index.html`, `app.js`, `three/` r128 + OrbitControls + GLTFLoader + LICENSE, sha256 equal to unpkg `three@0.128.0`), one `InstancedMesh` per shape, Z up.
 - Build and test from the root: `mvn -q -o install -pl SmartCubes -DskipTests` (again after any change under `SmartCubes/src` — the editor builds against `~/.m2`'s copy), then `mvn -o verify -pl editor` (27 tests, ~45 s). A plain `mvn verify` at the root also runs SmartCubes' 20-minute suite. Run: see `editor/README.md` (plain `java`, `localhost:7070`).
 - Run 27: `EditorStructure` is the editing session (structure + undo stack of `Structure`s; `add`/`turn`/`remove`/`undo` → `Change`; `checkAll`); routes `POST /api/add|turn|remove|undo`, `GET /api/check`. Add finds the face where the view ray enters the clicked bar's bounding box and clamps the cell to the bar (two reviews found the hole-wall and edge cases); only against `Cube…` parts. How each click works: `knowledge/editor/clicks/`.
 - Driving the page: `node tools/pictures/editor-clicks.mjs` against a freshly started server (it keeps edits: a second run on the same server fails because the first run's bar hides the upright).
 - Headless picture: Playwright's `chrome-headless-shell` in `~/.cache/ms-playwright/` with `--use-angle=swiftshader --enable-unsafe-swiftshader --screenshot=... --virtual-time-budget=20000`.
+- Run 28: `EditorStructure.join(a, b, kind, pointA, pointB)` (places from the parts' `HOLE` points; of several, nearest the clicks; faces with a joint skipped; b turns), `unjoin(jointPartName)`, `save()`, `partsList()`; routes `POST /api/join|unjoin|save`, `GET /api/parts`. Page: shift-click = second part (pink), keys F/T/B, Delete on a joint part, Ctrl+S, Parts list. Editor tests: 38 (`JoiningTest` new). Joints in neighbouring cells between the same bars collide (square plates wider than a cell); two cells apart they fit.
+- **Saving over `SmartCubes/structures/printer-stand.txt` turns SmartCubes' `mvn verify` red** (`PrinterStandStructureTest` pins it). Run the editor and the driver on a copy (`/tmp/stand-copy.txt`, port 7071).
+- Nits left from run 28's second review: save not atomic (temp file + move); save drops `#` comments; `unjoin("joint 99999999999: x")` gives a raw NumberFormatException message; no hint text when the pick is a joint part and a bar is shift-clicked; clicks node's Unjoin bullet has a misplaced parenthetical; README's Parts list tacked onto the Save bullet; `theSecondPartIsTheOneThatTurns` is weak.
 - Optional nit: no unit test pins that -0.0 and 0.0 are one vertex (`TriangleMesh`).
 
 ## Later questions, Tog's, not yet records
@@ -85,9 +88,10 @@ Handoff from driven run 27 (2026-12-16, session 736beb30): phase 9 step 2, the e
 
 ## Next run's scope
 
-1. Phase 9, step 3 — joining, test first: pick two placed parts (or a new bar and the bar it was added against) and choose the joint's kind (fixed at a quarter turn, turning plain, turning on a bearing); the server adds the joint, its recipe adds clickers and plates, the check reports what does not fit. Then saving the structure back to its file (`StructureFile.save`) and the parts list. Adding against braces and feet needs the parts' own cells (a list from `MadePart` or the catalogue) — later.
+1. Phase 9, step 4 — stiffening plates in the editor, test first: run `PlateChooser` on the structure (or on the joints near a click; the whole stand takes ~106 s, so think about scope) and apply its choice, and/or place a `FlatPlate` / `Stiffener` by hand; then the print files (`PartsList.save` into a folder, never `FinalParts/`). Fold in run 28's nits (above).
 2. If Tog rules on the feet record, carry it out (a tile standing in for a fixed joint's own plate counts as plating that joint; regenerate the stand by `PrinterStandStructure`'s `main`).
-3. If Tog answers any of run 25's "decided on your behalf" (rule-2 reading for the square's centre, `LongPlate3_el`/`4_el` left out, the weights), carry it out.
+3. If Tog answers any of run 25's or run 28's "decided on your behalf", carry it out.
+4. Adding against braces and feet (needs the parts' own cells; `joinPlaces` shows the points-based way).
 
 Facts:
 - The core parts' features are axis-aligned on a 4 mm lattice. The bearing parts are fixed millimetres and sit off it in z.
