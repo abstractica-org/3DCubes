@@ -21,7 +21,9 @@
 		check: document.getElementById('check'),
 		joinFixed: document.getElementById('joinFixed'), joinTurning: document.getElementById('joinTurning'),
 		joinBearing: document.getElementById('joinBearing'),
-		parts: document.getElementById('parts'), save: document.getElementById('save')
+		parts: document.getElementById('parts'), save: document.getElementById('save'),
+		stiffen: document.getElementById('stiffen'), plates: document.getElementById('plates'),
+		print: document.getElementById('print')
 	};
 	const SECOND_COLOUR = new THREE.Color(0xff8fd0);   // the part shift-clicked to join to: pink
 
@@ -163,13 +165,13 @@
 		statusEl.textContent = name + ': ' + parts.size + ' parts, ' + meshes.size + ' shapes';
 	}
 
-	function showProblems(problems, what) {
+	function showProblems(problems, what, heading) {
 		problemsEl.style.display = 'block';
 		problemsEl.className = 'panel' + (problems.length ? ' bad' : '');
 		problemsEl.textContent = '';
 		const title = document.createElement('div');
-		title.textContent = problems.length ? what + ': ' + problems.length + ' problem' + (problems.length > 1 ? 's' : '')
-			: what + ': nothing wrong';
+		title.textContent = heading || (problems.length ? what + ': ' + problems.length + ' problem' + (problems.length > 1 ? 's' : '')
+			: what + ': nothing wrong');
 		problemsEl.appendChild(title);
 		if (problems.length) {
 			const ul = document.createElement('ul');
@@ -186,12 +188,25 @@
 		const placed = picked && parts.has(picked.name) && parts.get(picked.name).placed;
 		buttons.add.disabled = busy || !placed || !picked.ray;
 		buttons.turnX.disabled = buttons.turnY.disabled = buttons.turnZ.disabled = busy || !placed;
-		buttons.remove.disabled = busy || !(placed || isJointPart());
-		buttons.remove.textContent = isJointPart() ? 'Remove joint (Del)' : 'Remove (Del)';
+		buttons.remove.disabled = busy || !(placed || isJointPart() || isPlatePart());
+		buttons.remove.textContent = isStiffenerPart() ? 'Remove stiffener (Del)' : isJointPart() ? 'Remove joint (Del)'
+			: isPlatePart() ? 'Remove plate (Del)' : 'Remove (Del)';
+		buttons.stiffen.disabled = busy || !isJointPart();
 		const pair = placed && second && parts.has(second.name) && parts.get(second.name).placed;
 		buttons.joinFixed.disabled = buttons.joinTurning.disabled = buttons.joinBearing.disabled = busy || !pair;
 		buttons.undo.disabled = busy || !canUndo;
-		buttons.check.disabled = buttons.parts.disabled = buttons.save.disabled = busy;
+		buttons.check.disabled = buttons.parts.disabled = buttons.save.disabled = buttons.plates.disabled = buttons.print.disabled = busy;
+	}
+
+	// whether the picked part is a flat plate's (named "plate k: ..."), which Delete removes
+	function isPlatePart() {
+		return !!(picked && parts.has(picked.name) && /^plate \d+: /.test(picked.name));
+	}
+
+	// whether the picked part looks like one of a joint's stiffening plates, by its name: only for the button's label; the
+	// server decides, from the joint without each stiffener
+	function isStiffenerPart() {
+		return isJointPart() && /^joint \d+: ((long plate|side corner|inside corner|outside corner) at |base clicker at )/.test(picked.name);
 	}
 
 	// whether the picked part is one of a joint's own parts (named "joint i: ..."), which Delete takes away with its joint
@@ -206,8 +221,12 @@
 			second = null;
 			pickedEl.textContent = 'Click a part to pick it.';
 		} else if (!parts.get(picked.name).placed) {
-			pickedEl.textContent = 'Picked: ' + picked.name + (isJointPart() ? ' (Delete removes its joint)'
-				: ' (it follows from bearing joints or is a flat plate; pick a bar to change it)');
+			pickedEl.textContent = 'Picked: ' + picked.name
+				+ (isStiffenerPart() ? ' (Delete removes this stiffening plate; P adds another)'
+					: isJointPart() ? ' (Delete removes its joint; P adds a stiffening plate to it)'
+					: isPlatePart() ? ' (Delete removes this plate)'
+					: ' (it follows from bearing joints; pick a bar to change it)')
+				+ (second ? '. To join, pick a bar first, then shift-click the other' : '');
 		} else if (second && parts.get(second.name).placed) {
 			pickedEl.textContent = 'Picked: ' + picked.name + ', then ' + second.name + ' (join them: F, T or B; ' + second.name + ' is the one that turns)';
 		} else if (second) {
@@ -251,12 +270,16 @@
 
 	// Sends a click and applies the answer: removed names go, added parts come, meshes the page lacks are fetched first.
 	// Answers whether the server did it.
-	async function send(method, path, body) {
+	async function send(method, path, body, working) {
 		if (busy) return false;
 		let done = false;
 		busy = true;
 		updateButtons();
-		statusEl.textContent = 'Working…';
+		statusEl.textContent = working || 'Working…';
+		const started = Date.now();
+		const ticking = working ? setInterval(function () {
+			statusEl.textContent = working + ' ' + Math.round((Date.now() - started) / 1000) + ' s';
+		}, 1000) : null;
 		try {
 			const response = await fetch(path, {
 				method: method,
@@ -267,7 +290,9 @@
 			let answer;
 			try { answer = JSON.parse(text); } catch (e) { throw new Error('HTTP ' + response.status + ': ' + text.slice(0, 200)); }
 			if (!response.ok) throw new Error(answer.error || ('HTTP ' + response.status));
-			if (answer.removed) await applyChange(answer);
+			if (answer.change) await showPlates(answer);
+			else if (answer.removed) await applyChange(answer);
+			else if (answer.stls !== undefined) showList('Print files', answer.stls + ' STL files and parts.txt in ' + answer.folder);
 			else if (answer.problems) showProblems(answer.problems, 'Full check');
 			else if (answer.rows) showList('Parts list', answer.text);
 			else if (answer.saved) showList('Saved', answer.saved);
@@ -275,6 +300,7 @@
 		} catch (e) {
 			showProblems([e.message], 'Not done');
 		} finally {
+			if (ticking) clearInterval(ticking);
 			busy = false;
 			showStatus(structureName);
 			showPicked();
@@ -311,6 +337,17 @@
 		showProblems(change.problems, 'Check');
 	}
 
+	// what choosing plates did: the change, then how many plates came and each fixed joint still bare, with the check
+	async function showPlates(answer) {
+		await applyChange(answer.change);
+		const bare = answer.bare.map(function (b) { return 'joint ' + b.joint + ' (' + b.a + ' to ' + b.b + ') is bare: ' + b.why; });
+		const lines = bare.concat(answer.change.problems);
+		showProblems(lines, 'Choose plates', 'Choose plates: ' + answer.added + ' plate' + (answer.added === 1 ? '' : 's') + ' added'
+			+ (answer.leftOut ? ', ' + answer.leftOut + ' left out (on a plate already there)' : '')
+			+ (bare.length ? ', ' + bare.length + ' fixed joint' + (bare.length > 1 ? 's' : '') + ' bare' : ', every fixed joint plated')
+			+ (answer.change.problems.length ? ', ' + answer.change.problems.length + ' problems' : ''));
+	}
+
 	buttons.add.addEventListener('click', function () {
 		if (!picked || !picked.ray) return;
 		send('POST', 'api/add', { nextTo: picked.name, point: picked.point, ray: picked.ray, length: Number(lengthEl.value) });
@@ -322,6 +359,7 @@
 	});
 	buttons.remove.addEventListener('click', function () {
 		if (isJointPart()) send('POST', 'api/unjoin', { name: picked.name });
+		else if (isPlatePart()) send('POST', 'api/unplate', { name: picked.name });
 		else if (picked) send('POST', 'api/remove', { name: picked.name });
 	});
 	[['joinFixed', 'FIXED'], ['joinTurning', 'ROTATING_PLAIN'], ['joinBearing', 'ROTATING_BEARING']].forEach(function (b) {
@@ -333,6 +371,11 @@
 		});
 	});
 	buttons.parts.addEventListener('click', function () { send('GET', 'api/parts'); });
+	buttons.stiffen.addEventListener('click', function () { if (isJointPart()) send('POST', 'api/stiffen', { name: picked.name }); });
+	buttons.plates.addEventListener('click', function () {
+		send('POST', 'api/plates', null, 'Choosing plates (a minute or more on a big structure)…');
+	});
+	buttons.print.addEventListener('click', function () { send('POST', 'api/print', null, 'Making the print files at 128 segments a circle…'); });
 	buttons.save.addEventListener('click', function () { send('POST', 'api/save'); });
 	buttons.undo.addEventListener('click', function () { send('POST', 'api/undo'); });
 	buttons.check.addEventListener('click', function () { send('GET', 'api/check'); });
@@ -353,6 +396,8 @@
 		else if (key === 'f') button = buttons.joinFixed;
 		else if (key === 't') button = buttons.joinTurning;
 		else if (key === 'b') button = buttons.joinBearing;
+		else if (key === 'p') button = buttons.stiffen;
+		else if (key === 'c') button = buttons.plates;
 		if (button) {
 			e.preventDefault();
 			if (!button.disabled) button.click();
@@ -403,7 +448,9 @@
 		},
 		busy: function () { return busy; },
 		parts: function () { return Array.from(parts.values()); },
-		problems: function () { return problemsEl.textContent; }
+		problems: function () { return problemsEl.textContent; },
+		status: function () { return statusEl.textContent; },
+		picking: function () { return pickedEl.textContent; }
 	};
 
 	show().catch(function (e) {
