@@ -415,7 +415,7 @@
 		else if (key === 'p') button = buttons.stiffen;
 		else if (key === 'c') button = buttons.plates;
 		if (button) {
-			// the part choice keeps no letter for itself: a letter is the editor's key, not a pick by its first letter, and
+			// the part choice keeps none of the editor's keys (letters, Delete, Backspace) for itself: not a pick by first letter, and
 			// the choice gives the keys back (also when the same part was chosen again, which fires no change)
 			if (e.target === partKindEl) partKindEl.blur();
 			e.preventDefault();
