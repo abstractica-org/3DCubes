@@ -65,6 +65,7 @@ java --enable-native-access=ALL-UNNAMED -cp target/classes:$(cat target/classpat
 
 By default it shows `../SmartCubes/structures/printer-stand.txt` on port 7070:
 open http://localhost:7070/. Drag to turn the view, right-drag to move it, scroll to zoom.
+It answers only its own page on this machine: a request naming another host, or sent from another site's page, gets 403.
 
 ## What is where
 
