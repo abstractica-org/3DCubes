@@ -85,7 +85,7 @@ class ClickRoutesTest
 		assertEquals("bar 1", bar.get("name").asText());
 		assertTrue(bar.get("placed").asBoolean());
 		assertEquals(16, bar.get("matrix").size());
-		assertEquals(1, add.get("meshes").size(), "Cube5x1x1 is a new shape");
+		assertEquals(1, add.get("meshes").size(), "the one added bar's shape");
 		String mesh = add.get("meshes").get(0).get("id").asText();
 		assertEquals(mesh, bar.get("mesh").asText());
 		HttpResponse<byte[]> glb = send("GET", "/api/mesh/" + URLEncoder.encode(mesh, StandardCharsets.UTF_8), null);

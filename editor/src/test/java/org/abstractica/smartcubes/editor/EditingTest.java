@@ -86,12 +86,14 @@ class EditingTest
 		assertEquals(keys(e.view().parts()), apply(before, c));
 		for (EditorStructure.MeshView m : c.meshes())
 		{
-			assertNotNull(e.glb(m.id()), "a new mesh can be fetched: " + m.id());
+			assertNotNull(e.glb(m.id()), "a mesh in the answer can be fetched: " + m.id());
 		}
 		Set<String> known = new HashSet<>(e.meshIds());
+		Set<String> inAnswer = c.meshes().stream().map(EditorStructure.MeshView::id).collect(Collectors.toSet());
 		for (EditorStructure.PartView p : c.added())
 		{
 			assertTrue(known.contains(p.mesh()), p.name() + "'s mesh is known");
+			assertTrue(inAnswer.contains(p.mesh()), p.name() + "'s mesh is in the answer, for a page that has just been reloaded");
 		}
 	}
 
