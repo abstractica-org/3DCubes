@@ -108,16 +108,17 @@ public final class EditorStructure
 	/**
 	 * Reads the structure in {@code file} and makes its meshes. A file that is not there yet, or holds nothing but blanks,
 	 * is a new structure with no parts (at scale 1), written there on the first save; a missing file's folder must exist,
-	 * and a link that leads nowhere is refused.
+	 * and a link that leads nowhere is refused. A file whose existence cannot be checked (a folder that may not be
+	 * searched) is read, and so refused with the reading's error, never opened empty.
 	 */
 	public static EditorStructure load(Path file) throws IOException
 	{
 		JavaCSG csg = JavaCSGFactory.createManifold();
-		if (Files.isSymbolicLink(file) && !Files.exists(file))
+		if (Files.isSymbolicLink(file) && Files.notExists(file))
 		{
 			throw new IOException(file + " is a link that leads nowhere (" + Files.readSymbolicLink(file) + "): saving would replace the link");
 		}
-		if (!Files.exists(file))
+		if (Files.notExists(file)) // not "!exists": a file that cannot be checked (permission denied) is not new, reading it fails loudly
 		{
 			Path folder = file.toAbsolutePath().normalize().getParent();
 			if (folder == null || !Files.isDirectory(folder))

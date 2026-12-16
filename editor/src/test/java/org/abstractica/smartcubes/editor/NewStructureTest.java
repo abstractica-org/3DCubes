@@ -101,6 +101,25 @@ class NewStructureTest
 	}
 
 	@Test
+	void aFileThatCannotBeCheckedIsRefusedNotOpenedEmpty() throws Exception
+	{
+		// a folder that may not be searched: whether stand.txt is there cannot be told (POSIX permissions, not as root)
+		Path locked = Files.createDirectory(dir.resolve("locked"));
+		Path file = locked.resolve("stand.txt");
+		Files.writeString(file, "");
+		Files.setPosixFilePermissions(locked, java.nio.file.attribute.PosixFilePermissions.fromString("---------"));
+		try
+		{
+			assertFalse(Files.exists(file) || Files.notExists(file), "the test needs a file whose existence cannot be told");
+			assertThrows(IOException.class, () -> EditorStructure.load(file));
+		}
+		finally
+		{
+			Files.setPosixFilePermissions(locked, java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"));
+		}
+	}
+
+	@Test
 	void theFirstPartOverHttp() throws Exception
 	{
 		EditorServer server = new EditorServer(EditorStructure.load(dir.resolve("new.txt"))).start(0);
