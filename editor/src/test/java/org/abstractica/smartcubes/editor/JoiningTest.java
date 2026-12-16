@@ -300,6 +300,26 @@ class JoiningTest
 	}
 
 	@Test
+	void saveKeepsTheFilesPermissionsAndALinkStaysALink() throws Exception
+	{
+		EditorStructure first = small();
+		Path file = dir.resolve("structure.txt");
+		java.util.Set<java.nio.file.attribute.PosixFilePermission> readable = java.nio.file.attribute.PosixFilePermissions.fromString("rw-r--r--");
+		Files.setPosixFilePermissions(file, readable);
+		first.join("lower", "side", "FIXED", null, null);
+		first.save();
+		assertEquals(readable, Files.getPosixFilePermissions(file), "saving keeps who may read the file");
+
+		Path link = Files.createSymbolicLink(dir.resolve("link.txt"), file);
+		EditorStructure e = EditorStructure.load(link);
+		e.unjoin(e.view().parts().stream().map(EditorStructure.PartView::name).filter(n -> n.startsWith("joint 0: ")).findFirst().orElseThrow());
+		e.save();
+		assertTrue(Files.isSymbolicLink(link), "the link is still a link");
+		assertEquals(StructureFile.text(e.structure()), Files.readString(file), "and the file it leads to was written");
+		assertEquals(readable, Files.getPosixFilePermissions(file));
+	}
+
+	@Test
 	void thePartsListCountsEveryPartShown() throws Exception
 	{
 		EditorStructure e = small();

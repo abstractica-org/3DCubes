@@ -772,23 +772,30 @@ public final class EditorStructure
 
 	/**
 	 * Writes the structure to the file it was loaded from ({@link StructureFile}), its leading comment lines first; returns
-	 * that file. Atomic: written to a temporary file in the same folder, then moved over it.
+	 * that file. Atomic: written to a temporary file in the same folder, then moved over it, with the file's permissions; a
+	 * link is followed and stays a link.
 	 */
 	public synchronized Path save() throws IOException
 	{
 		String text = leadingComments + StructureFile.text(structure);
-		Path folder = file.toAbsolutePath().getParent();
-		Path temp = Files.createTempFile(folder, "." + file.getFileName(), ".tmp");
+		// a link is followed, so the file it leads to is written and the link stays; the file keeps its permissions
+		Path target = Files.exists(file) ? file.toRealPath() : file.toAbsolutePath();
+		Path folder = target.getParent();
+		Path temp = Files.createTempFile(folder, "." + target.getFileName(), ".tmp");
 		try
 		{
 			Files.writeString(temp, text);
+			if (Files.exists(target) && Files.getFileStore(target).supportsFileAttributeView("posix"))
+			{
+				Files.setPosixFilePermissions(temp, Files.getPosixFilePermissions(target));
+			}
 			try
 			{
-				Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+				Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
 			}
 			catch (AtomicMoveNotSupportedException e)
 			{
-				Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+				Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
 			}
 		}
 		finally
