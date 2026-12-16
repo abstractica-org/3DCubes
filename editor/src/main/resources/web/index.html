@@ -19,6 +19,18 @@
 		#problems ul { margin: 2px 0 0 0; padding-left: 16px; }
 		#problems.bad { color: #a01818; }
 		#status { left: 8px; bottom: 6px; color: #555; }
+		#picked { font-size: 14px; color: #222; background: #fff8d6; border: 1px solid #e6cf6a; padding: 6px 10px; line-height: 1.7; }
+		kbd { display: inline-block; min-width: 1.1em; padding: 0 5px; font: bold 12px monospace; text-align: center; color: #222;
+			background: #fff; border: 1px solid #aaa; border-bottom-width: 2px; border-radius: 3px; line-height: 1.4; }
+		#help { font-size: 13px; line-height: 1.5; max-width: 30em; max-height: calc(100vh - 220px); overflow: auto; display: none; }
+		#help.open { display: block; }
+		#help h3 { font-size: 13px; margin: 6px 0 2px 0; }
+		#help h3:first-child { margin-top: 0; }
+		#help ol { margin: 0; padding-left: 20px; }
+		#help table { border-collapse: collapse; }
+		#help td { padding: 1px 8px 1px 0; vertical-align: top; }
+		#help td:first-child { white-space: nowrap; }
+		#help .close { float: right; font-size: 12px; }
 		#list { right: 8px; bottom: 6px; max-width: 40%; max-height: 35%; overflow: auto; display: none; white-space: pre; }
 	</style>
 </head>
@@ -43,9 +55,44 @@
 	<button id="check" title="Every rule, every pair of parts; slow on a big structure">Check all</button>
 	<button id="parts" title="How many of each part the structure needs">Parts list</button>
 	<button id="save" title="Ctrl+S: write the structure to its file">Save (Ctrl+S)</button>
+	<button id="helpButton" title="H or ?: show or hide how the editor works">Help (H)</button>
 	<button id="print" title="Write one STL per printed part, made fine (128 segments a circle), and parts.txt, into print/&lt;structure name&gt;">Print files</button>
 </div>
 <div id="picked" class="panel">Click a part to pick it.</div>
+<div id="help" class="panel">
+	<button class="close" id="helpClose" title="H or ?: hide this; the Help button brings it back">Hide (H)</button>
+	<h3>How to build</h3>
+	<ol>
+		<li>Click a part to pick it: it turns yellow. Click on the face where the new part should go.</li>
+		<li>Choose bar, brace or foot and the length at the top, then press <kbd>A</kbd>. The new part comes 8&nbsp;mm out from that face, not joined yet, and is picked.</li>
+		<li>Turn it with <kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd> if it points the wrong way.</li>
+		<li>Shift-click the part to join it to (pink), then press <kbd>F</kbd> for a fixed joint (<kbd>T</kbd> or <kbd>B</kbd> for one that turns: the pink part turns).</li>
+		<li>When the shape is done: <kbd>C</kbd> chooses the plates, then Check all, Save and Print files.</li>
+	</ol>
+	<p style="margin: 4px 0 0 0">The yellow line above always says what you can do next.</p>
+	<h3>Mouse</h3>
+	<table>
+		<tr><td>click</td><td>pick a part (click empty space to let go)</td></tr>
+		<tr><td>shift-click</td><td>pick a second part, to join to the first</td></tr>
+		<tr><td>drag</td><td>turn the view</td></tr>
+		<tr><td>right-drag</td><td>move the view</td></tr>
+		<tr><td>scroll</td><td>zoom</td></tr>
+	</table>
+	<h3>Keys</h3>
+	<table>
+		<tr><td><kbd>A</kbd></td><td>add the chosen part against the clicked face</td></tr>
+		<tr><td><kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd></td><td>quarter turn of the picked part</td></tr>
+		<tr><td><kbd>Delete</kbd></td><td>remove the picked part (on a joint's clicker or plate: that joint)</td></tr>
+		<tr><td><kbd>F</kbd> <kbd>T</kbd> <kbd>B</kbd></td><td>join the two picked parts: fixed, turning, turning on the ball bearing</td></tr>
+		<tr><td><kbd>P</kbd></td><td>add a stiffening plate to the picked joint</td></tr>
+		<tr><td><kbd>C</kbd></td><td>choose plates for the whole structure (a minute or two on the stand)</td></tr>
+		<tr><td><kbd>U</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>undo</td></tr>
+		<tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>save to the file the editor was started on</td></tr>
+		<tr><td><kbd>H</kbd> or <kbd>?</kbd></td><td>show or hide this help</td></tr>
+	</table>
+	<h3>Colours</h3>
+	<p style="margin: 0">Bars and braces blue, clickers orange, plates green, axles red, bearings grey; picked yellow, the second part pink.</p>
+</div>
 </div>
 <div id="list" class="panel"></div>
 <div id="problems" class="panel"></div>
