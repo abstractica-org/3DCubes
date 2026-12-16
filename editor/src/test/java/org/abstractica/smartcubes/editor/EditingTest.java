@@ -280,11 +280,48 @@ class EditingTest
 		Placement p = e.structure().placement(c.added().get(0).name());
 		assertEquals(new Vec3i(10, 0, 2), p.cell());
 		assertEquals(Direction.Z_PLUS, p.rotation().apply(Direction.X_PLUS));
-		// the same point seen from the front, looking along +y and a little down: the front face
+		// a point on the front face, seen looking along +y and a little down
 		EditorStructure.Change d = e.add("far", new double[] {172, 0, 12}, new double[] {0.1, 0.95, -0.3}, 2);
 		Placement q = e.structure().placement(d.added().get(0).name());
 		assertEquals(new Vec3i(10, -2, 0), q.cell());
 		assertEquals(Direction.Y_MINUS, q.rotation().apply(Direction.X_PLUS));
+	}
+
+	/**
+	 * A click near a face's edge, or on its chamfer, is the cell under it, not the one beside: a cell's 24 mm overlap its
+	 * neighbours' by 8 mm. Clicks 1 mm in from each edge of "far"'s top face, on its chamfer, and near the far end of
+	 * "lower" (x 0..56) all put the bar over the part's own cell.
+	 */
+	@Test
+	void aClickNearAnEdgeIsTheCellUnderIt() throws Exception
+	{
+		EditorStructure e = small();
+		double[][] nearEdges = {{161, 12, 24}, {183, 12, 24}, {172, 1, 24}, {172, 23, 24}, {160.3, 0.3, 23.7}};
+		for (double[] at : nearEdges)
+		{
+			EditorStructure.Change c = e.add("far", at, new double[] {0, 0, -1}, 1);
+			assertEquals(new Vec3i(10, 0, 2), e.structure().placement(c.added().get(0).name()).cell(), java.util.Arrays.toString(at));
+			e.undo();
+		}
+		EditorStructure.Change c = e.add("lower", new double[] {55, 23, 24}, new double[] {0, 0, -1}, 1);
+		assertEquals(new Vec3i(2, 0, 2), e.structure().placement(c.added().get(0).name()).cell());
+		EditorStructure.Change d = e.add("lower", new double[] {1, 1, 24}, new double[] {0, 0, -1}, 1);
+		assertEquals(new Vec3i(0, 0, 2), e.structure().placement(d.added().get(0).name()).cell());
+		// the end face, near its corner: the end cell, two cells on
+		EditorStructure.Change f = e.add("lower", new double[] {56, 23, 1}, new double[] {-1, 0, 0}, 1);
+		assertEquals(new Vec3i(4, 0, 0), e.structure().placement(f.added().get(0).name()).cell());
+	}
+
+	/** Braces and feet stick out past their cells: adding against them is refused for now. */
+	@Test
+	void aBarIsAddedOnlyAgainstABar() throws Exception
+	{
+		EditorStructure e = EditorStructure.load(EditorServer.DEFAULT_STRUCTURE);
+		var brace = e.structure().placements().stream().filter(p -> p.part().name().startsWith("CrossBrick")).findFirst().orElseThrow();
+		double[] middle = {0, 0, 0};
+		IllegalArgumentException x = assertThrows(IllegalArgumentException.class,
+				() -> e.add(brace.name(), middle, new double[] {0, 0, -1}, 2));
+		assertTrue(x.getMessage().contains("only against a bar"), x.getMessage());
 	}
 
 	@Test

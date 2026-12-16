@@ -10,8 +10,8 @@ and remove bars and undo; joining parts (picking a joint's kind) and saving come
 
 Click a part to pick it (yellow). Then:
 
-- **A**, Add bar: a bar of the length in the box, against the face you clicked, pointing straight out
-  of it, with 8 mm of room for a joint. It is not joined yet.
+- **A**, Add bar: a bar of the length in the box, against the face of a bar you clicked, pointing
+  straight out of it, with 8 mm of room for a joint. It is not joined yet. Not yet against a brace or a foot.
 - **X**, **Y**, **Z**: a quarter turn about that axis, through the part's first cell.
 - **Delete**: remove the part, its joints and the plates lying on it.
 - **U** or **Ctrl+Z**: undo, one click at a time.
@@ -27,7 +27,7 @@ From the repository root (Java 22 or newer, Maven):
 
 ```bash
 mvn -q -o install -pl SmartCubes -DskipTests   # put the parts library in ~/.m2 (no 20-minute test run)
-mvn -o verify -pl editor                        # build the editor and run its tests only (24 tests, ~40 s)
+mvn -o verify -pl editor                        # build the editor and run its tests only (27 tests, ~45 s)
 ```
 
 Drop `-o` the first time, to download the dependencies. Re-run the first line after any change

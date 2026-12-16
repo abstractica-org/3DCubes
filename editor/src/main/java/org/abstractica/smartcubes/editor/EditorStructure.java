@@ -54,6 +54,8 @@ public final class EditorStructure
 	public static final int ANGULAR_RESOLUTION = 32;
 	/** The longest bar the editor adds, in cells. */
 	public static final int LONGEST_BAR = 40;
+	/** The parts a bar is added against: bars and bricks, whose bounding box is their cells' (a brace's or a foot's is not). */
+	private static final java.util.regex.Pattern BAR = java.util.regex.Pattern.compile("Cube\\d+x\\d+x\\d+");
 	/** How many clicks can be undone. */
 	public static final int UNDO_DEPTH = 200;
 
@@ -191,11 +193,17 @@ public final class EditorStructure
 	 * the face is where that ray enters the part's bounding box ({@link #entryFace}). So a click on a chamfer, a dimple
 	 * or deep in a hole still counts as the face it was made through; the hit face's own normal would not. The bar's
 	 * first cell is two cells out from the part's cell under that entry point, leaving the 8 mm a joint takes, and the
-	 * bar runs straight out from the face. It is not joined: joints are picked in a later step.
+	 * bar runs straight out from the face. It is not joined: joints are picked in a later step. Only against a bar
+	 * ({@code Cube...}) for now: the cell under a point is found from the part's bounding box, which is its cells' only
+	 * for a bar.
 	 */
 	public synchronized Change add(String nextTo, double[] point, double[] ray, int length)
 	{
 		Placement part = placedPart(nextTo);
+		if (!BAR.matcher(part.part().name()).matches())
+		{
+			throw new IllegalArgumentException(nextTo + " is a " + part.part().name() + ": for now a bar is added only against a bar");
+		}
 		if (length < 1 || length > LONGEST_BAR)
 		{
 			throw new IllegalArgumentException("A bar is 1 to " + LONGEST_BAR + " cells long, not " + length);
@@ -207,7 +215,11 @@ public final class EditorStructure
 		int[] c = new int[3];
 		for (int k = 0; k < 3; k++)
 		{
+			// the centre of the bar's cell under the entry point: 12 mm in from the face, and along the face no nearer
+			// its edge than a cell's centre is (a cell's 24 mm overlaps its neighbours' by 8 mm, so the outer 4 mm of a
+			// face, chamfers included, would round to the cell beside the bar)
 			double centre = entry.point()[k] - half * (k == 0 ? out.x : k == 1 ? out.y : out.z);
+			centre = Math.max(box[k] + half, Math.min(box[k + 3] - half, centre));
 			c[k] = (int) Math.round((centre - half) / cell); // cell c is centred on (16 c + 12) mm
 		}
 		Vec3i at = new Vec3i(c[0], c[1], c[2]).plus(Vec3i.of(out).times(2));
