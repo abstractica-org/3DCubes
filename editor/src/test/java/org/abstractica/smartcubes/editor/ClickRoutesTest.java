@@ -78,7 +78,7 @@ class ClickRoutesTest
 		assertFalse(start.get("canUndo").asBoolean());
 		int parts = start.get("parts").size();
 
-		JsonNode add = ok("POST", "/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"normal\":[0,0,1],\"length\":5}");
+		JsonNode add = ok("POST", "/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"ray\":[0,0,-1],\"length\":5}");
 		assertEquals(0, add.get("removed").size());
 		assertEquals(1, add.get("added").size());
 		JsonNode bar = add.get("added").get(0);
@@ -121,9 +121,10 @@ class ClickRoutesTest
 				{"/api/remove", "{\"name\":\"nobody\"}"},
 				{"/api/remove", "{\"name\":\"joint 0: clicker\"}"},
 				{"/api/turn", "{\"name\":\"lower\",\"axis\":\"Q\"}"},
-				{"/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"normal\":[0,0.1,0.1],\"length\":2}"},
-				{"/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"normal\":[0,0,1],\"length\":0}"},
-				{"/api/add", "{\"nextTo\":\"upper\",\"normal\":[0,0,1],\"length\":2}"},
+				{"/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"ray\":[0,0,0],\"length\":2}"},
+				{"/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"ray\":[0,0,-1],\"length\":0}"},
+				{"/api/add", "{\"nextTo\":\"upper\",\"ray\":[0,0,-1],\"length\":2}"},
+				{"/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"ray\":[0,0,-1],\"length\":2.7}"},
 				{"/api/add", "not json"}})
 		{
 			HttpResponse<byte[]> r = send("POST", bad[0], bad[1]);
@@ -137,7 +138,7 @@ class ClickRoutesTest
 	void theFullCheckListsProblems() throws Exception
 	{
 		assertEquals(0, ok("GET", "/api/check", null).get("problems").size());
-		ok("POST", "/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,32],\"normal\":[0,0,-1],\"length\":1}"); // into lower
+		ok("POST", "/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,32],\"ray\":[0,0,1],\"length\":1}"); // into lower
 		JsonNode check = ok("GET", "/api/check", null);
 		assertTrue(check.get("problems").size() > 0);
 		assertTrue(check.get("problems").get(0).asText().contains("overlap"), check.toString());

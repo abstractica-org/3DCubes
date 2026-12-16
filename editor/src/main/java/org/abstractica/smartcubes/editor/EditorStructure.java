@@ -4,6 +4,7 @@ import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.javacsg.JavaCSGFactory;
 import org.abstractica.smartcubes.base.MadePart;
 import org.abstractica.smartcubes.base.connection.Direction;
+import org.abstractica.smartcubes.baseline.ShapeCheck;
 import org.abstractica.smartcubes.structure.FlatPlate;
 import org.abstractica.smartcubes.structure.Joint;
 import org.abstractica.smartcubes.structure.JointRecipes;
@@ -132,9 +133,10 @@ public final class EditorStructure
 		return id;
 	}
 
+	/** A copy of the structure as it stands; changing it changes nothing here. */
 	public synchronized Structure structure()
 	{
-		return structure;
+		return structure.copy();
 	}
 
 	public synchronized List<PlacedPart> parts()
@@ -184,30 +186,29 @@ public final class EditorStructure
 	}
 
 	/**
-	 * Adds a bar {@code length} cells long against a face of the placed part {@code nextTo}: the face hit at {@code point}
-	 * (mm), facing {@code normal} (the page sends the hit face's normal, turned as the part is; {@link #axisOf} takes the
-	 * nearest axis). The bar
-	 * starts one cell out from the part's cell under the point, leaving the 8 mm a joint takes, and runs straight out from
-	 * the face. It is not joined: joints are picked in a later step.
+	 * Adds a bar {@code length} cells long against a face of the placed part {@code nextTo}: the face the click went in
+	 * through. The page sends the point hit ({@code point}, mm) and the direction it was looking along ({@code ray});
+	 * the face is where that ray enters the part's bounding box ({@link #entryFace}). So a click on a chamfer, a dimple
+	 * or deep in a hole still counts as the face it was made through; the hit face's own normal would not. The bar's
+	 * first cell is two cells out from the part's cell under that entry point, leaving the 8 mm a joint takes, and the
+	 * bar runs straight out from the face. It is not joined: joints are picked in a later step.
 	 */
-	public synchronized Change add(String nextTo, double[] point, double[] normal, int length)
+	public synchronized Change add(String nextTo, double[] point, double[] ray, int length)
 	{
-		placedPart(nextTo);
+		Placement part = placedPart(nextTo);
 		if (length < 1 || length > LONGEST_BAR)
 		{
 			throw new IllegalArgumentException("A bar is 1 to " + LONGEST_BAR + " cells long, not " + length);
 		}
-		if (point == null || point.length != 3)
-		{
-			throw new IllegalArgumentException("The point is three numbers, x, y and z in mm");
-		}
-		Direction out = axisOf(normal);
+		double[] box = ShapeCheck.boundingBox(part.placed().solid(csg, structure.quarter()));
+		Entry entry = entryFace(box, point, ray);
+		Direction out = entry.face();
 		double cell = structure.cellSize(), half = 12 * structure.scale(); // a bar is 24 mm thick: its faces 12 mm off its cells' centres
-		double[] centre = {point[0] - half * out.x, point[1] - half * out.y, point[2] - half * out.z};
 		int[] c = new int[3];
 		for (int k = 0; k < 3; k++)
 		{
-			c[k] = (int) Math.round((centre[k] - half) / cell); // cell c is centred on (16 c + 12) mm
+			double centre = entry.point()[k] - half * (k == 0 ? out.x : k == 1 ? out.y : out.z);
+			c[k] = (int) Math.round((centre - half) / cell); // cell c is centred on (16 c + 12) mm
 		}
 		Vec3i at = new Vec3i(c[0], c[1], c[2]).plus(Vec3i.of(out).times(2));
 		Rotation turn = null;
@@ -225,6 +226,51 @@ public final class EditorStructure
 		Structure next = structure.copy();
 		next.place(name, bar, at, turn);
 		return change(next);
+	}
+
+	/** Where a ray enters a box, and through which face (its outward direction). */
+	record Entry(Direction face, double[] point)
+	{
+	}
+
+	/**
+	 * Where the line through {@code point} along {@code ray} enters {@code box} ({min x, y, z, max x, y, z}), and the
+	 * face it enters through: the slab entered last. The point is on the part, so the line meets its box.
+	 */
+	static Entry entryFace(double[] box, double[] point, double[] ray)
+	{
+		if (point == null || point.length != 3 || ray == null || ray.length != 3)
+		{
+			throw new IllegalArgumentException("The point and the ray are three numbers each");
+		}
+		double length = Math.sqrt(ray[0] * ray[0] + ray[1] * ray[1] + ray[2] * ray[2]);
+		if (!(length > 1e-9) || !Double.isFinite(length) || !Double.isFinite(point[0] + point[1] + point[2]))
+		{
+			throw new IllegalArgumentException("No ray along " + Arrays.toString(ray) + " from " + Arrays.toString(point));
+		}
+		double tNear = Double.NEGATIVE_INFINITY;
+		int axis = -1;
+		for (int k = 0; k < 3; k++)
+		{
+			double d = ray[k] / length;
+			if (Math.abs(d) < 1e-9)
+			{
+				continue; // parallel to this slab: it does not decide the entry
+			}
+			double t = ((d > 0 ? box[k] : box[k + 3]) - point[k]) / d; // the near side of the slab, back along the ray
+			if (t > tNear)
+			{
+				tNear = t;
+				axis = k;
+			}
+		}
+		double[] at = new double[3];
+		for (int k = 0; k < 3; k++)
+		{
+			at[k] = point[k] + tNear * ray[k] / length;
+		}
+		int sign = ray[axis] > 0 ? -1 : 1; // the face looks back at the viewer
+		return new Entry(Direction.of(axis == 0 ? sign : 0, axis == 1 ? sign : 0, axis == 2 ? sign : 0), at);
 	}
 
 	/** Turns the placed part {@code name} a quarter turn about the world's {@code axis} ("X", "Y" or "Z", right-handed) through its first cell. */
@@ -257,15 +303,44 @@ public final class EditorStructure
 	{
 		if (undo.isEmpty())
 		{
-			throw new IllegalStateException("Nothing to undo");
+			throw new NothingToUndo();
 		}
-		return diff(undo.pop());
+		Structure now = structure;
+		try
+		{
+			Change c = diff(undo.peek());
+			undo.pop();
+			return new Change(c.removed(), c.added(), c.meshes(), c.problems(), !undo.isEmpty());
+		}
+		catch (RuntimeException e)
+		{
+			show(now);
+			throw e;
+		}
+	}
+
+	/** Undo with no click to undo. */
+	public static final class NothingToUndo extends IllegalStateException
+	{
+		NothingToUndo()
+		{
+			super("Nothing to undo");
+		}
 	}
 
 	private Change change(Structure next)
 	{
 		Structure before = structure;
-		Change c = diff(next);
+		Change c;
+		try
+		{
+			c = diff(next);
+		}
+		catch (RuntimeException e)
+		{
+			show(before); // a click that fails changes nothing
+			throw e;
+		}
 		undo.push(before);
 		while (undo.size() > UNDO_DEPTH)
 		{
@@ -377,32 +452,6 @@ public final class EditorStructure
 				return prefix + n;
 			}
 		}
-	}
-
-	/**
-	 * The axis nearest a hit face's normal. A click often lands on a slanted face: a chamfer, a dimple, the wall of a hole;
-	 * it is taken as the bar's face it is nearest to facing. A normal with no component of at least 0.5 is no unit vector.
-	 */
-	static Direction axisOf(double[] normal)
-	{
-		if (normal == null || normal.length != 3)
-		{
-			throw new IllegalArgumentException("The normal is three numbers");
-		}
-		int k = 0;
-		for (int i = 1; i < 3; i++)
-		{
-			if (Math.abs(normal[i]) > Math.abs(normal[k]))
-			{
-				k = i;
-			}
-		}
-		if (!(Math.abs(normal[k]) >= 0.5))
-		{
-			throw new IllegalArgumentException("No face faces " + Arrays.toString(normal));
-		}
-		int sign = normal[k] > 0 ? 1 : -1;
-		return Direction.of(k == 0 ? sign : 0, k == 1 ? sign : 0, k == 2 ? sign : 0);
 	}
 
 	/**

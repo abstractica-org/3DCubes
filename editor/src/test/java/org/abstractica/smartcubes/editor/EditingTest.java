@@ -115,7 +115,7 @@ class EditingTest
 	{
 		EditorStructure e = small();
 		List<EditorStructure.PartView> before = e.view().parts();
-		EditorStructure.Change c = e.add("far", new double[] {175, 9, 24}, new double[] {0, 0, 1}, 4);
+		EditorStructure.Change c = e.add("far", new double[] {175, 9, 24}, new double[] {0, 0, -1}, 4);
 		assertChangeIsExact(e, before, c);
 		assertEquals(List.of(), c.removed());
 		assertEquals(1, c.added().size());
@@ -128,7 +128,7 @@ class EditingTest
 		assertTrue(c.canUndo());
 
 		// on the end face of "lower" (its far end, x = 16 * 3 + 8 = 56 mm), the next bar continues along +x from cell 4
-		EditorStructure.Change d = e.add("lower", new double[] {56, 14, 10}, new double[] {1, 0, 0}, 2);
+		EditorStructure.Change d = e.add("lower", new double[] {56, 14, 10}, new double[] {-1, 0, 0}, 2);
 		Placement q = e.structure().placement(d.added().get(0).name());
 		assertEquals(new Vec3i(4, 0, 0), q.cell());
 		assertEquals(Direction.X_PLUS, q.rotation().apply(Direction.X_PLUS));
@@ -142,7 +142,7 @@ class EditingTest
 		EditorStructure e = small();
 		// upper is the cube in cell (0, 0, 2), centred on (12, 12, 44) mm; a bar on its bottom face (z = 32) would start
 		// in cell (0, 0, 0), which is lower's
-		EditorStructure.Change c = e.add("upper", new double[] {12, 12, 32}, new double[] {0, 0, -1}, 1);
+		EditorStructure.Change c = e.add("upper", new double[] {12, 12, 32}, new double[] {0, 0, 1}, 1);
 		assertTrue(c.problems().stream().anyMatch(s -> s.contains("overlap") && s.contains(c.added().get(0).name())),
 				c.problems().toString());
 	}
@@ -210,7 +210,7 @@ class EditingTest
 	{
 		EditorStructure e = small();
 		Set<String> start = keys(e.view().parts());
-		e.add("far", new double[] {172, 12, 24}, new double[] {0, 0, 1}, 2);
+		e.add("far", new double[] {172, 12, 24}, new double[] {0, 0, -1}, 2);
 		Set<String> afterAdd = keys(e.view().parts());
 		e.turn("lower", "Y");
 		Set<String> afterTurn = keys(e.view().parts());
@@ -238,9 +238,9 @@ class EditingTest
 		assertThrows(IllegalArgumentException.class, () -> e.remove("joint 0: clicker"), "a joint's own part is not removed by hand");
 		assertThrows(IllegalArgumentException.class, () -> e.turn("lower", "W"));
 		assertThrows(IllegalArgumentException.class, () -> e.add("far", new double[] {172, 12, 24}, new double[] {0, 0, 0}, 2),
-				"no normal, no face");
-		assertThrows(IllegalArgumentException.class, () -> e.add("far", new double[] {172, 12, 24}, new double[] {0, 0, 1}, 0));
-		assertThrows(IllegalArgumentException.class, () -> e.add("far", new double[] {172, 12, 24}, new double[] {0, 0, 1}, 41));
+				"no ray, no face");
+		assertThrows(IllegalArgumentException.class, () -> e.add("far", new double[] {172, 12, 24}, new double[] {0, 0, -1}, 0));
+		assertThrows(IllegalArgumentException.class, () -> e.add("far", new double[] {172, 12, 24}, new double[] {0, 0, -1}, 41));
 		assertEquals(start, keys(e.view().parts()));
 		assertFalse(e.view().canUndo());
 	}
@@ -266,15 +266,38 @@ class EditingTest
 		assertEquals(before.size(), e.view().parts().size());
 	}
 
-	/** A slanted face (a chamfer, a dimple, a hole's wall) counts as the bar's face it nearly faces. */
+	/**
+	 * The face is where the view ray enters the part, wherever the click landed. A click into the top hole of "far"
+	 * (the cube in cell (10, 0, 0): x 160..184, y and z 0..24) hits the hole's wall, which faces sideways; looking down
+	 * and a little along +y, the ray went in through the top face, and the bar stands on top.
+	 */
 	@Test
-	void aSlantedFaceIsTheNearestAxis()
+	void aClickIntoAHoleCountsAsTheFaceItWentInThrough() throws Exception
 	{
-		assertEquals(Direction.Z_PLUS, EditorStructure.axisOf(new double[] {0.6, 0, 0.8}));
-		assertEquals(Direction.Y_MINUS, EditorStructure.axisOf(new double[] {0.45, -0.7, 0.55}));
-		assertEquals(Direction.X_MINUS, EditorStructure.axisOf(new double[] {-1, 0, 0}));
-		assertThrows(IllegalArgumentException.class, () -> EditorStructure.axisOf(new double[] {0.1, 0.2, 0.3}));
-		assertThrows(IllegalArgumentException.class, () -> EditorStructure.axisOf(new double[] {Double.NaN, 0, 0}));
+		EditorStructure e = small();
+		double[] wall = {172, 17.5, 20}; // on the top hole's wall (radius 5.5 round x = 172, y = 12), 4 mm down
+		EditorStructure.Change c = e.add("far", wall, new double[] {0, 0.3, -0.95}, 2);
+		Placement p = e.structure().placement(c.added().get(0).name());
+		assertEquals(new Vec3i(10, 0, 2), p.cell());
+		assertEquals(Direction.Z_PLUS, p.rotation().apply(Direction.X_PLUS));
+		// the same point seen from the front, looking along +y and a little down: the front face
+		EditorStructure.Change d = e.add("far", new double[] {172, 0, 12}, new double[] {0.1, 0.95, -0.3}, 2);
+		Placement q = e.structure().placement(d.added().get(0).name());
+		assertEquals(new Vec3i(10, -2, 0), q.cell());
+		assertEquals(Direction.Y_MINUS, q.rotation().apply(Direction.X_PLUS));
+	}
+
+	@Test
+	void theEntryFaceIsTheSlabEnteredLast()
+	{
+		double[] box = {0, 0, 0, 24, 56, 24};
+		EditorStructure.Entry top = EditorStructure.entryFace(box, new double[] {12, 30, 20}, new double[] {0.2, 0.3, -0.9});
+		assertEquals(Direction.Z_PLUS, top.face());
+		assertEquals(24, top.point()[2], 1e-9);
+		assertEquals(Direction.X_MINUS, EditorStructure.entryFace(box, new double[] {0, 30, 12}, new double[] {1, 0, 0}).face());
+		assertEquals(Direction.Y_PLUS, EditorStructure.entryFace(box, new double[] {12, 56, 12}, new double[] {0, -2, 0.1}).face());
+		assertThrows(IllegalArgumentException.class, () -> EditorStructure.entryFace(box, new double[] {1, 2, 3}, new double[] {0, 0, 0}));
+		assertThrows(IllegalArgumentException.class, () -> EditorStructure.entryFace(box, new double[] {1, 2, 3}, new double[] {Double.NaN, 0, 1}));
 	}
 
 	/** The full check on demand: the small structure has nothing wrong; two bars put into each other are named. */
@@ -283,7 +306,7 @@ class EditingTest
 	{
 		EditorStructure e = small();
 		assertEquals(List.of(), e.checkAll());
-		e.add("upper", new double[] {12, 12, 32}, new double[] {0, 0, -1}, 1);
+		e.add("upper", new double[] {12, 12, 32}, new double[] {0, 0, 1}, 1);
 		assertFalse(e.checkAll().isEmpty());
 	}
 
@@ -293,10 +316,10 @@ class EditingTest
 	{
 		EditorStructure e = small();
 		int meshes = e.meshIds().size();
-		EditorStructure.Change c = e.add("far", new double[] {172, 12, 24}, new double[] {0, 0, 1}, 3);
+		EditorStructure.Change c = e.add("far", new double[] {172, 12, 24}, new double[] {0, 0, -1}, 3);
 		assertEquals(List.of(), c.meshes(), "Cube3x1x1 is lower's shape already");
 		assertEquals(meshes, e.meshIds().size());
-		EditorStructure.Change d = e.add("far", new double[] {172, 0, 12}, new double[] {0, -1, 0}, 5);
+		EditorStructure.Change d = e.add("far", new double[] {172, 0, 12}, new double[] {0, 1, 0}, 5);
 		assertEquals(1, d.meshes().size(), "Cube5x1x1 is new");
 		assertArrayEquals(e.glb(d.meshes().get(0).id()), e.glb(d.added().get(0).mesh()));
 	}

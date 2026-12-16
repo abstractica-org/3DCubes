@@ -69,7 +69,7 @@
 	const partOfMesh = {};
 	let parts = new Map();            // name -> { name, mesh, matrix, placed }
 	let drawn = [];                   // the InstancedMeshes in the scene
-	let picked = null;                // { name, point: [x, y, z] or null, normal: [x, y, z] or null }
+	let picked = null;                // { name, point: [x, y, z] or null, ray: the view direction, or null }
 	let canUndo = false;
 	let busy = false;
 
@@ -176,7 +176,7 @@
 
 	function updateButtons() {
 		const placed = picked && parts.has(picked.name) && parts.get(picked.name).placed;
-		buttons.add.disabled = busy || !placed || !picked.normal;
+		buttons.add.disabled = busy || !placed || !picked.ray;
 		buttons.turnX.disabled = buttons.turnY.disabled = buttons.turnZ.disabled = buttons.remove.disabled = busy || !placed;
 		buttons.undo.disabled = busy || !canUndo;
 		buttons.check.disabled = busy;
@@ -189,16 +189,9 @@
 		} else if (!parts.get(picked.name).placed) {
 			pickedEl.textContent = 'Picked: ' + picked.name + ' (it comes with a joint or a plate; pick a bar to change it)';
 		} else {
-			pickedEl.textContent = 'Picked: ' + picked.name + (picked.normal ? ', face ' + faceName(picked.normal) : '');
+			pickedEl.textContent = 'Picked: ' + picked.name + (picked.ray ? '' : ' (click a face of it to add a bar there)');
 		}
 		updateButtons();
-	}
-
-	// The face as the server takes it: the axis nearest the hit face's normal.
-	function faceName(n) {
-		let k = 0;
-		for (let i = 1; i < 3; i++) if (Math.abs(n[i]) > Math.abs(n[k])) k = i;
-		return (n[k] > 0 ? '+' : '-') + ['x', 'y', 'z'][k];
 	}
 
 	// Picking: a click (not a drag) on a part picks it and the face under the pointer.
@@ -218,10 +211,8 @@
 		if (!hit) {
 			picked = null;
 		} else {
-			const instance = new THREE.Matrix4();
-			hit.object.getMatrixAt(hit.instanceId, instance);
-			const normal = hit.face.normal.clone().applyMatrix3(new THREE.Matrix3().getNormalMatrix(instance)).normalize();
-			picked = { name: hit.object.userData.partNames[hit.instanceId], point: hit.point.toArray(), normal: normal.toArray() };
+			// the server finds the face from where this ray went into the part
+			picked = { name: hit.object.userData.partNames[hit.instanceId], point: hit.point.toArray(), ray: raycaster.ray.direction.toArray() };
 		}
 		showPicked();
 		redraw();
@@ -239,7 +230,9 @@
 				headers: body ? { 'Content-Type': 'application/json' } : {},
 				body: body ? JSON.stringify(body) : undefined
 			});
-			const answer = await response.json();
+			const text = await response.text();
+			let answer;
+			try { answer = JSON.parse(text); } catch (e) { throw new Error('HTTP ' + response.status + ': ' + text.slice(0, 200)); }
 			if (!response.ok) throw new Error(answer.error || ('HTTP ' + response.status));
 			if (answer.removed) await applyChange(answer);
 			else if (answer.problems) showProblems(answer.problems, 'Full check');
@@ -262,17 +255,17 @@
 		canUndo = change.canUndo;
 		if (picked) {
 			// a part that moved keeps its pick, but its face is no longer where it was
-			if (change.added.some(function (p) { return p.name === picked.name; })) picked = { name: picked.name, point: null, normal: null };
+			if (change.added.some(function (p) { return p.name === picked.name; })) picked = { name: picked.name, point: null, ray: null };
 		}
 		const addedPlaced = change.added.filter(function (p) { return p.placed && !gone.has(p.name); });
-		if (addedPlaced.length === 1) picked = { name: addedPlaced[0].name, point: null, normal: null }; // a new bar is picked
+		if (addedPlaced.length === 1) picked = { name: addedPlaced[0].name, point: null, ray: null }; // a new bar is picked
 		redraw();
 		showProblems(change.problems, 'Check');
 	}
 
 	buttons.add.addEventListener('click', function () {
-		if (!picked || !picked.normal) return;
-		send('POST', 'api/add', { nextTo: picked.name, point: picked.point, normal: picked.normal, length: parseInt(lengthEl.value, 10) });
+		if (!picked || !picked.ray) return;
+		send('POST', 'api/add', { nextTo: picked.name, point: picked.point, ray: picked.ray, length: Number(lengthEl.value) });
 	});
 	['X', 'Y', 'Z'].forEach(function (axis) {
 		buttons['turn' + axis].addEventListener('click', function () {
@@ -333,6 +326,13 @@
 			return [rect.left + (v.x + 1) / 2 * rect.width, rect.top + (1 - v.y) / 2 * rect.height];
 		},
 		picked: function () { return picked; },
+		// a part's bounding box in mm, as drawn: [min x, y, z, max x, y, z]
+		box: function (name) {
+			const p = parts.get(name);
+			if (!p) return null;
+			const b = geometries[p.mesh].boundingBox.clone().applyMatrix4(new THREE.Matrix4().fromArray(p.matrix));
+			return b.min.toArray().concat(b.max.toArray());
+		},
 		busy: function () { return busy; },
 		parts: function () { return Array.from(parts.values()); },
 		problems: function () { return problemsEl.textContent; }

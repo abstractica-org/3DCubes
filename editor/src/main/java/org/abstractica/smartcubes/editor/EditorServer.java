@@ -16,7 +16,7 @@ import java.util.Map;
  * <li>{@code GET /} the page, from {@code src/main/resources/web/} (three.js r128 under {@code /three/});</li>
  * <li>{@code GET /api/structure} the placed parts, as JSON ({@link EditorStructure.View});</li>
  * <li>{@code GET /api/mesh/{id}} one made part's shape, as a GLB file, made once;</li>
- * <li>{@code POST /api/add} {@code {"nextTo", "point", "normal", "length"}}, {@code POST /api/turn}
+ * <li>{@code POST /api/add} {@code {"nextTo", "point", "ray", "length"}}, {@code POST /api/turn}
  * {@code {"name", "axis"}}, {@code POST /api/remove} {@code {"name"}} and {@code POST /api/undo}: the clicks, each
  * answered with what changed ({@link EditorStructure.Change}); a click that cannot be done answers 400 (409 for undo
  * with nothing to undo) with {@code {"error"}} and changes nothing;</li>
@@ -53,7 +53,11 @@ public final class EditorServer
 			config.routes.post("/api/add", ctx ->
 			{
 				AddClick c = ctx.bodyAsClass(AddClick.class);
-				ctx.json(structure.add(c.nextTo(), c.point(), c.normal(), c.length()));
+				if (c.length() != Math.rint(c.length()))
+				{
+					throw new IllegalArgumentException("A bar is a whole number of cells long, not " + c.length());
+				}
+				ctx.json(structure.add(c.nextTo(), c.point(), c.ray(), (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, c.length()))));
 			});
 			config.routes.post("/api/turn", ctx ->
 			{
@@ -65,12 +69,17 @@ public final class EditorServer
 			config.routes.get("/api/check", ctx -> ctx.json(Map.of("problems", structure.checkAll())));
 			config.routes.exception(IllegalArgumentException.class,
 					(e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("error", String.valueOf(e.getMessage()))));
-			config.routes.exception(IllegalStateException.class,
+			config.routes.exception(EditorStructure.NothingToUndo.class,
 					(e, ctx) -> ctx.status(HttpStatus.CONFLICT).json(Map.of("error", String.valueOf(e.getMessage()))));
 			config.routes.exception(JacksonException.class, // a click's body that is not the JSON it should be
 					(e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("error", "Not a click: " + e.getOriginalMessage())));
 			config.routes.exception(BadRequestResponse.class,
 					(e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("error", String.valueOf(e.getMessage()))));
+			config.routes.exception(Exception.class, (e, ctx) ->
+			{
+				e.printStackTrace();
+				ctx.status(HttpStatus.INTERNAL_SERVER_ERROR).json(Map.of("error", "The server failed: " + e));
+			});
 		});
 	}
 
@@ -97,7 +106,7 @@ public final class EditorServer
 	}
 
 	/** A bar to add against a face of {@code nextTo}: see {@link EditorStructure#add}. */
-	public record AddClick(String nextTo, double[] point, double[] normal, int length)
+	public record AddClick(String nextTo, double[] point, double[] ray, double length)
 	{
 	}
 

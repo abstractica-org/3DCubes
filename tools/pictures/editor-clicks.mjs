@@ -2,9 +2,9 @@
 // Plain Node 22 (its built-in WebSocket) and Playwright's chrome-headless-shell, talking the DevTools protocol;
 // no npm. Start the editor first (editor/README.md), then:
 //   node tools/pictures/editor-clicks.mjs [url] [out dir]
-// default http://localhost:7070/ and docs/pictures/editor/. It picks "bar z000", turns, removes and undoes it,
-// then picks it again, adds a 4-long bar on the face picked (its outer side), turns that about x, and fails loudly
-// when the page does not do what was asked.
+// default http://localhost:7070/ and docs/pictures/editor/. It picks "bar z000", removes it and undoes that,
+// then picks it again, adds a 4-long bar on the face picked (its outer side, y = 0), turns that about x, and fails
+// loudly when the page does not do what was asked.
 import { spawn } from 'node:child_process';
 import { readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -115,7 +115,7 @@ try {
 
 	await clickPart('bar z000');
 	let p = await picked();
-	expect(p && p.name === 'bar z000' && p.normal, 'a click on bar z000 picks it and a face: ' + JSON.stringify(p));
+	expect(p && p.name === 'bar z000' && p.ray, 'a click on bar z000 picks it: ' + JSON.stringify(p));
 	await picture('clicks-1-picked.png');
 
 	await key('Delete', 'Delete');
@@ -129,13 +129,16 @@ try {
 
 	await clickPart('bar z000');
 	p = await picked();
-	expect(p && p.name === 'bar z000' && p.normal, 'a click picks bar z000 again: ' + JSON.stringify(p));
+	expect(p && p.name === 'bar z000' && p.ray, 'a click picks bar z000 again: ' + JSON.stringify(p));
 	await evaluate("document.getElementById('length').value = '4'");
 	await key('a', 'KeyA');
 	now = await partNames();
 	const added = now.filter((n) => !start.includes(n));
 	expect(added.length === 1 && added[0].startsWith('bar '), 'A adds one bar: ' + added);
 	expect((await picked()).name === added[0], 'the new bar is picked');
+	const box = await evaluate(`window.editorTest.box(${JSON.stringify(added[0])})`);
+	expect(Math.abs(box[4] - -8) < 0.01 && Math.abs(box[1] - -(8 + 16 * 4 + 8)) < 0.01,
+		'it sticks out of the front face (y from -80 to -8 mm): ' + box.map((v) => v.toFixed(1)));
 	await picture('clicks-3-added.png');
 
 	await key('x', 'KeyX');
