@@ -1,0 +1,7 @@
+# An upright for tools/pictures/editor-add-parts.mjs: a 5-long bar on the ground and a 4-long upright fixed on its first cell.
+# Copy it to /tmp and start the editor on the copy: the driver edits it (it never saves).
+SmartCubes structure 1
+scale 1.0
+part "ground" Cube5x1x1 at 0 0 0 turn X_PLUS Y_PLUS
+part "upright" Cube4x1x1 at 0 0 2 turn Z_PLUS X_MINUS
+joint "ground" "upright" at 0 0 0 toward Z_PLUS FIXED
