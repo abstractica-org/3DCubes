@@ -892,7 +892,8 @@ public final class EditorStructure
 	 * Writes the print files ({@link PartsList#save}: one STL per printed part and {@code parts.txt}) into {@code folder}.
 	 * The parts are made again at {@link #PRINT_RESOLUTION} segments a circle, as PartsList says to: the structure is
 	 * read back from its file text at that resolution. A folder with a path component named {@code FinalParts} (the print
-	 * projects') is refused, also when a link leads there.
+	 * projects') is refused, also when a link leads there; so is a folder whose {@code parts.txt} is a link (the list would
+	 * be written through it). An STL file there that is a link is replaced by the file, the link's target left alone.
 	 */
 	public synchronized PrintView printFiles(Path folder) throws IOException
 	{
@@ -915,6 +916,10 @@ public final class EditorStructure
 					throw new IllegalArgumentException("Not into " + folder + ": FinalParts holds the printed parts' print projects");
 				}
 			}
+		}
+		if (Files.isSymbolicLink(where.resolve("parts.txt")))
+		{
+			throw new IllegalArgumentException("Not into " + folder + ": its parts.txt is a link, and the list would be written through it");
 		}
 		Structure fine = StructureFile.read(StructureFile.text(structure), csg, PRINT_RESOLUTION);
 		PartsList list = PartsList.of(fine, new JointRecipes(csg, fine.scale(), PRINT_RESOLUTION));

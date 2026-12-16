@@ -451,6 +451,38 @@ class PlatesTest
 		assertTrue(Files.isRegularFile(folder.resolve("mine.stl")));
 	}
 
+	/**
+	 * A folder whose parts.txt is a link is refused before anything is written (the list would go through it); an STL that
+	 * is a link is replaced by the file, and the link's target is left as it was.
+	 */
+	@Test
+	void printFilesWriteNothingThroughALink() throws Exception
+	{
+		EditorStructure e = endToEnd();
+		Path elsewhere = dir.resolve("elsewhere.txt");
+		Files.writeString(elsewhere, "not a parts list");
+		Path folder = dir.resolve("linked");
+		Files.createDirectories(folder);
+		Files.createSymbolicLink(folder.resolve("parts.txt"), elsewhere);
+		IllegalArgumentException x = assertThrows(IllegalArgumentException.class, () -> e.printFiles(folder));
+		assertTrue(x.getMessage().contains("parts.txt is a link"), x.getMessage());
+		assertEquals("not a parts list", Files.readString(elsewhere));
+		try (Stream<Path> files = Files.list(folder))
+		{
+			assertEquals(1, files.count(), "nothing written");
+		}
+
+		Path target = dir.resolve("target.stl");
+		Files.writeString(target, "the user's");
+		Path other = dir.resolve("other");
+		Files.createDirectories(other);
+		Files.createSymbolicLink(other.resolve("Cube3x1x1.stl"), target);
+		e.printFiles(other);
+		assertFalse(Files.isSymbolicLink(other.resolve("Cube3x1x1.stl")));
+		assertTrue(Files.size(other.resolve("Cube3x1x1.stl")) > 84);
+		assertEquals("the user's", Files.readString(target));
+	}
+
 	@Test
 	void printFilesNeverGoIntoFinalParts() throws Exception
 	{
