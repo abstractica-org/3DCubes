@@ -2,7 +2,8 @@
 
 Phase 9 of `PLAN.md`: a browser view of a SmartCubes structure, served by a small Java server
 (Javalin) that uses `SmartCubes/` as a library. It shows a saved structure; you can add, turn
-and remove bars, join two parts by a joint of the kind you pick, undo, save, and see the parts list.
+and remove bars, join two parts by a joint of the kind you pick, choose the plates, undo, save, see the
+parts list and write the print files.
 
 ![A new bar (pink) about to be joined to an upright (yellow) of the printer stand](../docs/pictures/editor/join-1-two-picked.png)
 
@@ -14,15 +15,26 @@ Click a part to pick it (yellow). Then:
   straight out of it, with 8 mm of room for a joint. It is not joined yet. Not yet against a brace or a foot.
 - **X**, **Y**, **Z**: a quarter turn about that axis, through the part's first cell.
 - **Delete**: remove the part, its joints and the plates lying on it. On one of a joint's own parts (a
-  clicker or plate), remove that joint.
+  clicker or plate), remove that joint. On a flat plate's part (`plate k: …`), remove that plate. On a part of
+  one of a joint's stiffening plates (the plate or a base clicker through it), remove only that stiffening plate.
 - **Shift-click** a second part (pink), then **F** (fixed), **T** (turning, plain) or **B** (turning on the
   thrust ball bearing): join the two where their holes face each other across 8 mm; for a turning joint the
   shift-clicked part is the one that turns. Where they meet at several places, the one nearest your two clicks.
+- **P**, Stiffen: with a part of a fixed joint picked, add the next stiffening plate that fits there. Refused
+  for a turning joint, or when none fits any more.
+- **C**, Choose plates: plates for the whole structure, chosen as Tog's rules say (`PlateChooser`). It takes a
+  few seconds on a small structure and a minute or two on the printer stand; the status line counts the
+  seconds. Afterwards the panel at the top right says how many plates came and lists each fixed joint still
+  bare, and why. On a structure that already has plates it adds only where there is room; it never puts a
+  second plate on a face.
 - **U** or **Ctrl+Z**: undo, one click at a time.
 - **Save** (Ctrl+S): write the structure back to the file it was loaded from. Careful with the default,
   `SmartCubes/structures/printer-stand.txt`: a SmartCubes test pins that file to the stand its builder makes,
-  so saving an edited stand over it fails `mvn verify`. Start the editor on a copy to try things out. **Parts list**: how many
-  of each part it needs, bottom right.
+  so saving an edited stand over it fails `mvn verify`. Start the editor on a copy to try things out. Comment
+  lines (`#`) at the top of the file are kept; comments further down are not.
+- **Parts list**: how many of each part the structure needs, bottom right.
+- **Print files**: one STL per printed part, made fine (128 segments a circle), and `parts.txt`, written into
+  `print/<structure name>/` under the folder the server runs in (`editor/print/`, which git ignores).
 - **Check all**: every rule and every pair of parts (about 10 s for the printer stand). After each
   click a quicker check runs by itself, measuring overlaps only for the parts that changed.
 
@@ -35,7 +47,7 @@ From the repository root (Java 22 or newer, Maven):
 
 ```bash
 mvn -q -o install -pl SmartCubes -DskipTests   # put the parts library in ~/.m2 (no 20-minute test run)
-mvn -o verify -pl editor                        # build the editor and run its tests only (38 tests, ~45 s)
+mvn -o verify -pl editor                        # build the editor and run its tests only (51 tests, ~55 s)
 ```
 
 Drop `-o` the first time, to download the dependencies. Re-run the first line after any change
@@ -53,6 +65,7 @@ java --enable-native-access=ALL-UNNAMED -cp target/classes:$(cat target/classpat
 
 By default it shows `../SmartCubes/structures/printer-stand.txt` on port 7070:
 open http://localhost:7070/. Drag to turn the view, right-drag to move it, scroll to zoom.
+It answers only its own page on this machine: a request naming another host, or sent from another site's page, gets 403.
 
 ## What is where
 
@@ -63,9 +76,11 @@ open http://localhost:7070/. Drag to turn the view, right-drag to move it, scrol
   release 128 with `OrbitControls.js` and `GLTFLoader.js` from its `examples/js/` (MIT, `three/LICENSE`).
 
 Routes: `GET /` the page, `GET /api/structure` the parts as JSON, `GET /api/mesh/{id}` one shape as GLB,
-`POST /api/add`, `/api/turn`, `/api/remove`, `/api/join`, `/api/unjoin`, `/api/undo` the clicks (each answers
-with what changed), `GET /api/check` the full check, `POST /api/save`, `GET /api/parts` the parts list. Details in `EditorServer`'s comment.
+`POST /api/add`, `/api/turn`, `/api/remove`, `/api/join`, `/api/unjoin`, `/api/stiffen`, `/api/unplate`,
+`/api/undo` the clicks (each answers with what changed), `POST /api/plates` choose plates, `GET /api/check` the
+full check, `POST /api/save`, `GET /api/parts` the parts list, `POST /api/print` the print files. Details in `EditorServer`'s comment.
 
 `tools/pictures/editor-clicks.mjs` drives the running page headless with real mouse and key events
 (Node 22 and Playwright's `chrome-headless-shell`, no npm), checks each step and saves the
-`clicks-*.png` pictures in `docs/pictures/editor/`.
+`clicks-*.png` pictures in `docs/pictures/editor/`; `tools/pictures/editor-plates.mjs` does the same for the
+plates and print files on a small cross (`plates-*.png`).

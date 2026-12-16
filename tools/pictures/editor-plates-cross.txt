@@ -1,0 +1,13 @@
+# A cross for tools/pictures/editor-plates.mjs: a cube with a 3-long bar fixed to each of its four sides, no plates.
+# Copy it to /tmp and start the editor on the copy: the driver edits it (it never saves).
+SmartCubes structure 1
+scale 1.0
+part "centre" Cube1x1x1 at 4 4 0 turn X_PLUS Y_PLUS
+part "east" Cube3x1x1 at 6 4 0 turn X_PLUS Y_PLUS
+part "west" Cube3x1x1 at 2 4 0 turn X_MINUS Y_MINUS
+part "north" Cube3x1x1 at 4 6 0 turn Y_PLUS X_MINUS
+part "south" Cube3x1x1 at 4 2 0 turn Y_MINUS X_PLUS
+joint "centre" "east" at 4 4 0 toward X_PLUS FIXED
+joint "centre" "west" at 4 4 0 toward X_MINUS FIXED
+joint "centre" "north" at 4 4 0 toward Y_PLUS FIXED
+joint "centre" "south" at 4 4 0 toward Y_MINUS FIXED

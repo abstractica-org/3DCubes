@@ -1,12 +1,12 @@
 ---
 type: project-node
-summary: "Open when working on the editor (phase 9) — the editor/ module, build, test and run, its routes, mesh and matrix conventions, driving the page headless, versions, gotchas. One child, clicks — add, turn, remove, join, unjoin, undo, save, the parts list and the quick check."
+summary: "Open when working on the editor (phase 9) — the editor/ module, build, test and run, its routes, mesh and matrix conventions, driving the page headless, versions, gotchas. One child, clicks — add, turn, remove, join, unjoin, stiffen, choose plates, remove a plate, undo, save, the parts list, print files and the quick check."
 verified: 2026-12-16
 ---
 
 # The editor (phase 9)
 
-Tog's ruling: `decisions/2026-12-15-what-should-the-editor-s-server-be-built.md` (Javalin with Jackson; own module; three.js r128 in the repo; no npm, no build step; localhost). Run 26 built the first step: the server keeps a structure loaded from a file and the page shows it (`docs/pictures/editor/first-view.png`). Run 27 added the first clicks: pick a part, add a bar against the picked face, turn a part, remove it, undo, and the check (`docs/pictures/editor/clicks-*.png`). Not yet: joining (picking a joint's kind), saving, the parts list, choosing plates.
+Tog's ruling: `decisions/2026-12-15-what-should-the-editor-s-server-be-built.md` (Javalin with Jackson; own module; three.js r128 in the repo; no npm, no build step; localhost). Run 26 built the first step: the server keeps a structure loaded from a file and the page shows it (`docs/pictures/editor/first-view.png`). Run 27 added the first clicks: pick a part, add a bar against the picked face, turn a part, remove it, undo, and the check (`docs/pictures/editor/clicks-*.png`). Run 28 added joining, unjoining, saving and the parts list (`join-*.png`). Run 29 (step 4) added plates and print files: choose plates for the whole structure, a stiffening plate by hand, remove a plate or a stiffener, write the print files at resolution 128 (`plates-*.png`). Not yet: adding against a brace or a foot, moving a part other than by a quarter turn, several tabs at once, Tog's own use of it on a real build (PLAN phase 9's "done").
 
 ## Layout
 
@@ -17,7 +17,7 @@ Tog's ruling: `decisions/2026-12-15-what-should-the-editor-s-server-be-built.md`
 
 ## Build, test, run
 
-From the repo root: `mvn -q -o install -pl SmartCubes -DskipTests` (the library into `~/.m2`; again after any change under `SmartCubes/src`), then `mvn -o verify -pl editor` (the editor's 38 tests only, about 45 s; `EditingTest` loads the stand twice). `mvn verify` from the root would also run SmartCubes' 20-minute suite. Run: from `editor/`, `mvn -q -o dependency:build-classpath -Dmdep.outputFile=target/classpath.txt`, then `java --enable-native-access=ALL-UNNAMED -cp target/classes:$(cat target/classpath.txt) org.abstractica.smartcubes.editor.EditorServer [file] [port]`; defaults `../SmartCubes/structures/printer-stand.txt` and 7070; it listens on `localhost` only. Loading the stand takes about 2 s.
+From the repo root: `mvn -q -o install -pl SmartCubes -DskipTests` (the library into `~/.m2`; again after any change under `SmartCubes/src`), then `mvn -o verify -pl editor` (the editor's 51 tests only, about 55 s; `EditingTest` loads the stand twice; `PlatesTest` runs the chooser on two bars only). `mvn verify` from the root would also run SmartCubes' 20-minute suite. Run: from `editor/`, `mvn -q -o dependency:build-classpath -Dmdep.outputFile=target/classpath.txt`, then `java --enable-native-access=ALL-UNNAMED -cp target/classes:$(cat target/classpath.txt) org.abstractica.smartcubes.editor.EditorServer [file] [port]`; defaults `../SmartCubes/structures/printer-stand.txt` and 7070; it listens on `localhost` only. Loading the stand takes about 2 s.
 
 ## Routes
 
@@ -27,9 +27,14 @@ From the repo root: `mvn -q -o install -pl SmartCubes -DskipTests` (the library 
 - `POST /api/add {nextTo, point, ray, length}`, `POST /api/turn {name, axis}`, `POST /api/remove {name}`, `POST /api/undo`: each answers a `Change` `{removed: [names], added: [parts], meshes: [the added parts' meshes], problems, canUndo}`. A part that moved (same name, other matrix) is in both lists; the page drops the removed names, then sets the added. A click that cannot be done: 400 `{error}` (409 for undo with nothing to undo), nothing changed; any other failure 500 `{error}`.
 - `GET /api/check`: `{problems}`, the full `Structure.check` (about 10 s on the stand; overlaps are 9 of them).
 - `POST /api/join {a, b, kind, pointA, pointB}` and `POST /api/unjoin {name}` (a `joint i: …` part): `Change`s like the clicks above (run 28).
-- `POST /api/save`: writes the structure to the file it was loaded from, answers `{saved: <file>}`. `GET /api/parts`: `{rows: [{part, count, bought}], jointsWithoutAxle, text}`.
+- `POST /api/save`: writes the structure to the file it was loaded from (atomically, its leading `#` lines kept), answers `{saved: <file>}`. `GET /api/parts`: `{rows: [{part, count, bought}], jointsWithoutAxle, text}`.
+- `POST /api/stiffen {name}` (a fixed joint's part) and `POST /api/unplate {name}` (a `plate k: …` part): `Change`s (run 29). `/api/unjoin` on a part of one of a joint's stiffening plates removes only that plate.
+- `POST /api/plates`: `{change: Change, added, leftOut, bare: [{joint, a, b, why}]}`; a wrapper, not a `Change` with more fields, so every other click's answer stays as it was. With nothing to add, `change` has empty lists and no undo step is pushed.
+- `POST /api/print {folder?}` (body optional): `{folder, stls, files}`; default folder `print/<name>` under the server's working directory (`editor/print/`, git-ignored); a folder with a component named `FinalParts` (any case) is 400.
 
 How each click works and what it answers: `clicks/`.
+
+Every `/api/*` request must name this machine in `Host` (localhost, 127.0.0.1, [::1]) and, when it carries an `Origin`, that origin must be the same host and port: another site's page open in the browser cannot click or write print files (run 29's review; `ClickRoutesTest.anotherSitesPageCannotClickOrWriteFiles`).
 
 ## Conventions
 

@@ -121,14 +121,30 @@ class JoiningTest
 		assertTrue(c.canUndo());
 	}
 
+	/**
+	 * Joining moves no part: the part that turns is the one the recipe gives the turn plate (its round pocket lets the
+	 * double clicker spin), the other a square plate that holds it. Either way round, the shift-clicked part is the one.
+	 */
 	@Test
 	void theSecondPartIsTheOneThatTurns() throws Exception
 	{
 		EditorStructure e = small();
-		e.join("side", "lower", "ROTATING_PLAIN", null, null);
+		List<EditorStructure.PartView> before = e.view().parts();
+		EditorStructure.Change c = e.join("side", "lower", "ROTATING_PLAIN", null, null);
+		Set<String> added = c.added().stream().map(EditorStructure.PartView::name).collect(Collectors.toSet());
+		assertEquals(Set.of("joint 1: double clicker", "joint 1: square plate on side", "joint 1: turn plate on lower"), added,
+				"lower, picked second, turns");
 		Joint j = e.structure().joints().get(1);
 		assertEquals(new Joint("side", "lower", new Vec3i(0, 2, 0), Direction.Y_MINUS, JointKind.ROTATING_PLAIN), j);
 		assertEquals(List.of(), e.structure().check(new JointRecipes(CSG, 1.0, EditorStructure.ANGULAR_RESOLUTION)));
+		assertEquals(List.of(), c.removed(), "no placed part moved");
+		assertEquals(keys(before.stream().filter(EditorStructure.PartView::placed).toList()),
+				keys(e.view().parts().stream().filter(EditorStructure.PartView::placed).toList()));
+
+		EditorStructure other = small();
+		Set<String> swapped = other.join("lower", "side", "ROTATING_PLAIN", null, null).added().stream()
+				.map(EditorStructure.PartView::name).collect(Collectors.toSet());
+		assertTrue(swapped.contains("joint 1: turn plate on side") && !swapped.contains("joint 1: turn plate on lower"), swapped.toString());
 	}
 
 	@Test
@@ -219,6 +235,9 @@ class JoiningTest
 		{
 			assertThrows(IllegalArgumentException.class, () -> e.unjoin(name), String.valueOf(name));
 		}
+		// a number too large for an int: a plain answer, not a NumberFormatException
+		IllegalArgumentException big = assertThrows(IllegalArgumentException.class, () -> e.unjoin("joint 99999999999: x"));
+		assertEquals("joint 99999999999: x is not a part of a joint", big.getMessage());
 		assertEquals(before, StructureFile.text(e.structure()));
 		assertFalse(e.view().canUndo());
 	}
@@ -254,6 +273,50 @@ class JoiningTest
 		assertEquals(e.structure().placements().size(), back.placements().size());
 		EditorStructure again = EditorStructure.load(file);
 		assertEquals(keys(e.view().parts()), keys(again.view().parts()), "loaded again, the editor shows the same");
+	}
+
+	@Test
+	void saveKeepsTheFilesLeadingCommentsAndReplacesTheFileWhole() throws Exception
+	{
+		BasicBricks bricks = new BasicBricks(CSG, 1.0, EditorStructure.ANGULAR_RESOLUTION);
+		Structure s = new Structure(1.0);
+		s.place("lower", bricks.bar(3, 1, 1), Vec3i.ZERO, Rotation.IDENTITY);
+		s.place("upper", bricks.bar(1, 1, 1), new Vec3i(0, 0, 2), Rotation.IDENTITY);
+		Path file = dir.resolve("commented.txt");
+		String comments = "# The test's structure\n#   made by hand\n\n# third line\n";
+		Files.writeString(file, comments + StructureFile.text(s) + "# a comment further down is not kept\n");
+		EditorStructure e = EditorStructure.load(file);
+		e.join("lower", "upper", "FIXED", null, null);
+		e.save();
+		assertEquals(comments + StructureFile.text(e.structure()), Files.readString(file));
+		e.save();
+		assertEquals(comments + StructureFile.text(e.structure()), Files.readString(file), "saved twice, the comments once");
+		try (java.util.stream.Stream<Path> files = Files.list(dir))
+		{
+			assertEquals(List.of("commented.txt"), files.map(p -> p.getFileName().toString()).sorted().toList(), "no temporary file left");
+		}
+		assertEquals("", EditorStructure.leadingComments(StructureFile.text(s)), "no comments, nothing added");
+		assertEquals("# a\n", EditorStructure.leadingComments("# a\r\nSmartCubes structure 1\n"));
+	}
+
+	@Test
+	void saveKeepsTheFilesPermissionsAndALinkStaysALink() throws Exception
+	{
+		EditorStructure first = small();
+		Path file = dir.resolve("structure.txt");
+		java.util.Set<java.nio.file.attribute.PosixFilePermission> readable = java.nio.file.attribute.PosixFilePermissions.fromString("rw-r--r--");
+		Files.setPosixFilePermissions(file, readable);
+		first.join("lower", "side", "FIXED", null, null);
+		first.save();
+		assertEquals(readable, Files.getPosixFilePermissions(file), "saving keeps who may read the file");
+
+		Path link = Files.createSymbolicLink(dir.resolve("link.txt"), file);
+		EditorStructure e = EditorStructure.load(link);
+		e.unjoin(e.view().parts().stream().map(EditorStructure.PartView::name).filter(n -> n.startsWith("joint 0: ")).findFirst().orElseThrow());
+		e.save();
+		assertTrue(Files.isSymbolicLink(link), "the link is still a link");
+		assertEquals(StructureFile.text(e.structure()), Files.readString(file), "and the file it leads to was written");
+		assertEquals(readable, Files.getPosixFilePermissions(file));
 	}
 
 	@Test

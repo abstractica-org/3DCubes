@@ -177,4 +177,85 @@ class ClickRoutesTest
 			assertEquals(400, r.statusCode(), bad[1] + ": " + new String(r.body(), StandardCharsets.UTF_8));
 		}
 	}
+
+	@Test
+	void stiffenChoosePlatesRemoveAPlateAndPrint() throws Exception
+	{
+		JsonNode stiffen = ok("POST", "/api/stiffen", "{\"name\":\"joint 0: double clicker\"}");
+		assertTrue(stiffen.get("added").size() > 0);
+		assertTrue(stiffen.get("added").get(0).get("name").asText().startsWith("joint 0: "), stiffen.toString());
+		ok("POST", "/api/undo", null);
+
+		JsonNode plates = ok("POST", "/api/plates", null);
+		assertTrue(plates.get("added").asInt() > 0, plates.toString());
+		assertEquals(0, plates.get("leftOut").asInt());
+		assertEquals(0, plates.get("bare").size(), plates.toString());
+		JsonNode change = plates.get("change");
+		assertTrue(change.get("canUndo").asBoolean());
+		assertEquals(0, change.get("problems").size(), change.toString());
+		String platePart = null;
+		for (JsonNode p : change.get("added"))
+		{
+			if (p.get("name").asText().startsWith("plate 0: "))
+			{
+				platePart = p.get("name").asText();
+			}
+		}
+		assertTrue(platePart != null, change.toString());
+
+		JsonNode unplate = ok("POST", "/api/unplate", "{\"name\":\"" + platePart + "\"}");
+		assertTrue(unplate.get("removed").size() > 0);
+
+		Path folder = dir.resolve("print");
+		JsonNode print = ok("POST", "/api/print", "{\"folder\":\"" + folder.toString().replace("\\", "\\\\") + "\"}");
+		assertEquals(folder.toAbsolutePath().normalize().toString(), print.get("folder").asText());
+		assertEquals(print.get("files").size(), print.get("stls").asInt());
+		for (JsonNode f : print.get("files"))
+		{
+			assertTrue(java.nio.file.Files.isRegularFile(folder.resolve(f.asText())), f.asText());
+		}
+		assertTrue(java.nio.file.Files.isRegularFile(folder.resolve("parts.txt")));
+
+		for (String[] bad : new String[][] {
+				{"/api/print", "{\"folder\":\"" + dir.resolve("FinalParts") + "\"}"},
+				{"/api/stiffen", "{\"name\":\"lower\"}"},
+				{"/api/unplate", "{\"name\":\"joint 0: double clicker\"}"},
+				{"/api/unplate", "null"}})
+		{
+			HttpResponse<byte[]> r = send("POST", bad[0], bad[1]);
+			assertEquals(400, r.statusCode(), bad[1] + ": " + new String(r.body(), StandardCharsets.UTF_8));
+			assertTrue(JSON.readTree(r.body()).hasNonNull("error"), bad[1]);
+		}
+		assertFalse(java.nio.file.Files.exists(dir.resolve("FinalParts")));
+	}
+
+	@Test
+	void anotherSitesPageCannotClickOrWriteFiles() throws Exception
+	{
+		Path folder = dir.resolve("from-elsewhere");
+		String body = "{\"folder\":\"" + folder + "\"}";
+		for (String origin : new String[] {"http://evil.example", "http://localhost:1", "null"})
+		{
+			HttpRequest r = HttpRequest.newBuilder(URI.create("http://localhost:" + server.port() + "/api/print"))
+					.header("Origin", origin).header("Content-Type", "text/plain")
+					.POST(HttpRequest.BodyPublishers.ofString(body)).build();
+			HttpResponse<String> answer = HTTP.send(r, HttpResponse.BodyHandlers.ofString());
+			assertEquals(403, answer.statusCode(), origin + ": " + answer.body());
+		}
+		assertFalse(java.nio.file.Files.exists(folder));
+		// the editor's own page names its own origin, and is let through
+		HttpRequest own = HttpRequest.newBuilder(URI.create("http://localhost:" + server.port() + "/api/undo"))
+				.header("Origin", "http://localhost:" + server.port()).POST(HttpRequest.BodyPublishers.noBody()).build();
+		assertEquals(409, HTTP.send(own, HttpResponse.BodyHandlers.ofString()).statusCode());
+
+		for (String local : new String[] {"localhost", "localhost:7070", "127.0.0.1:80", "[::1]:7070"})
+		{
+			assertTrue(EditorServer.isLocal(local), local);
+		}
+		for (String other : new String[] {"evil.example", "localhost.evil.example:7070", "127.0.0.1.evil.example", "", "[::2]:7070"})
+		{
+			assertFalse(EditorServer.isLocal(other), other);
+		}
+		assertFalse(EditorServer.isLocal(null));
+	}
 }

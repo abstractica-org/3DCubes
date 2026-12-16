@@ -329,3 +329,12 @@ the editor.
   joints and the plates on it go too), undo; each click answered with what
   changed and a quick check (`Structure.check(recipes, changed)`), the full
   check on a button. No part's code changed.
+- 2026-12-16 (run 28, phase 9): joining: pick two parts and a joint kind
+  (fixed, turning, on a bearing); unjoin, save to the loaded file, the
+  parts list.
+- 2026-12-16 (run 29, phase 9): plates and print files: the plate chooser
+  on the whole structure (one undo step, bare joints listed), a
+  stiffening plate by hand, removing one plate, print files at resolution
+  128 (never into `FinalParts`); the server answers only its own page. No
+  part's code changed. What phase 9 lists is built; its "done" is Tog
+  building the printer stand in the editor.

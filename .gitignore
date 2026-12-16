@@ -31,3 +31,5 @@ sessions/*.md
 SmartCubes/FinalParts/**/*.stl
 SmartCubes/out/html/*.stl
 __pycache__/
+# The editor's print files (Print files, by default print/<structure name> under editor/)
+editor/print/

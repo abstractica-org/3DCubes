@@ -8,10 +8,12 @@
 		#view { position: absolute; inset: 0; }
 		.panel { position: absolute; font-size: 12px; color: #333; background: rgba(255, 255, 255, 0.85);
 			padding: 4px 8px; border-radius: 4px; }
-		#tools { left: 8px; top: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: 95%; }
+		#top { position: absolute; left: 8px; top: 8px; max-width: calc(58% - 16px); display: flex; flex-direction: column;
+			align-items: flex-start; gap: 4px; }
+		#top .panel { position: static; }
+		#tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 		#tools button { font-size: 12px; padding: 2px 8px; }
 		#tools input { width: 3.5em; font-size: 12px; }
-		#picked { left: 8px; top: 44px; }
 		#problems { right: 8px; top: 8px; max-width: 40%; max-height: 60%; overflow: auto; display: none; }
 		#problems ul { margin: 2px 0 0 0; padding-left: 16px; }
 		#problems.bad { color: #a01818; }
@@ -21,22 +23,27 @@
 </head>
 <body>
 <div id="view"></div>
+<div id="top">
 <div id="tools" class="panel">
 	<label>Bar length <input id="length" type="number" min="1" max="40" value="3"></label>
 	<button id="add" title="A: a bar against the picked face, pointing out of it">Add bar (A)</button>
 	<button id="turnX" title="X: a quarter turn about x, through the part's first cell">Turn x (X)</button>
 	<button id="turnY" title="Y: a quarter turn about y">Turn y (Y)</button>
 	<button id="turnZ" title="Z: a quarter turn about z">Turn z (Z)</button>
-	<button id="remove" title="Delete: remove the picked part, its joints and the plates on it; on a joint's part, remove that joint">Remove (Del)</button>
+	<button id="remove" title="Delete: remove the picked part, its joints and the plates on it; on a joint's part, remove that joint; on a plate's part, only that plate">Remove (Del)</button>
 	<button id="joinFixed" title="F: join the picked part to the shift-clicked one, fixed">Join fixed (F)</button>
 	<button id="joinTurning" title="T: join them by a plain turning joint; the shift-clicked part turns">Join turning (T)</button>
 	<button id="joinBearing" title="B: join them by a turning joint on the thrust ball bearing; the shift-clicked part turns">Join on bearing (B)</button>
+	<button id="stiffen" title="P: add the next stiffening plate that fits to the picked part's fixed joint">Stiffen (P)</button>
+	<button id="plates" title="C: choose plates for the whole structure; a minute or more on a big structure">Choose plates (C)</button>
 	<button id="undo" title="Ctrl+Z or U">Undo (U)</button>
 	<button id="check" title="Every rule, every pair of parts; slow on a big structure">Check all</button>
 	<button id="parts" title="How many of each part the structure needs">Parts list</button>
 	<button id="save" title="Ctrl+S: write the structure to its file">Save (Ctrl+S)</button>
+	<button id="print" title="Write one STL per printed part, made fine (128 segments a circle), and parts.txt, into print/&lt;structure name&gt;">Print files</button>
 </div>
 <div id="picked" class="panel">Click a part to pick it.</div>
+</div>
 <div id="list" class="panel"></div>
 <div id="problems" class="panel"></div>
 <div id="status" class="panel">Loading…</div>

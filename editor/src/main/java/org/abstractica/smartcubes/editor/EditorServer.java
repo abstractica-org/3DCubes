@@ -3,6 +3,7 @@ package org.abstractica.smartcubes.editor;
 import com.fasterxml.jackson.core.JacksonException;
 import io.javalin.Javalin;
 import io.javalin.http.BadRequestResponse;
+import io.javalin.http.ForbiddenResponse;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.staticfiles.Location;
 
@@ -22,6 +23,14 @@ import java.util.Map;
  * with nothing to undo) with {@code {"error"}} and changes nothing;</li>
  * <li>{@code POST /api/join} {@code {"a", "b", "kind", "pointA", "pointB"}} and {@code POST /api/unjoin} {@code {"name"}}
  * (a joint's part): clicks like those above;</li>
+ * <li>{@code POST /api/unplate} {@code {"name"}} (a flat plate's part) removes that plate, and {@code POST /api/stiffen}
+ * {@code {"name"}} (a fixed joint's part) adds the next stiffening plate that fits: clicks like those above; Delete on a
+ * part of a joint's stiffening plate ({@code /api/unjoin}) removes only that plate;</li>
+ * <li>{@code POST /api/plates} chooses the plates ({@link EditorStructure.PlatesChange}: the change, how many were added,
+ * the bare joints); slow on a big structure;</li>
+ * <li>{@code POST /api/print} {@code {"folder"}} (optional; by default {@code print/<structure name>} under the working
+ * directory) writes the print files at angular resolution 128 ({@link EditorStructure.PrintView}); a folder in
+ * {@code FinalParts} answers 400;</li>
  * <li>{@code GET /api/check} the full check, {@code {"problems"}} (about 10 s for the printer stand);</li>
  * <li>{@code POST /api/save} writes the structure to its file, {@code {"saved"}} (the file);</li>
  * <li>{@code GET /api/parts} the parts list ({@link EditorStructure.PartsListView}).</li>
@@ -43,6 +52,17 @@ public final class EditorServer
 		this.app = Javalin.create(config ->
 		{
 			config.staticFiles.add("/web", Location.CLASSPATH);
+			// Only this machine's page: a request named for another host (DNS rebinding) or sent from another site's page
+			// (a browser names that site in Origin) is refused, so no web page open beside the editor can click or write files.
+			config.routes.before("/api/*", ctx ->
+			{
+				String host = ctx.header("Host");
+				String origin = ctx.header("Origin");
+				if (!isLocal(host) || origin != null && !(origin.startsWith("http://") && origin.substring(7).equals(host)))
+				{
+					throw new ForbiddenResponse("Only the editor's own page, on this machine, may use the editor");
+				}
+			});
 			config.routes.get("/api/structure", ctx -> ctx.json(structure.view()));
 			config.routes.get("/api/mesh/{id}", ctx ->
 			{
@@ -76,6 +96,14 @@ public final class EditorServer
 				ctx.json(structure.join(c.a(), c.b(), c.kind(), c.pointA(), c.pointB()));
 			});
 			config.routes.post("/api/unjoin", ctx -> ctx.json(structure.unjoin(body(ctx, RemoveClick.class).name())));
+			config.routes.post("/api/unplate", ctx -> ctx.json(structure.removePlate(body(ctx, RemoveClick.class).name())));
+			config.routes.post("/api/stiffen", ctx -> ctx.json(structure.stiffen(body(ctx, RemoveClick.class).name())));
+			config.routes.post("/api/plates", ctx -> ctx.json(structure.choosePlates()));
+			config.routes.post("/api/print", ctx ->
+			{
+				String folder = ctx.body().isBlank() ? null : body(ctx, PrintClick.class).folder();
+				ctx.json(structure.printFiles(folder == null || folder.isBlank() ? structure.defaultPrintFolder() : Path.of(folder)));
+			});
 			config.routes.post("/api/save", ctx -> ctx.json(Map.of("saved", structure.save().toString())));
 			config.routes.get("/api/parts", ctx -> ctx.json(structure.partsList()));
 			config.routes.get("/api/check", ctx -> ctx.json(Map.of("problems", structure.checkAll())));
@@ -85,6 +113,8 @@ public final class EditorServer
 					(e, ctx) -> ctx.status(HttpStatus.CONFLICT).json(Map.of("error", String.valueOf(e.getMessage()))));
 			config.routes.exception(JacksonException.class, // a click's body that is not the JSON it should be
 					(e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("error", "Not a click: " + e.getOriginalMessage())));
+			config.routes.exception(ForbiddenResponse.class,
+					(e, ctx) -> ctx.status(HttpStatus.FORBIDDEN).json(Map.of("error", String.valueOf(e.getMessage()))));
 			config.routes.exception(BadRequestResponse.class,
 					(e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("error", String.valueOf(e.getMessage()))));
 			config.routes.exception(Exception.class, (e, ctx) ->
@@ -93,6 +123,17 @@ public final class EditorServer
 				ctx.status(HttpStatus.INTERNAL_SERVER_ERROR).json(Map.of("error", "The server failed: " + e));
 			});
 		});
+	}
+
+	/** Whether a Host header names this machine: localhost, 127.0.0.1 or [::1], with or without a port. */
+	static boolean isLocal(String host)
+	{
+		if (host == null)
+		{
+			return false;
+		}
+		String name = host.startsWith("[") ? host.substring(0, host.indexOf(']') + 1) : host.replaceFirst(":\\d+$", "");
+		return name.equals("localhost") || name.equals("127.0.0.1") || name.equals("[::1]");
 	}
 
 	/** Starts serving on localhost at {@code port} (0: any free port); {@link #port()} says which. */
@@ -146,6 +187,11 @@ public final class EditorServer
 	}
 
 	public record RemoveClick(String name)
+	{
+	}
+
+	/** Where to write the print files; null or empty for the default folder. */
+	public record PrintClick(String folder)
 	{
 	}
 
