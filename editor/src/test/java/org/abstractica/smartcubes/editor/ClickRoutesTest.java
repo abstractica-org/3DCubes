@@ -1,0 +1,145 @@
+package org.abstractica.smartcubes.editor;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.abstractica.javacsg.JavaCSGFactory;
+import org.abstractica.smartcubes.base.bricks.BasicBricks;
+import org.abstractica.smartcubes.base.connection.Direction;
+import org.abstractica.smartcubes.structure.JointKind;
+import org.abstractica.smartcubes.structure.Rotation;
+import org.abstractica.smartcubes.structure.Structure;
+import org.abstractica.smartcubes.structure.StructureFile;
+import org.abstractica.smartcubes.structure.Vec3i;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The clicks over HTTP, on the real server with a small structure: what the page sends and what it gets back. */
+class ClickRoutesTest
+{
+	private static final HttpClient HTTP = HttpClient.newHttpClient();
+	private static final ObjectMapper JSON = new ObjectMapper();
+
+	@TempDir
+	Path dir;
+	private EditorServer server;
+
+	@BeforeEach
+	void start() throws Exception
+	{
+		BasicBricks bricks = new BasicBricks(JavaCSGFactory.createManifold(), 1.0, EditorStructure.ANGULAR_RESOLUTION);
+		Structure s = new Structure(1.0);
+		s.place("lower", bricks.bar(3, 1, 1), Vec3i.ZERO, Rotation.IDENTITY);
+		s.place("upper", bricks.bar(1, 1, 1), new Vec3i(0, 0, 2), Rotation.IDENTITY);
+		s.join("lower", "upper", Vec3i.ZERO, Direction.Z_PLUS, JointKind.FIXED);
+		Path file = dir.resolve("two.txt");
+		StructureFile.save(s, file);
+		server = new EditorServer(EditorStructure.load(file)).start(0);
+	}
+
+	@AfterEach
+	void stop()
+	{
+		server.stop();
+	}
+
+	private HttpResponse<byte[]> send(String method, String path, String body) throws Exception
+	{
+		HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + server.port() + path));
+		b = body == null ? b.method(method, HttpRequest.BodyPublishers.noBody())
+				: b.method(method, HttpRequest.BodyPublishers.ofString(body)).header("Content-Type", "application/json");
+		return HTTP.send(b.build(), HttpResponse.BodyHandlers.ofByteArray());
+	}
+
+	private JsonNode ok(String method, String path, String body) throws Exception
+	{
+		HttpResponse<byte[]> r = send(method, path, body);
+		assertEquals(200, r.statusCode(), new String(r.body(), StandardCharsets.UTF_8));
+		return JSON.readTree(r.body());
+	}
+
+	@Test
+	void addTurnRemoveAndUndoAnswerWithWhatChanged() throws Exception
+	{
+		JsonNode start = ok("GET", "/api/structure", null);
+		assertFalse(start.get("canUndo").asBoolean());
+		int parts = start.get("parts").size();
+
+		JsonNode add = ok("POST", "/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"normal\":[0,0,1],\"length\":5}");
+		assertEquals(0, add.get("removed").size());
+		assertEquals(1, add.get("added").size());
+		JsonNode bar = add.get("added").get(0);
+		assertEquals("bar 1", bar.get("name").asText());
+		assertTrue(bar.get("placed").asBoolean());
+		assertEquals(16, bar.get("matrix").size());
+		assertEquals(1, add.get("meshes").size(), "Cube5x1x1 is a new shape");
+		String mesh = add.get("meshes").get(0).get("id").asText();
+		assertEquals(mesh, bar.get("mesh").asText());
+		HttpResponse<byte[]> glb = send("GET", "/api/mesh/" + URLEncoder.encode(mesh, StandardCharsets.UTF_8), null);
+		assertEquals(200, glb.statusCode());
+		assertEquals(0, add.get("problems").size());
+		assertTrue(add.get("canUndo").asBoolean());
+		assertEquals(parts + 1, ok("GET", "/api/structure", null).get("parts").size());
+
+		JsonNode turn = ok("POST", "/api/turn", "{\"name\":\"bar 1\",\"axis\":\"X\"}");
+		assertEquals("bar 1", turn.get("removed").get(0).asText());
+		assertEquals("bar 1", turn.get("added").get(0).get("name").asText());
+
+		JsonNode remove = ok("POST", "/api/remove", "{\"name\":\"lower\"}");
+		assertTrue(remove.get("removed").size() > 1, "lower and its joint's parts");
+		assertEquals(0, remove.get("added").size());
+
+		ok("POST", "/api/undo", null);
+		ok("POST", "/api/undo", null);
+		JsonNode last = ok("POST", "/api/undo", null);
+		assertFalse(last.get("canUndo").asBoolean());
+		assertEquals(parts, ok("GET", "/api/structure", null).get("parts").size());
+
+		HttpResponse<byte[]> nothing = send("POST", "/api/undo", null);
+		assertEquals(409, nothing.statusCode());
+		assertTrue(JSON.readTree(nothing.body()).get("error").asText().contains("Nothing to undo"));
+	}
+
+	@Test
+	void aClickThatCannotBeDoneAnswers400AndChangesNothing() throws Exception
+	{
+		String before = new String(send("GET", "/api/structure", null).body(), StandardCharsets.UTF_8);
+		for (String[] bad : new String[][] {
+				{"/api/remove", "{\"name\":\"nobody\"}"},
+				{"/api/remove", "{\"name\":\"joint 0: clicker\"}"},
+				{"/api/turn", "{\"name\":\"lower\",\"axis\":\"Q\"}"},
+				{"/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"normal\":[0,0.7,0.7],\"length\":2}"},
+				{"/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"normal\":[0,0,1],\"length\":0}"},
+				{"/api/add", "{\"nextTo\":\"upper\",\"normal\":[0,0,1],\"length\":2}"},
+				{"/api/add", "not json"}})
+		{
+			HttpResponse<byte[]> r = send("POST", bad[0], bad[1]);
+			assertEquals(400, r.statusCode(), bad[0] + " " + bad[1] + ": " + new String(r.body(), StandardCharsets.UTF_8));
+			assertTrue(JSON.readTree(r.body()).hasNonNull("error"), bad[1]);
+		}
+		assertEquals(before, new String(send("GET", "/api/structure", null).body(), StandardCharsets.UTF_8));
+	}
+
+	@Test
+	void theFullCheckListsProblems() throws Exception
+	{
+		assertEquals(0, ok("GET", "/api/check", null).get("problems").size());
+		ok("POST", "/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,32],\"normal\":[0,0,-1],\"length\":1}"); // into lower
+		JsonNode check = ok("GET", "/api/check", null);
+		assertTrue(check.get("problems").size() > 0);
+		assertTrue(check.get("problems").get(0).asText().contains("overlap"), check.toString());
+	}
+}
