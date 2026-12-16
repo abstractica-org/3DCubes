@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open when working on the editor (phase 9) — the editor/ Maven module, how to build, test and run it, its routes and clicks (add, turn, remove, undo; what a change answers), the mesh and matrix convention, driving the page headless, the versions chosen, and the gotchas."
+summary: "Open when working on the editor (phase 9) — the editor/ module, build, test and run, its routes, mesh and matrix conventions, driving the page headless, versions, gotchas. One child, clicks — add, turn, remove, undo and the quick check."
 verified: 2026-12-16
 ---
 
@@ -27,12 +27,7 @@ From the repo root: `mvn -q -o install -pl SmartCubes -DskipTests` (the library 
 - `POST /api/add {nextTo, point, normal, length}`, `POST /api/turn {name, axis}`, `POST /api/remove {name}`, `POST /api/undo`: each answers a `Change` `{removed: [names], added: [parts], meshes: [new ones], problems, canUndo}`. A part that moved (same name, other matrix) is in both lists; the page drops the removed names, then sets the added. A click that cannot be done: 400 `{error}` (409 for undo with nothing to undo), nothing changed.
 - `GET /api/check`: `{problems}`, the full `Structure.check` (about 10 s on the stand; overlaps are 9 of them).
 
-## The clicks (run 27)
-
-- **Add**: the face is the axis nearest the hit face's normal (clicks land on chamfers, dimples and hole walls: a raw normal like (0.45, −0.7, 0.55) is common). The hit part's cell is `round((point − 12·n − 12) / 16)` per axis (a bar's faces are 12 mm off its cells' centres); the new bar's first cell is that + 2·n, its length (+x as made) along n, the first of `Rotation.all()` doing so. Named `bar k`, the first free k. The `Cube<n>x1x1` already in the structure is reused (else `PartCatalogue`), so its mesh is too. Not joined.
-- **Turn**: `Rotation.about(axis, 1).after(rotation)`, same cell: about the part's first cell. Joints and plates stay; a joint whose cell moved is reported by the check.
-- **Remove**: the placement, every joint naming it, every flat plate with a tile on it (a stiffening plate's tiles are only on its joint's two parts, so it goes with the joint). Joints after it are renumbered, so their parts' names change: they come back as removed and added.
-- **Quick check** after each click: `Structure.check(recipes, changed)` (run 27, in SmartCubes), with `changed` the names of the added parts: everything but overlaps in full, overlaps only for pairs with a changed part (about 0.5–1.5 s on the stand). The full check is the button.
+How each click works and what it answers: `clicks/`.
 
 ## Conventions
 
