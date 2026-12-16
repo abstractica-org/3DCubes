@@ -237,8 +237,8 @@ class EditingTest
 		assertThrows(IllegalArgumentException.class, () -> e.remove("nobody"));
 		assertThrows(IllegalArgumentException.class, () -> e.remove("joint 0: clicker"), "a joint's own part is not removed by hand");
 		assertThrows(IllegalArgumentException.class, () -> e.turn("lower", "W"));
-		assertThrows(IllegalArgumentException.class, () -> e.add("far", new double[] {172, 12, 24}, new double[] {0.6, 0, 0.8}, 2),
-				"a slanted face is no face of a bar");
+		assertThrows(IllegalArgumentException.class, () -> e.add("far", new double[] {172, 12, 24}, new double[] {0, 0, 0}, 2),
+				"no normal, no face");
 		assertThrows(IllegalArgumentException.class, () -> e.add("far", new double[] {172, 12, 24}, new double[] {0, 0, 1}, 0));
 		assertThrows(IllegalArgumentException.class, () -> e.add("far", new double[] {172, 12, 24}, new double[] {0, 0, 1}, 41));
 		assertEquals(start, keys(e.view().parts()));
@@ -264,6 +264,17 @@ class EditingTest
 		e.undo();
 		assertEquals(keys(before), keys(e.view().parts()));
 		assertEquals(before.size(), e.view().parts().size());
+	}
+
+	/** A slanted face (a chamfer, a dimple, a hole's wall) counts as the bar's face it nearly faces. */
+	@Test
+	void aSlantedFaceIsTheNearestAxis()
+	{
+		assertEquals(Direction.Z_PLUS, EditorStructure.axisOf(new double[] {0.6, 0, 0.8}));
+		assertEquals(Direction.Y_MINUS, EditorStructure.axisOf(new double[] {0.45, -0.7, 0.55}));
+		assertEquals(Direction.X_MINUS, EditorStructure.axisOf(new double[] {-1, 0, 0}));
+		assertThrows(IllegalArgumentException.class, () -> EditorStructure.axisOf(new double[] {0.1, 0.2, 0.3}));
+		assertThrows(IllegalArgumentException.class, () -> EditorStructure.axisOf(new double[] {Double.NaN, 0, 0}));
 	}
 
 	/** The full check on demand: the small structure has nothing wrong; two bars put into each other are named. */

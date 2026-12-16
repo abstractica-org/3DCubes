@@ -185,7 +185,8 @@ public final class EditorStructure
 
 	/**
 	 * Adds a bar {@code length} cells long against a face of the placed part {@code nextTo}: the face hit at {@code point}
-	 * (mm), facing {@code normal} (along an axis; the page sends the hit face's normal, turned as the part is). The bar
+	 * (mm), facing {@code normal} (the page sends the hit face's normal, turned as the part is; {@link #axisOf} takes the
+	 * nearest axis). The bar
 	 * starts one cell out from the part's cell under the point, leaving the 8 mm a joint takes, and runs straight out from
 	 * the face. It is not joined: joints are picked in a later step.
 	 */
@@ -378,21 +379,30 @@ public final class EditorStructure
 		}
 	}
 
-	/** The axis a face's normal points along: one component near ±1, the others near 0. */
-	private static Direction axisOf(double[] normal)
+	/**
+	 * The axis nearest a hit face's normal. A click often lands on a slanted face: a chamfer, a dimple, the wall of a hole;
+	 * it is taken as the bar's face it is nearest to facing. A normal with no component of at least 0.5 is no unit vector.
+	 */
+	static Direction axisOf(double[] normal)
 	{
 		if (normal == null || normal.length != 3)
 		{
 			throw new IllegalArgumentException("The normal is three numbers");
 		}
-		for (Direction d : Direction.values())
+		int k = 0;
+		for (int i = 1; i < 3; i++)
 		{
-			if (Math.abs(normal[0] - d.x) < 0.01 && Math.abs(normal[1] - d.y) < 0.01 && Math.abs(normal[2] - d.z) < 0.01)
+			if (Math.abs(normal[i]) > Math.abs(normal[k]))
 			{
-				return d;
+				k = i;
 			}
 		}
-		throw new IllegalArgumentException("A bar is added against a face along an axis, not one facing " + Arrays.toString(normal));
+		if (!(Math.abs(normal[k]) >= 0.5))
+		{
+			throw new IllegalArgumentException("No face faces " + Arrays.toString(normal));
+		}
+		int sign = normal[k] > 0 ? 1 : -1;
+		return Direction.of(k == 0 ? sign : 0, k == 1 ? sign : 0, k == 2 ? sign : 0);
 	}
 
 	/**

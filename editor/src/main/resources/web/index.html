@@ -6,13 +6,33 @@
 	<style>
 		html, body { margin: 0; height: 100%; overflow: hidden; background: #f4f4f2; font-family: sans-serif; }
 		#view { position: absolute; inset: 0; }
-		#status { position: absolute; left: 8px; bottom: 6px; font-size: 12px; color: #555;
-			background: rgba(255, 255, 255, 0.7); padding: 2px 6px; border-radius: 3px; }
+		.panel { position: absolute; font-size: 12px; color: #333; background: rgba(255, 255, 255, 0.85);
+			padding: 4px 8px; border-radius: 4px; }
+		#tools { left: 8px; top: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: 95%; }
+		#tools button { font-size: 12px; padding: 2px 8px; }
+		#tools input { width: 3.5em; font-size: 12px; }
+		#picked { left: 8px; top: 44px; }
+		#problems { right: 8px; top: 8px; max-width: 40%; max-height: 60%; overflow: auto; display: none; }
+		#problems ul { margin: 2px 0 0 0; padding-left: 16px; }
+		#problems.bad { color: #a01818; }
+		#status { left: 8px; bottom: 6px; color: #555; }
 	</style>
 </head>
 <body>
 <div id="view"></div>
-<div id="status">Loading…</div>
+<div id="tools" class="panel">
+	<label>Bar length <input id="length" type="number" min="1" max="40" value="3"></label>
+	<button id="add" title="A: a bar against the picked face, pointing out of it">Add bar (A)</button>
+	<button id="turnX" title="X: a quarter turn about x, through the part's first cell">Turn x (X)</button>
+	<button id="turnY" title="Y: a quarter turn about y">Turn y (Y)</button>
+	<button id="turnZ" title="Z: a quarter turn about z">Turn z (Z)</button>
+	<button id="remove" title="Delete: remove the picked part, its joints and the plates on it">Remove (Del)</button>
+	<button id="undo" title="Ctrl+Z or U">Undo (U)</button>
+	<button id="check" title="Every rule, every pair of parts; slow on a big structure">Check all</button>
+</div>
+<div id="picked" class="panel">Click a part to pick it.</div>
+<div id="problems" class="panel"></div>
+<div id="status" class="panel">Loading…</div>
 <!-- three.js release 128 and two of its add-ons (examples/js), MIT licence: three/LICENSE -->
 <script src="three/three.min.js"></script>
 <script src="three/OrbitControls.js"></script>

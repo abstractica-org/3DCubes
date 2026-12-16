@@ -121,7 +121,7 @@ class ClickRoutesTest
 				{"/api/remove", "{\"name\":\"nobody\"}"},
 				{"/api/remove", "{\"name\":\"joint 0: clicker\"}"},
 				{"/api/turn", "{\"name\":\"lower\",\"axis\":\"Q\"}"},
-				{"/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"normal\":[0,0.7,0.7],\"length\":2}"},
+				{"/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"normal\":[0,0.1,0.1],\"length\":2}"},
 				{"/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"normal\":[0,0,1],\"length\":0}"},
 				{"/api/add", "{\"nextTo\":\"upper\",\"normal\":[0,0,1],\"length\":2}"},
 				{"/api/add", "not json"}})

@@ -322,3 +322,10 @@ the editor.
   passes every check. Its plates are the chooser's flush ones, not the
   square and long plates Tog's own stand has: whether the file should hold
   his is open. No part's code changed.
+- 2026-12-16 (run 26, phase 9): the editor's server as Tog ruled (Javalin,
+  Jackson, its own module `editor/`); a page draws the printer stand.
+- 2026-12-16 (run 27, phase 9): the first clicks: pick a part, add a bar
+  against the picked face, turn a part a quarter turn, remove it (its
+  joints and the plates on it go too), undo; each click answered with what
+  changed and a quick check (`Structure.check(recipes, changed)`), the full
+  check on a button. No part's code changed.
