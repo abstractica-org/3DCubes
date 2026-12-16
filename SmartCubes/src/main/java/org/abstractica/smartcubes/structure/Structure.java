@@ -523,9 +523,9 @@ public final class Structure
 		List<double[]> boxes = new ArrayList<>();
 		for (PlacedPart p : parts)
 		{
-			Geometry3D g = p.solid(recipes.csg(), quarter());
-			solids.add(g);
-			boxes.add(ShapeCheck.boundingBox(g));
+			JointRecipes.PlacedSolid ps = recipes.placedSolid(p, quarter());
+			solids.add(ps.solid());
+			boxes.add(ps.box());
 		}
 		List<String> found = new ArrayList<>();
 		for (int i = 0; i < parts.size(); i++)
@@ -580,6 +580,12 @@ public final class Structure
 		List<String> problems = new ArrayList<>(jointProblems());
 		if (!problems.isEmpty())
 		{
+			return problems;
+		}
+		if (joints.stream().noneMatch(Joint::rotating))
+		{
+			// what follows asks only about turning joints: with none, it has nothing to say (and takes seconds on the stand)
+			problems.addAll(overlaps(recipes, changed));
 			return problems;
 		}
 		JointRule rule = rule(recipes);
