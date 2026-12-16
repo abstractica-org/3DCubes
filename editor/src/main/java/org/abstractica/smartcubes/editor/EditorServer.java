@@ -20,7 +20,11 @@ import java.util.Map;
  * {@code {"name", "axis"}}, {@code POST /api/remove} {@code {"name"}} and {@code POST /api/undo}: the clicks, each
  * answered with what changed ({@link EditorStructure.Change}); a click that cannot be done answers 400 (409 for undo
  * with nothing to undo) with {@code {"error"}} and changes nothing;</li>
- * <li>{@code GET /api/check} the full check, {@code {"problems"}} (about 10 s for the printer stand).</li>
+ * <li>{@code POST /api/join} {@code {"a", "b", "kind", "pointA", "pointB"}} and {@code POST /api/unjoin} {@code {"name"}}
+ * (a joint's part): clicks like those above;</li>
+ * <li>{@code GET /api/check} the full check, {@code {"problems"}} (about 10 s for the printer stand);</li>
+ * <li>{@code POST /api/save} writes the structure to its file, {@code {"saved"}} (the file);</li>
+ * <li>{@code GET /api/parts} the parts list ({@link EditorStructure.PartsListView}).</li>
  * </ul>
  * Run from {@code editor/}: {@code EditorServer [structure file] [port]}, by default
  * {@code ../SmartCubes/structures/printer-stand.txt} on port 7070, then open http://localhost:7070/.
@@ -66,6 +70,14 @@ public final class EditorServer
 			});
 			config.routes.post("/api/remove", ctx -> ctx.json(structure.remove(body(ctx, RemoveClick.class).name())));
 			config.routes.post("/api/undo", ctx -> ctx.json(structure.undo()));
+			config.routes.post("/api/join", ctx ->
+			{
+				JoinClick c = body(ctx, JoinClick.class);
+				ctx.json(structure.join(c.a(), c.b(), c.kind(), c.pointA(), c.pointB()));
+			});
+			config.routes.post("/api/unjoin", ctx -> ctx.json(structure.unjoin(body(ctx, RemoveClick.class).name())));
+			config.routes.post("/api/save", ctx -> ctx.json(Map.of("saved", structure.save().toString())));
+			config.routes.get("/api/parts", ctx -> ctx.json(structure.partsList()));
 			config.routes.get("/api/check", ctx -> ctx.json(Map.of("problems", structure.checkAll())));
 			config.routes.exception(IllegalArgumentException.class,
 					(e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("error", String.valueOf(e.getMessage()))));
@@ -134,6 +146,11 @@ public final class EditorServer
 	}
 
 	public record RemoveClick(String name)
+	{
+	}
+
+	/** Two placed parts to join: see {@link EditorStructure#join}. */
+	public record JoinClick(String a, String b, String kind, double[] pointA, double[] pointB)
 	{
 	}
 

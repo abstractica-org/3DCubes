@@ -1,6 +1,6 @@
 ---
 type: project-node
-summary: "Open when working on the editor (phase 9) — the editor/ module, build, test and run, its routes, mesh and matrix conventions, driving the page headless, versions, gotchas. One child, clicks — add, turn, remove, undo and the quick check."
+summary: "Open when working on the editor (phase 9) — the editor/ module, build, test and run, its routes, mesh and matrix conventions, driving the page headless, versions, gotchas. One child, clicks — add, turn, remove, join, unjoin, undo, save, the parts list and the quick check."
 verified: 2026-12-16
 ---
 
@@ -17,7 +17,7 @@ Tog's ruling: `decisions/2026-12-15-what-should-the-editor-s-server-be-built.md`
 
 ## Build, test, run
 
-From the repo root: `mvn -q -o install -pl SmartCubes -DskipTests` (the library into `~/.m2`; again after any change under `SmartCubes/src`), then `mvn -o verify -pl editor` (the editor's 27 tests only, about 45 s; `EditingTest` loads the stand twice). `mvn verify` from the root would also run SmartCubes' 20-minute suite. Run: from `editor/`, `mvn -q -o dependency:build-classpath -Dmdep.outputFile=target/classpath.txt`, then `java --enable-native-access=ALL-UNNAMED -cp target/classes:$(cat target/classpath.txt) org.abstractica.smartcubes.editor.EditorServer [file] [port]`; defaults `../SmartCubes/structures/printer-stand.txt` and 7070; it listens on `localhost` only. Loading the stand takes about 2 s.
+From the repo root: `mvn -q -o install -pl SmartCubes -DskipTests` (the library into `~/.m2`; again after any change under `SmartCubes/src`), then `mvn -o verify -pl editor` (the editor's 38 tests only, about 45 s; `EditingTest` loads the stand twice). `mvn verify` from the root would also run SmartCubes' 20-minute suite. Run: from `editor/`, `mvn -q -o dependency:build-classpath -Dmdep.outputFile=target/classpath.txt`, then `java --enable-native-access=ALL-UNNAMED -cp target/classes:$(cat target/classpath.txt) org.abstractica.smartcubes.editor.EditorServer [file] [port]`; defaults `../SmartCubes/structures/printer-stand.txt` and 7070; it listens on `localhost` only. Loading the stand takes about 2 s.
 
 ## Routes
 
@@ -26,6 +26,8 @@ From the repo root: `mvn -q -o install -pl SmartCubes -DskipTests` (the library 
 - `GET /api/mesh/{id}`: the GLB of one made part, `model/gltf-binary`; 404 for an unknown id. Every mesh ever made stays fetchable.
 - `POST /api/add {nextTo, point, ray, length}`, `POST /api/turn {name, axis}`, `POST /api/remove {name}`, `POST /api/undo`: each answers a `Change` `{removed: [names], added: [parts], meshes: [the added parts' meshes], problems, canUndo}`. A part that moved (same name, other matrix) is in both lists; the page drops the removed names, then sets the added. A click that cannot be done: 400 `{error}` (409 for undo with nothing to undo), nothing changed; any other failure 500 `{error}`.
 - `GET /api/check`: `{problems}`, the full `Structure.check` (about 10 s on the stand; overlaps are 9 of them).
+- `POST /api/join {a, b, kind, pointA, pointB}` and `POST /api/unjoin {name}` (a `joint i: …` part): `Change`s like the clicks above (run 28).
+- `POST /api/save`: writes the structure to the file it was loaded from, answers `{saved: <file>}`. `GET /api/parts`: `{rows: [{part, count, bought}], jointsWithoutAxle, text}`.
 
 How each click works and what it answers: `clicks/`.
 
@@ -46,5 +48,5 @@ Javalin 7.3.0, the newest on Maven Central; it works on Java 22 (it needs 17). I
 - Javalin 7 puts routes in the config: `Javalin.create(config -> config.routes.get(...))`, not `app.get(...)` as in 6.
 - JavaCSG's public interface gives a solid's triangles only as a file: `TriangleMesh.of` writes a binary STL to a temporary file and reads it back, merging corners at the same position.
 - Comparing meshes corner by corner needs a tolerance (0.001 mm), not rounding: float corners at 300 mm fall on both sides of a rounding boundary.
-- Driving the page: `node tools/pictures/editor-clicks.mjs [url] [dir]` against a running server: Chrome's DevTools protocol over Node 22's built-in `WebSocket`, real `Input.dispatchMouseEvent`/`dispatchKeyEvent`, checks each step and saves pictures. Start the server fresh first: it keeps the previous session's edits.
+- Driving the page: `node tools/pictures/editor-clicks.mjs [url] [dir]` against a running server: Chrome's DevTools protocol over Node 22's built-in `WebSocket`, real `Input.dispatchMouseEvent`/`dispatchKeyEvent`, checks each step and saves pictures. Start the server fresh first: it keeps the previous session's edits. Run it on a copy of the stand file (`EditorServer /tmp/copy.txt 7071`); a click on a part hidden behind another picks the front one, so `clickPart` takes an optional point of the box (`[fx, fy, fz]` fractions; a joint shows only at its plates' top edges, `[0.5, 0.5, 0.97]`).
 - A headless picture: `chrome-headless-shell --headless --use-angle=swiftshader --enable-unsafe-swiftshader --screenshot=out.png --window-size=1200,900 --virtual-time-budget=20000 http://localhost:PORT/` (Playwright's shell under `~/.cache/ms-playwright/`). The page sets `preserveDrawingBuffer`.
