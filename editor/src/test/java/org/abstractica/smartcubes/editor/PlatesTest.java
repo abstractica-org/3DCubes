@@ -205,7 +205,11 @@ class PlatesTest
 		assertFalse(e.view().canUndo(), "the second choice pushed no undo step");
 	}
 
-	/** A corner the joint has already (added by the guard's own first pass), handed to it again, is left out; the joint keeps its one corner. */
+	/**
+	 * A corner the joint has already (added by the guard's own first pass), handed to it again, is left out; the joint keeps
+	 * its one corner. Its tiles lie on faces the first copy covers, so the face check catches it: the guard's second clause
+	 * (a corner the joint has already) is subsumed by the face check and this test does not tell it apart.
+	 */
 	@Test
 	void theGuardLeavesOutACornerTheJointHasAlready() throws Exception
 	{
