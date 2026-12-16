@@ -1,6 +1,6 @@
 # STARTUP — 3dcubes
 
-Handoff from driven run 26 (2026-12-16, session e65dcb5a): carried out Tog's ruling on the editor's server as phase 9's first step — the `editor/` module (Javalin 7.3.0, Jackson 2, slf4j-simple) loads `SmartCubes/structures/printer-stand.txt` and a three.js r128 page draws its 624 parts (`docs/pictures/editor/first-view.png`). Nothing can be edited yet. Read `PLAN.md` (especially "The model behind phases 7–9" and "9. The editor"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md`, `tools/autopilot/runs/0026.md` and `knowledge/editor/` first.
+Handoff from driven run 27 (2026-12-16, session 736beb30): phase 9 step 2, the editor's first clicks — pick a part, add a bar against the clicked face of a bar (not joined), turn a part a quarter turn, remove it (its joints and the plates on it go too), undo; each click answered with what changed and a quick check (`Structure.check(recipes, changed)`, new in SmartCubes), the full check on a button. Pictures `docs/pictures/editor/clicks-*.png`. Read `PLAN.md` (especially "The model behind phases 7–9" and "9. The editor"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md`, `tools/autopilot/runs/0027.md` and `knowledge/editor/` (and its child `clicks/`) first.
 
 ## Where it stands
 
@@ -66,10 +66,12 @@ Handoff from driven run 26 (2026-12-16, session e65dcb5a): carried out Tog's rul
 
 - `decisions/2026-12-15-should-a-plate-that-takes-the-place.md` — proposed (low, blocks nothing): should a plate standing in for several joints' own small plates count as stiffening them? "Yes" (recommended, 80) gives the stand's feet their second SquarePlate (on the foot's faces; it spans no joint today, so it is never a candidate).
 
-## Phase 9 so far (run 26)
+## Phase 9 so far (runs 26–27)
 
 - `editor/` beside `SmartCubes/`, under a root aggregator `pom.xml` (modules only; `SmartCubes/pom.xml` unchanged and has no parent). Classes: `EditorServer` (routes `/`, `/api/structure`, `/api/mesh/{id}`; `start(port)`, port 0 = free), `EditorStructure` (loads at resolution 32, mesh id = MadePart name, GLBs made once at load), `PartMatrix` (column-major 4×4 = lift, then rotation, then quarter·offset, as `PlacedPart.solid`), `TriangleMesh` (through a temp binary STL: JavaCSG has no public triangle access), `GlbWriter`. Page: `editor/src/main/resources/web/` (`index.html`, `app.js`, `three/` r128 + OrbitControls + GLTFLoader + LICENSE, sha256 equal to unpkg `three@0.128.0`), one `InstancedMesh` per shape, Z up.
-- Build and test from the root: `mvn -q -o install -pl SmartCubes -DskipTests` (again after any change under `SmartCubes/src` — the editor builds against `~/.m2`'s copy), then `mvn -o verify -pl editor` (9 tests, ~10 s). A plain `mvn verify` at the root also runs SmartCubes' 20-minute suite. Run: see `editor/README.md` (plain `java`, `localhost:7070`).
+- Build and test from the root: `mvn -q -o install -pl SmartCubes -DskipTests` (again after any change under `SmartCubes/src` — the editor builds against `~/.m2`'s copy), then `mvn -o verify -pl editor` (27 tests, ~45 s). A plain `mvn verify` at the root also runs SmartCubes' 20-minute suite. Run: see `editor/README.md` (plain `java`, `localhost:7070`).
+- Run 27: `EditorStructure` is the editing session (structure + undo stack of `Structure`s; `add`/`turn`/`remove`/`undo` → `Change`; `checkAll`); routes `POST /api/add|turn|remove|undo`, `GET /api/check`. Add finds the face where the view ray enters the clicked bar's bounding box and clamps the cell to the bar (two reviews found the hole-wall and edge cases); only against `Cube…` parts. How each click works: `knowledge/editor/clicks/`.
+- Driving the page: `node tools/pictures/editor-clicks.mjs` against a freshly started server (it keeps edits: a second run on the same server fails because the first run's bar hides the upright).
 - Headless picture: Playwright's `chrome-headless-shell` in `~/.cache/ms-playwright/` with `--use-angle=swiftshader --enable-unsafe-swiftshader --screenshot=... --virtual-time-budget=20000`.
 - Optional nit: no unit test pins that -0.0 and 0.0 are one vertex (`TriangleMesh`).
 
@@ -82,7 +84,7 @@ Handoff from driven run 26 (2026-12-16, session e65dcb5a): carried out Tog's rul
 
 ## Next run's scope
 
-1. Phase 9, step 2 — the first clicks, test first: pick a part on the page; add, turn and remove a bar; the server keeps the structure, answers each click with what changed (placements and check results), and offers undo. Keep the page thin; everything that matters in Java.
+1. Phase 9, step 3 — joining, test first: pick two placed parts (or a new bar and the bar it was added against) and choose the joint's kind (fixed at a quarter turn, turning plain, turning on a bearing); the server adds the joint, its recipe adds clickers and plates, the check reports what does not fit. Then saving the structure back to its file (`StructureFile.save`) and the parts list. Adding against braces and feet needs the parts' own cells (a list from `MadePart` or the catalogue) — later.
 2. If Tog rules on the feet record, carry it out (a tile standing in for a fixed joint's own plate counts as plating that joint; regenerate the stand by `PrinterStandStructure`'s `main`).
 3. If Tog answers any of run 25's "decided on your behalf" (rule-2 reading for the square's centre, `LongPlate3_el`/`4_el` left out, the weights), carry it out.
 

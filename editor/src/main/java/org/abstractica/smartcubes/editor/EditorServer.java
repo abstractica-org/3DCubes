@@ -52,7 +52,7 @@ public final class EditorServer
 			});
 			config.routes.post("/api/add", ctx ->
 			{
-				AddClick c = ctx.bodyAsClass(AddClick.class);
+				AddClick c = body(ctx, AddClick.class);
 				if (c.length() != Math.rint(c.length()))
 				{
 					throw new IllegalArgumentException("A bar is a whole number of cells long, not " + c.length());
@@ -61,10 +61,10 @@ public final class EditorServer
 			});
 			config.routes.post("/api/turn", ctx ->
 			{
-				TurnClick c = ctx.bodyAsClass(TurnClick.class);
+				TurnClick c = body(ctx, TurnClick.class);
 				ctx.json(structure.turn(c.name(), c.axis()));
 			});
-			config.routes.post("/api/remove", ctx -> ctx.json(structure.remove(ctx.bodyAsClass(RemoveClick.class).name())));
+			config.routes.post("/api/remove", ctx -> ctx.json(structure.remove(body(ctx, RemoveClick.class).name())));
 			config.routes.post("/api/undo", ctx -> ctx.json(structure.undo()));
 			config.routes.get("/api/check", ctx -> ctx.json(Map.of("problems", structure.checkAll())));
 			config.routes.exception(IllegalArgumentException.class,
@@ -103,6 +103,25 @@ public final class EditorServer
 	public EditorStructure structure()
 	{
 		return structure;
+	}
+
+	/** A click's body; JSON {@code null} is no click. */
+	private static <T> T body(io.javalin.http.Context ctx, Class<T> type)
+	{
+		T body;
+		try
+		{
+			body = ctx.bodyAsClass(type);
+		}
+		catch (NullPointerException e) // Javalin's own check on a body of JSON null
+		{
+			body = null;
+		}
+		if (body == null)
+		{
+			throw new IllegalArgumentException("No click in the request");
+		}
+		return body;
 	}
 
 	/** A bar to add against a face of {@code nextTo}: see {@link EditorStructure#add}. */

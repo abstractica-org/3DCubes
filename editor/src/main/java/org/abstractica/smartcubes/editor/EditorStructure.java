@@ -68,6 +68,11 @@ public final class EditorStructure
 	private final Map<String, MadePart> madePartOfId = new LinkedHashMap<>();
 	private final Map<String, byte[]> glbOfId = new LinkedHashMap<>();
 	private final Deque<Structure> undo = new ArrayDeque<>();
+	/**
+	 * The meshes the page has been told of: the loaded structure's (by {@link #view}) and those in a click's answer that
+	 * went through. A click that fails after making a mesh leaves it out, so the next click that uses it sends it.
+	 */
+	private final Set<String> announced = new HashSet<>();
 
 	private Structure structure;
 	private List<PlacedPart> parts;
@@ -84,6 +89,7 @@ public final class EditorStructure
 			madeOfName.putIfAbsent(p.part().name(), p.part());
 		}
 		show(structure);
+		announced.addAll(glbOfId.keySet()); // the page gets these by view()
 	}
 
 	/** Reads the structure in {@code file} and makes its meshes. */
@@ -173,6 +179,7 @@ public final class EditorStructure
 			used.add(p.mesh());
 		}
 		List<MeshView> meshViews = new ArrayList<>();
+		announced.addAll(used);
 		for (String id : used)
 		{
 			meshViews.add(new MeshView(id, madePartOfId.get(id).name()));
@@ -322,12 +329,21 @@ public final class EditorStructure
 		{
 			Change c = diff(undo.peek());
 			undo.pop();
+			announce(c);
 			return new Change(c.removed(), c.added(), c.meshes(), c.problems(), !undo.isEmpty());
 		}
 		catch (RuntimeException e)
 		{
 			show(now);
 			throw e;
+		}
+	}
+
+	private void announce(Change c)
+	{
+		for (MeshView m : c.meshes())
+		{
+			announced.add(m.id());
 		}
 	}
 
@@ -354,6 +370,7 @@ public final class EditorStructure
 			throw e;
 		}
 		undo.push(before);
+		announce(c);
 		while (undo.size() > UNDO_DEPTH)
 		{
 			undo.removeLast();
@@ -364,7 +381,6 @@ public final class EditorStructure
 	/** Shows {@code next} and answers with how its parts differ from those shown before. */
 	private Change diff(Structure next)
 	{
-		Set<String> meshesBefore = new HashSet<>(glbOfId.keySet());
 		Map<String, PartView> before = new LinkedHashMap<>();
 		for (PartView p : partViews)
 		{
@@ -395,7 +411,7 @@ public final class EditorStructure
 		List<MeshView> meshes = new ArrayList<>();
 		for (String id : glbOfId.keySet())
 		{
-			if (!meshesBefore.contains(id))
+			if (!announced.contains(id))
 			{
 				meshes.add(new MeshView(id, madePartOfId.get(id).name()));
 			}

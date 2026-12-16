@@ -125,7 +125,8 @@ class ClickRoutesTest
 				{"/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"ray\":[0,0,-1],\"length\":0}"},
 				{"/api/add", "{\"nextTo\":\"upper\",\"ray\":[0,0,-1],\"length\":2}"},
 				{"/api/add", "{\"nextTo\":\"upper\",\"point\":[12,12,56],\"ray\":[0,0,-1],\"length\":2.7}"},
-				{"/api/add", "not json"}})
+				{"/api/add", "not json"},
+				{"/api/remove", "null"}})
 		{
 			HttpResponse<byte[]> r = send("POST", bad[0], bad[1]);
 			assertEquals(400, r.statusCode(), bad[0] + " " + bad[1] + ": " + new String(r.body(), StandardCharsets.UTF_8));
