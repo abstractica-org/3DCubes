@@ -352,6 +352,18 @@ class PlatesTest
 		}
 		assertFalse(Files.exists(dir.resolve("FinalParts")));
 		assertFalse(Files.exists(dir.resolve("finalparts")));
+		// a link that leads into a FinalParts folder: refused, and nothing written there
+		Path finalParts = Files.createDirectories(dir.resolve("real/FinalParts"));
+		Path link = Files.createSymbolicLink(dir.resolve("innocent"), finalParts);
+		for (Path bad : new Path[] {link, link.resolve("stand")})
+		{
+			IllegalArgumentException x = assertThrows(IllegalArgumentException.class, () -> e.printFiles(bad), bad.toString());
+			assertTrue(x.getMessage().contains("FinalParts"), x.getMessage());
+		}
+		try (var inside = Files.list(finalParts))
+		{
+			assertEquals(0, inside.count());
+		}
 		assertEquals(Path.of("print", "structure"), e.defaultPrintFolder());
 	}
 }

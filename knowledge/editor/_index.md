@@ -17,7 +17,7 @@ Tog's ruling: `decisions/2026-12-15-what-should-the-editor-s-server-be-built.md`
 
 ## Build, test, run
 
-From the repo root: `mvn -q -o install -pl SmartCubes -DskipTests` (the library into `~/.m2`; again after any change under `SmartCubes/src`), then `mvn -o verify -pl editor` (the editor's 49 tests only, about 55 s; `EditingTest` loads the stand twice; `PlatesTest` runs the chooser on two bars only). `mvn verify` from the root would also run SmartCubes' 20-minute suite. Run: from `editor/`, `mvn -q -o dependency:build-classpath -Dmdep.outputFile=target/classpath.txt`, then `java --enable-native-access=ALL-UNNAMED -cp target/classes:$(cat target/classpath.txt) org.abstractica.smartcubes.editor.EditorServer [file] [port]`; defaults `../SmartCubes/structures/printer-stand.txt` and 7070; it listens on `localhost` only. Loading the stand takes about 2 s.
+From the repo root: `mvn -q -o install -pl SmartCubes -DskipTests` (the library into `~/.m2`; again after any change under `SmartCubes/src`), then `mvn -o verify -pl editor` (the editor's 50 tests only, about 55 s; `EditingTest` loads the stand twice; `PlatesTest` runs the chooser on two bars only). `mvn verify` from the root would also run SmartCubes' 20-minute suite. Run: from `editor/`, `mvn -q -o dependency:build-classpath -Dmdep.outputFile=target/classpath.txt`, then `java --enable-native-access=ALL-UNNAMED -cp target/classes:$(cat target/classpath.txt) org.abstractica.smartcubes.editor.EditorServer [file] [port]`; defaults `../SmartCubes/structures/printer-stand.txt` and 7070; it listens on `localhost` only. Loading the stand takes about 2 s.
 
 ## Routes
 
@@ -33,6 +33,8 @@ From the repo root: `mvn -q -o install -pl SmartCubes -DskipTests` (the library 
 - `POST /api/print {folder?}` (body optional): `{folder, stls, files}`; default folder `print/<name>` under the server's working directory (`editor/print/`, git-ignored); a folder with a component named `FinalParts` (any case) is 400.
 
 How each click works and what it answers: `clicks/`.
+
+Every `/api/*` request must name this machine in `Host` (localhost, 127.0.0.1, [::1]) and, when it carries an `Origin`, that origin must be the same host and port: another site's page open in the browser cannot click or write print files (run 29's review; `ClickRoutesTest.anotherSitesPageCannotClickOrWriteFiles`).
 
 ## Conventions
 

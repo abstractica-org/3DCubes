@@ -228,4 +228,34 @@ class ClickRoutesTest
 		}
 		assertFalse(java.nio.file.Files.exists(dir.resolve("FinalParts")));
 	}
+
+	@Test
+	void anotherSitesPageCannotClickOrWriteFiles() throws Exception
+	{
+		Path folder = dir.resolve("from-elsewhere");
+		String body = "{\"folder\":\"" + folder + "\"}";
+		for (String origin : new String[] {"http://evil.example", "http://localhost:1", "null"})
+		{
+			HttpRequest r = HttpRequest.newBuilder(URI.create("http://localhost:" + server.port() + "/api/print"))
+					.header("Origin", origin).header("Content-Type", "text/plain")
+					.POST(HttpRequest.BodyPublishers.ofString(body)).build();
+			HttpResponse<String> answer = HTTP.send(r, HttpResponse.BodyHandlers.ofString());
+			assertEquals(403, answer.statusCode(), origin + ": " + answer.body());
+		}
+		assertFalse(java.nio.file.Files.exists(folder));
+		// the editor's own page names its own origin, and is let through
+		HttpRequest own = HttpRequest.newBuilder(URI.create("http://localhost:" + server.port() + "/api/undo"))
+				.header("Origin", "http://localhost:" + server.port()).POST(HttpRequest.BodyPublishers.noBody()).build();
+		assertEquals(409, HTTP.send(own, HttpResponse.BodyHandlers.ofString()).statusCode());
+
+		for (String local : new String[] {"localhost", "localhost:7070", "127.0.0.1:80", "[::1]:7070"})
+		{
+			assertTrue(EditorServer.isLocal(local), local);
+		}
+		for (String other : new String[] {"evil.example", "localhost.evil.example:7070", "127.0.0.1.evil.example", "", "[::2]:7070"})
+		{
+			assertFalse(EditorServer.isLocal(other), other);
+		}
+		assertFalse(EditorServer.isLocal(null));
+	}
 }

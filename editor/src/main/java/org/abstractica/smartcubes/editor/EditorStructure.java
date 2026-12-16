@@ -731,16 +731,26 @@ public final class EditorStructure
 	 * Writes the print files ({@link PartsList#save}: one STL per printed part and {@code parts.txt}) into {@code folder}.
 	 * The parts are made again at {@link #PRINT_RESOLUTION} segments a circle, as PartsList says to: the structure is
 	 * read back from its file text at that resolution. A folder with a path component named {@code FinalParts} (the print
-	 * projects') is refused.
+	 * projects') is refused, also when a link leads there.
 	 */
 	public synchronized PrintView printFiles(Path folder) throws IOException
 	{
 		Path where = folder.toAbsolutePath().normalize();
-		for (Path name : where)
+		// the path as written, and where it really leads: a link into FinalParts is refused too
+		Path existing = where;
+		while (existing != null && !Files.exists(existing))
 		{
-			if (name.toString().equalsIgnoreCase("FinalParts"))
+			existing = existing.getParent();
+		}
+		Path real = existing == null ? where : existing.toRealPath().resolve(existing.relativize(where));
+		for (Path p : List.of(where, real))
+		{
+			for (Path name : p)
 			{
-				throw new IllegalArgumentException("Not into " + folder + ": FinalParts holds the printed parts' print projects");
+				if (name.toString().equalsIgnoreCase("FinalParts"))
+				{
+					throw new IllegalArgumentException("Not into " + folder + ": FinalParts holds the printed parts' print projects");
+				}
 			}
 		}
 		Structure fine = StructureFile.read(StructureFile.text(structure), csg, PRINT_RESOLUTION);
