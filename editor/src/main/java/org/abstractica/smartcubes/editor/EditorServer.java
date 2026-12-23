@@ -16,7 +16,7 @@ import java.util.Map;
  * <ul>
  * <li>{@code GET /} the page, from {@code src/main/resources/web/} (three.js r128 under {@code /three/});</li>
  * <li>{@code GET /api/structure} the placed parts, as JSON ({@link EditorStructure.View});</li>
- * <li>{@code GET /api/mesh/{id}} one made part's shape, as a GLB file, made once;</li>
+ * <li>{@code GET /api/mesh/{id}} one made part's shape, simplified for drawing ({@link DisplayShapes}), as a GLB file, made once;</li>
  * <li>{@code POST /api/add} {@code {"nextTo", "point", "ray", "length", "part"}} ({@code part}: {@code "bar"}, the
  * default, {@code "brace"} or {@code "foot"}), {@code POST /api/turn}
  * {@code {"name", "axis"}}, {@code POST /api/remove} {@code {"name"}} and {@code POST /api/undo}: the clicks, each
@@ -35,7 +35,11 @@ import java.util.Map;
  * {@code FinalParts} answers 400;</li>
  * <li>{@code GET /api/check} the full check, {@code {"problems"}} (about 10 s for the printer stand);</li>
  * <li>{@code POST /api/save} writes the structure to its file, {@code {"saved"}} (the file);</li>
- * <li>{@code GET /api/parts} the parts list ({@link EditorStructure.PartsListView}).</li>
+ * <li>{@code GET /api/parts} the parts list ({@link EditorStructure.PartsListView});</li>
+ * <li>{@code POST /api/practice/start} puts the structure aside and serves an empty practice one, for the page's tutorial;
+ * {@code POST /api/practice/end} throws that away and serves the structure again, as it was. The practice one is never
+ * saved or printed (400). A request whose {@code X-Practice} header ({@code 1} or {@code 0}) says the page shows the other
+ * of the two answers 409.</li>
  * </ul>
  * Run from {@code editor/}: {@code EditorServer [structure file] [port]}, by default
  * {@code ../SmartCubes/structures/printer-stand.txt} on port 7070, then open http://localhost:7070/. A file not there yet
@@ -48,6 +52,8 @@ public final class EditorServer
 
 	private final EditorStructure structure;
 	private final Javalin app;
+	/** The tutorial's practice structure while it is shown instead of {@link #structure}, else null. */
+	private volatile EditorStructure practice;
 
 	public EditorServer(EditorStructure structure)
 	{
@@ -66,10 +72,30 @@ public final class EditorServer
 					throw new ForbiddenResponse("Only the editor's own page, on this machine, may use the editor");
 				}
 			});
-			config.routes.get("/api/structure", ctx -> ctx.json(structure.view()));
+			// A page says whether it shows the practice structure: one that is out of step (another tab began or ended the
+			// tutorial) must not change the structure it does not show.
+			config.routes.before("/api/*", ctx ->
+			{
+				String page = ctx.header("X-Practice");
+				if (page != null && page.equals("1") != (practice != null))
+				{
+					throw new OutOfStep();
+				}
+			});
+			config.routes.post("/api/practice/start", ctx ->
+			{
+				practice = EditorStructure.practice();
+				ctx.json(Map.of("practice", true));
+			});
+			config.routes.post("/api/practice/end", ctx ->
+			{
+				practice = null;
+				ctx.json(Map.of("practice", false));
+			});
+			config.routes.get("/api/structure", ctx -> ctx.json(shown().view()));
 			config.routes.get("/api/mesh/{id}", ctx ->
 			{
-				byte[] glb = structure.glb(ctx.pathParam("id"));
+				byte[] glb = shown().glb(ctx.pathParam("id"));
 				if (glb == null)
 				{
 					ctx.status(HttpStatus.NOT_FOUND).result("No mesh " + ctx.pathParam("id"));
@@ -85,35 +111,37 @@ public final class EditorServer
 				{
 					throw new IllegalArgumentException("A " + (c.part() == null ? "bar" : c.part()) + " is a whole number of cells long, not " + c.length());
 				}
-				ctx.json(structure.add(c.nextTo(), c.point(), c.ray(), (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, c.length())), c.part()));
+				ctx.json(shown().add(c.nextTo(), c.point(), c.ray(), (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, c.length())), c.part()));
 			});
 			config.routes.post("/api/turn", ctx ->
 			{
 				TurnClick c = body(ctx, TurnClick.class);
-				ctx.json(structure.turn(c.name(), c.axis()));
+				ctx.json(shown().turn(c.name(), c.axis()));
 			});
-			config.routes.post("/api/remove", ctx -> ctx.json(structure.remove(body(ctx, RemoveClick.class).name())));
-			config.routes.post("/api/undo", ctx -> ctx.json(structure.undo()));
+			config.routes.post("/api/remove", ctx -> ctx.json(shown().remove(body(ctx, RemoveClick.class).name())));
+			config.routes.post("/api/undo", ctx -> ctx.json(shown().undo()));
 			config.routes.post("/api/join", ctx ->
 			{
 				JoinClick c = body(ctx, JoinClick.class);
-				ctx.json(structure.join(c.a(), c.b(), c.kind(), c.pointA(), c.pointB()));
+				ctx.json(shown().join(c.a(), c.b(), c.kind(), c.pointA(), c.pointB()));
 			});
-			config.routes.post("/api/unjoin", ctx -> ctx.json(structure.unjoin(body(ctx, RemoveClick.class).name())));
-			config.routes.post("/api/unplate", ctx -> ctx.json(structure.removePlate(body(ctx, RemoveClick.class).name())));
-			config.routes.post("/api/stiffen", ctx -> ctx.json(structure.stiffen(body(ctx, RemoveClick.class).name())));
-			config.routes.post("/api/plates", ctx -> ctx.json(structure.choosePlates()));
+			config.routes.post("/api/unjoin", ctx -> ctx.json(shown().unjoin(body(ctx, RemoveClick.class).name())));
+			config.routes.post("/api/unplate", ctx -> ctx.json(shown().removePlate(body(ctx, RemoveClick.class).name())));
+			config.routes.post("/api/stiffen", ctx -> ctx.json(shown().stiffen(body(ctx, RemoveClick.class).name())));
+			config.routes.post("/api/plates", ctx -> ctx.json(shown().choosePlates()));
 			config.routes.post("/api/print", ctx ->
 			{
 				String folder = ctx.body().isBlank() ? null : body(ctx, PrintClick.class).folder();
-				ctx.json(structure.printFiles(folder == null || folder.isBlank() ? structure.defaultPrintFolder() : Path.of(folder)));
+				ctx.json(shown().printFiles(folder == null || folder.isBlank() ? shown().defaultPrintFolder() : Path.of(folder)));
 			});
-			config.routes.post("/api/save", ctx -> ctx.json(Map.of("saved", structure.save().toString())));
-			config.routes.get("/api/parts", ctx -> ctx.json(structure.partsList()));
-			config.routes.get("/api/check", ctx -> ctx.json(Map.of("problems", structure.checkAll())));
+			config.routes.post("/api/save", ctx -> ctx.json(Map.of("saved", shown().save().toString())));
+			config.routes.get("/api/parts", ctx -> ctx.json(shown().partsList()));
+			config.routes.get("/api/check", ctx -> ctx.json(Map.of("problems", shown().checkAll())));
 			config.routes.exception(IllegalArgumentException.class,
 					(e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("error", String.valueOf(e.getMessage()))));
 			config.routes.exception(EditorStructure.NothingToUndo.class,
+					(e, ctx) -> ctx.status(HttpStatus.CONFLICT).json(Map.of("error", String.valueOf(e.getMessage()))));
+			config.routes.exception(OutOfStep.class,
 					(e, ctx) -> ctx.status(HttpStatus.CONFLICT).json(Map.of("error", String.valueOf(e.getMessage()))));
 			config.routes.exception(JacksonException.class, // a click's body that is not the JSON it should be
 					(e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("error", "Not a click: " + e.getOriginalMessage())));
@@ -157,9 +185,26 @@ public final class EditorServer
 		app.stop();
 	}
 
+	/** The user's own structure, also while the tutorial shows its practice one. */
 	public EditorStructure structure()
 	{
 		return structure;
+	}
+
+	/** What the page is shown and its clicks change: the practice structure during the tutorial, else the user's own. */
+	private EditorStructure shown()
+	{
+		EditorStructure p = practice;
+		return p != null ? p : structure;
+	}
+
+	/** A page that shows one of the user's structure and the practice one, when the server shows the other. */
+	private static final class OutOfStep extends RuntimeException
+	{
+		private OutOfStep()
+		{
+			super("The tutorial was started or ended in another tab: load this page again");
+		}
 	}
 
 	/** A click's body; JSON {@code null} is no click. */

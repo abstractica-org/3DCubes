@@ -31,6 +31,10 @@
 		#help td { padding: 1px 8px 1px 0; vertical-align: top; }
 		#help td:first-child { white-space: nowrap; }
 		#help .close { float: right; font-size: 12px; }
+		#tutorial { font-size: 14px; line-height: 1.7; max-width: 34em; padding: 8px 12px; display: none; background: #e4f0ff; border: 1px solid #7da7dc; }
+		#tutorialTitle { font-weight: bold; }
+		#tutorial .row { display: flex; gap: 8px; margin-top: 6px; }
+		.tutorial-here { outline: 3px solid #2f7de1; outline-offset: 1px; border-radius: 3px; }
 		#list { right: 8px; bottom: 6px; max-width: 40%; max-height: 35%; overflow: auto; display: none; white-space: pre; }
 	</style>
 </head>
@@ -56,11 +60,19 @@
 	<button id="parts" title="How many of each part the structure needs">Parts list</button>
 	<button id="save" title="Ctrl+S: write the structure to its file">Save (Ctrl+S)</button>
 	<button id="helpButton" title="H or ?: show or hide how the editor works">Help (H)</button>
+	<button id="tutorialStart" title="Ten short steps on a practice structure; your own is put aside and comes back untouched">Tutorial</button>
 	<button id="print" title="Write one STL per printed part, made fine (128 segments a circle), and parts.txt, into print/&lt;structure name&gt;">Print files</button>
 </div>
 <div id="picked" class="panel">Click a part to pick it.</div>
+<div id="tutorial" class="panel">
+	<div id="tutorialTitle"></div>
+	<div id="tutorialText"></div>
+	<div class="row"><button id="tutorialNext" title="Go on without doing this step">Skip this step</button>
+	<button id="tutorialStop" title="Throw the practice structure away and show your own again">Stop the tutorial</button></div>
+</div>
 <div id="help" class="panel">
 	<button class="close" id="helpClose" title="H or ?: hide this; the Help button brings it back">Hide (H)</button>
+	<p style="margin: 0 0 4px 0"><button id="tutorialStart2">Start the tutorial</button> New here? Ten short steps, on a practice structure.</p>
 	<h3>How to build</h3>
 	<ol>
 		<li>Click a part to pick it: it turns yellow. Click on the face where the new part should go.</li>
@@ -101,6 +113,7 @@
 <script src="three/three.min.js"></script>
 <script src="three/OrbitControls.js"></script>
 <script src="three/GLTFLoader.js"></script>
+<script src="tutorial.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
