@@ -25,7 +25,7 @@ The coarse parts come from `Structure.parts` with coarse recipes, in the same or
 
 ## The page
 
-- Lambert material, a normal per face: faster here than Phong with fewer corners. The browser's own edge smoothing cost over half a frame, so edges are smoothed by drawing 2 pixels each way (`RATIOS`), dropped to 1, then 0.6, while turning, after three pictures slower than 45 ms, and back up after a run of quick ones; sharp again 250 ms after the turn. The numbers are times the screen's own pixel ratio, at most 3.
+- Lambert material, a normal per face: faster here than Phong with fewer corners. The browser's own edge smoothing cost over half a frame, so edges are smoothed by drawing 2 pixels each way (`RATIOS`), dropped to 1, then 0.6, while turning, after three pictures slower than 45 ms, and back up after a run of quick ones; sharp again 250 ms after the turn. The numbers are times the screen's own pixel ratio, with a most for very fine screens (`MOST`).
 - `whenDrawn` waits on a WebGL fence: `requestAnimationFrame` alone does not wait for the picture to be made.
 - The status line says so when the browser draws without the graphics card.
 

@@ -2,7 +2,8 @@
 // back untouched at the end). Each step says what to do now, from what is picked and built so far, and the next step comes
 // when it has really been done; so a wrong click changes the text, not the lesson. app.js makes it, with what it needs:
 //   say(element, pieces)    shows text, pieces being plain text or { k: 'A' } for a key
-//   state()                 { placed, joints, picked, face, second }: how many placed parts and joints there are, whether a
+//   state()                 { placed, joints, canUndo, removable, picked, face, second }: how many placed parts and joints there
+//                           are, whether there is something to undo, whether Delete can take what is picked, whether a
 //                           placed part is picked, with a face clicked, and a second one with it
 //   start(), end()          to the practice structure and back; each answers whether it could
 // and tells it what happens: did(what) after something was done ('turn', 'view', ...), look() when the picks changed.
@@ -46,6 +47,7 @@ window.smartCubesTutorial = function (app) {
 		{
 			title: 'Turn a part',
 			text: function (s) {
+				if (!s.placed) return ['No bar is left to turn: press ', { k: 'A' }, ' to add one.'];
 				if (!s.picked) return ['Click the new bar to pick it.'];
 				return ['The yellow bar is the picked one. Press ', { k: 'X' }, ' or ', { k: 'Y' }, ' to lay it over: each press is a quarter turn.'];
 			},
@@ -54,7 +56,10 @@ window.smartCubesTutorial = function (app) {
 		},
 		{
 			title: 'Undo',
-			text: function () { return ['Press ', { k: 'U' }, ' to take the turn back. Every click can be undone, one at a time.']; },
+			text: function (s) {
+				if (!s.canUndo) return ['There is nothing to undo yet: press ', { k: 'A' }, ' to add a bar, then ', { k: 'U' }, ' to take it back.'];
+				return ['Press ', { k: 'U' }, ' to take the turn back. Every click can be undone, one at a time.'];
+			},
 			done: function (s, did) { return did.has('undo'); },
 			show: ['undo']
 		},
@@ -74,6 +79,7 @@ window.smartCubesTutorial = function (app) {
 		{
 			title: 'Choose the plates',
 			text: function (s) {
+				if (s.placed < 2) return ['Plates go across a joint, and a joint needs two parts: add one with ', { k: 'A' }, ', then join them.'];
 				if (!s.joints) return ['The joint is gone. Pick one bar, shift-click the other and press ', { k: 'F' }, ' to join them again.'];
 				return ['A fixed joint gets stiff from plates across it. Press ', { k: 'C' }, ': the editor chooses them for the whole structure. A few seconds here, a minute or two on the printer stand.'];
 			},
@@ -83,8 +89,9 @@ window.smartCubesTutorial = function (app) {
 		{
 			title: 'Take something away',
 			text: function (s) {
-				if (!s.any) return ['Click a green plate (or any part) to pick it.'];
-				return ['Press ', { k: 'Delete' }, ' to remove what is picked: a plate across the joint goes alone, a clicker takes its joint along, a bar all its joints.'];
+				if (!s.placed) return ['Nothing is left to take away: press ', { k: 'A' }, ' to add a bar.'];
+				if (!s.removable) return ['Click a green plate or a bar to pick it.'];
+				return ['Press ', { k: 'Delete' }, ' to remove what is picked: a bar goes with all its joints. For a clicker or a plate, the Remove button at the top says what goes: that plate, or the joint.'];
 			},
 			done: function (s, did) { return did.has('remove') || did.has('unjoin') || did.has('unplate'); },
 			show: ['remove']

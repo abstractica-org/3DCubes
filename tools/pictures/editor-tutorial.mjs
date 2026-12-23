@@ -78,7 +78,22 @@ try {
 	await step(2, 'a second bar before looking around');
 	await drag(60);
 	await step(4, 'does not have to be added again');
+	// the way back fails once (a lost request): the page must not show practice parts while its clicks reach the user's own
+	await evaluate(`(() => { const real = window.fetch; window.fetch = (p, o) => {
+		if (p !== 'api/structure') return real(p, o);
+		window.fetch = real;
+		return Promise.reject(new Error('lost'));
+	}; })()`);
 	await clickControl('tutorialStop');
+	await step(4, 'the tutorial stays when its end fails');
+	expect((await names()).includes('bar 2') && await disabled('save'), 'on the practice structure, which cannot be saved');
+	await clickPart('bar 1', false, [0.5, 0.5, 1]);
+	await key('Delete', 'Delete');
+	expect(/load this page again/.test(await evaluate('window.editorTest.problems()')), 'a click is refused');
+	expect(await own() === before, 'and the own structure is untouched');
+	await clickControl('tutorialStop');
+	await step(0, 'Stop works the next time');
+	expect(JSON.stringify(await names()) === JSON.stringify(mine) && await own() === before, 'the own structure is back');
 	console.log('all steps as expected');
 } finally {
 	close();

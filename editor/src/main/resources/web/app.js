@@ -46,10 +46,10 @@
 	// cannot be turned off again when it proves too slow.
 	const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 	const RATIOS = [2, 1, 0.6];       // pixels drawn each way for one of the screen's, sharpest first
+	const MOST = [3, 2, 1.2];         // and at most this many for one of the page's, on a very fine screen
 	const SLOW_FRAME = 45;            // ms a frame: slower than this, turning the view does not feel smooth
 	let level = 0;                    // which of RATIOS to draw with while the view turns: a step down when frames come slowly
-	// a very fine screen (2 of its pixels for one of the page) is not drawn finer than 3
-	function ratioAt(l) { return Math.min(RATIOS[l] * window.devicePixelRatio, Math.max(3, window.devicePixelRatio)); }
+	function ratioAt(l) { return Math.min(RATIOS[l] * window.devicePixelRatio, MOST[l]); }
 	renderer.setPixelRatio(ratioAt(level));
 	renderer.setSize(viewEl.clientWidth, viewEl.clientHeight);
 	viewEl.appendChild(renderer.domElement);
@@ -185,9 +185,10 @@
 		});
 	}
 
-	async function loadMeshes(meshes) {
-		await Promise.all(meshes.filter(function (m) { return !geometries[m.id]; }).map(async function (m) {
-			geometries[m.id] = await loadMesh(m.id);
+	async function loadMeshes(meshes, into) {
+		const known = into || geometries;
+		await Promise.all(meshes.filter(function (m) { return !known[m.id]; }).map(async function (m) {
+			known[m.id] = await loadMesh(m.id);
 			partOfMesh[m.id] = m.part;
 		}));
 	}
@@ -386,19 +387,13 @@
 		try {
 			const response = await fetch(on ? 'api/practice/start' : 'api/practice/end', { method: 'POST' });
 			if (!response.ok) throw new Error('HTTP ' + response.status);
-			practice = on;
-			Object.keys(geometries).forEach(function (id) { // the other structure's shapes may have the same ids at another scale
-				geometries[id].dispose();
-				delete geometries[id];
-			});
-			await show();
+			await show(on);
 			problemsEl.style.display = listEl.style.display = 'none';
 			return true;
 		} catch (e) {
-			if (on) { // no tutorial, so no button to leave it by: back to the user's own structure
-				practice = false;
-				await fetch('api/practice/end', { method: 'POST' }).then(show).catch(function () { /* the message below says it */ });
-			}
+			// The page still shows what it did, and says so in each click's X-Practice: the server, if it has gone over,
+			// refuses those. A tutorial that did not start is ended there too; one that did not end keeps its Stop button.
+			if (on) await fetch('api/practice/end', { method: 'POST' }).catch(function () { /* the message below says it */ });
 			showProblems([e.message], 'Not done');
 			return false;
 		} finally {
@@ -417,7 +412,8 @@
 				if (joint) joints.add(joint[1]);
 			});
 			const isPlaced = function (pick) { return !!(pick && parts.has(pick.name) && parts.get(pick.name).placed); };
-			return { placed: placed, joints: joints.size, any: !!picked, picked: isPlaced(picked), face: isPlaced(picked) && !!picked.ray, second: isPlaced(second) };
+			return { placed: placed, joints: joints.size, canUndo: canUndo,
+				removable: isPlaced(picked) || isJointPart() || isPlatePart(), picked: isPlaced(picked), face: isPlaced(picked) && !!picked.ray, second: isPlaced(second) };
 		},
 		start: function () { setHelp(false); turnedFrom = null; return toPractice(true); },
 		end: function () { return toPractice(false); }
@@ -629,12 +625,20 @@
 
 	let structureName = '';
 
-	async function show() {
+	// Shows the server's structure, the practice one or not: nothing on the page changes until all of it has come.
+	async function show(isPractice) {
 		const response = await fetch('api/structure');
 		if (!response.ok) throw new Error('/api/structure: ' + response.status);
 		const structure = await response.json();
+		const fresh = {}; // not those kept: the other structure's shapes may have the same ids at another scale
+		await loadMeshes(structure.meshes, fresh);
+		Object.keys(geometries).forEach(function (id) {
+			geometries[id].dispose();
+			delete geometries[id];
+		});
+		Object.assign(geometries, fresh);
+		practice = isPractice;
 		structureName = structure.name;
-		await loadMeshes(structure.meshes);
 		parts = new Map();
 		picked = null;
 		second = null;
@@ -719,7 +723,7 @@
 	};
 
 	// a page just loaded shows the user's own structure: a practice one left from before (a reload mid-tutorial) is over
-	fetch('api/practice/end', { method: 'POST' }).then(show).catch(function (e) {
+	fetch('api/practice/end', { method: 'POST' }).then(function () { return show(false); }).catch(function (e) {
 		statusEl.textContent = 'Could not show the structure: ' + e.message;
 		console.error(e);
 	});
