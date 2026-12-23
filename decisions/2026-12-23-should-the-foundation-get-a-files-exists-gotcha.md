@@ -1,10 +1,11 @@
 ---
 id: 2026-12-23-should-the-foundation-get-a-files-exists-gotcha
 title: "Should the foundation's Java notes get a Files.exists gotcha?"
-status: proposed
+status: ruled
 stakes: low
 confidence: 80
 opened: 2026-12-23
+ruled: 2026-12-23
 repo: 3dcubes
 by: 4e09d666-1730-455c-8574-0f7b020a1638
 recommends: add-it-to-the-foundation-s-java-notes
@@ -50,3 +51,7 @@ It is a plain, stable fact of the Java library (not a design opinion), it was mi
 ## If nothing is decided
 
 It stays recorded in the 3dcubes editor code and tree; other projects are unaffected until they meet the bug.
+
+## Ruling
+
+**Add it to the foundation's Java notes** (`add-it-to-the-foundation-s-java-notes`). Tog, 2026-12-23, from the project pages.
