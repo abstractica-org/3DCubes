@@ -1,10 +1,11 @@
 ---
 id: 2026-12-15-should-a-plate-that-takes-the-place
 title: "Should a plate that takes the place of a joint's own small plate count as stiffening that joint?"
-status: proposed
+status: ruled
 stakes: low
 confidence: 80
 opened: 2026-12-15
+ruled: 2026-12-23
 repo: 3dcubes
 by: 2304ffdc-9b99-4628-9f58-2c1084944b2d
 recommends: yes-a-plate-standing-in-for-joints-small-plates-counts-as-stiffening-them
@@ -44,3 +45,7 @@ Your stand shows the bigger plate is what you want under a foot, and the same re
 ## If nothing is decided
 
 The stand stays saved with one SquarePlate per foot. It passes every check. Runs go on to the editor (phase 9), as you ruled.
+
+## Ruling
+
+**Yes: a plate standing in for joints' small plates counts as stiffening them** (`yes-a-plate-standing-in-for-joints-small-plates-counts-as-stiffening-them`). Tog, 2026-12-23, from the project pages.
