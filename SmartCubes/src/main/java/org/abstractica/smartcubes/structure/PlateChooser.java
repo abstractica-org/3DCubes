@@ -35,10 +35,11 @@ import java.util.TreeSet;
  * cell's face of a part. Each alone adds no {@link Structure#jointProblems} and overlaps nothing.</li>
  * <li>Collisions between every two candidates: a shared tile face, shared volume, or together a joint problem.</li>
  * <li>The exact choice ({@link #choose}): the set of candidates, no two colliding, that has, first, the most fixed joints
- * with a plate (spanned, or its own small plate replaced by a tile; one the structure's plates hold already counts for none), then the most (joint, side) pairs covered (a side of a joint a plate lies across; standing in covers none, so it never
- * displaces a plate across a joint, only fills room left), then the fewest plates not printed (THREE, L, T, X), then the
- * largest sum of shape weights (SQUARE 4, SIDE_CORNER 3, LONG_EL 2, TWO 1, corners 1; X 5, T 4, L 3, THREE 2). Branch and
- * bound over independent groups.</li>
+ * with a plate (spanned, or its own small plate replaced by a tile; one the structure's plates hold already counts for
+ * none), then the most (joint, side) pairs covered (a side of a joint a plate lies across; standing in covers none, so it
+ * wins over a plate across a joint only where it plates more joints), then the fewest plates not printed (THREE, L, T, X),
+ * then the largest sum of shape weights (SQUARE 4, SIDE_CORNER 3, LONG_EL 2, TWO 1, corners 1; X 5, T 4, L 3, THREE 2).
+ * Branch and bound over independent groups.</li>
  * </ol>
  * Left out: {@code Stiffener} LONG and SIDE_CORNER (the flat TWO and SIDE_CORNER are the same printed plates), the printed
  * {@code LongPlate3_el} and {@code LongPlate4_el}, and a 4 mm extra edge that another plate meets rather than a part. Flat
@@ -101,7 +102,10 @@ public final class PlateChooser
 			return joints;
 		}
 
-		/** The (joint, side) pairs it covers, each as 6 · joint + the side's ordinal: of the joints it spans, or a corner's; none for one it only stands in for. */
+		/**
+		 * The (joint, side) pairs it covers, each as 6 · joint + the side's ordinal: of the joints it spans, or a corner's; none
+		 * for a joint it only stands in for.
+		 */
 		public List<Integer> sides()
 		{
 			return sides;
@@ -340,7 +344,7 @@ public final class PlateChooser
 					}
 					FlatPlate plate = new FlatPlate(shape, f, tiles);
 					List<Integer> spanned = spans(plate, joints);
-					if (spanned == null)
+					if (spanned.contains(-1))
 					{
 						continue;
 					}
@@ -378,8 +382,8 @@ public final class PlateChooser
 	}
 
 	/**
-	 * The fixed joints the plate spans, or null if two neighbouring tiles are on different parts that no fixed joint
-	 * along that way joins at their two cells.
+	 * The fixed joint under each two neighbouring tiles on different parts, or -1 where none joins the parts at their two
+	 * cells (never so for a candidate; a plate in a structure keeps its place when a joint under it is taken apart).
 	 */
 	private static List<Integer> spans(FlatPlate plate, List<Joint> joints)
 	{
@@ -404,16 +408,15 @@ public final class PlateChooser
 					found = i;
 				}
 			}
-			if (found < 0)
-			{
-				return null;
-			}
 			spanned.add(found);
 		}
 		return spanned;
 	}
 
-	/** The fixed joints whose own small plate one of the tiles (with a cross pocket) stands in for: the tile lies on the joint's face. */
+	/**
+	 * The fixed joints whose own small plate one of the tiles stands in for: the tile lies on the joint's face. The tiles must
+	 * have a cross pocket, as every flat plate's do; ask {@link Stiffener.Shape#pocket} for a stiffening plate's.
+	 */
 	private static List<Integer> standsInFor(List<Stiffener.Tile> tiles, List<Joint> joints)
 	{
 		Set<Stiffener.Face> under = new HashSet<>();
@@ -435,8 +438,8 @@ public final class PlateChooser
 	 */
 	private static List<Integer> platedBy(FlatPlate plate, List<Joint> joints)
 	{
-		List<Integer> spanned = spans(plate, joints);
-		List<Integer> plated = new ArrayList<>(spanned == null ? List.of() : spanned);
+		List<Integer> plated = new ArrayList<>(spans(plate, joints));
+		plated.removeIf(j -> j < 0);
 		plated.addAll(standsInFor(plate.tiles(), joints));
 		return plated.stream().distinct().toList();
 	}

@@ -99,6 +99,12 @@ class PlateChooserTest
 	/** (joints plated, (joint, side) pairs covered, minus the plates not printed, weight) of a set of candidates. */
 	private static List<Integer> score(List<PlateChooser.Candidate> set)
 	{
+		return score(set, Set.of());
+	}
+
+	/** {@link #score(List)}, the joints {@code already} plated counting for none. */
+	private static List<Integer> score(List<PlateChooser.Candidate> set, Set<Integer> already)
+	{
 		Set<Integer> joints = new HashSet<>(), sides = new HashSet<>();
 		int w = 0, fresh = 0;
 		for (PlateChooser.Candidate c : set)
@@ -108,6 +114,7 @@ class PlateChooserTest
 			w += c.weight();
 			fresh += c.printed() ? 0 : 1;
 		}
+		joints.removeAll(already);
 		return List.of(joints.size(), sides.size(), -fresh, w);
 	}
 
@@ -453,20 +460,69 @@ class PlateChooserTest
 	}
 
 	/**
-	 * A plate across a joint is never given up for one that only stands in, however heavy (it covers no side); and a new plate
+	 * A plate across a joint is not given up for one that only stands in for the same joint, however heavy (it covers no side),
+	 * but is for one that plates more joints; and a new plate
 	 * that would only stand in for a joint plated already is not worth making, where for a bare joint it is.
 	 */
 	@Test
-	void standingInNeverDisplacesAPlateAcrossAJoint()
+	void standingInWinsOverAPlateAcrossAJointOnlyByPlatingMoreJoints()
 	{
 		PlateChooser.Candidate across = PlateChooser.Candidate.abstractOne(List.of(0), List.of(0), 1, true);
 		PlateChooser.Candidate standsIn = PlateChooser.Candidate.abstractOne(List.of(0), List.of(), 4, true);
 		List<BitSet> colliding = List.of(BitSet.valueOf(new long[] {2}), BitSet.valueOf(new long[] {1}));
 		assertEquals(List.of(across), PlateChooser.best(List.of(across, standsIn), colliding).chosen());
+		PlateChooser.Candidate standsInForTwo = PlateChooser.Candidate.abstractOne(List.of(0, 1), List.of(), 1, true);
+		assertEquals(List.of(standsInForTwo), PlateChooser.best(List.of(across, standsInForTwo), colliding).chosen());
 		assertEquals(List.of(across, standsIn), PlateChooser.best(List.of(across, standsIn), List.of(new BitSet(), new BitSet())).chosen());
 		PlateChooser.Candidate fresh = PlateChooser.Candidate.abstractOne(List.of(0), List.of(), 3, false);
 		assertEquals(List.of(fresh), PlateChooser.best(List.of(fresh), List.of(new BitSet())).chosen());
 		assertEquals(List.of(), PlateChooser.best(List.of(fresh), List.of(new BitSet()), Set.of(0)).chosen());
+	}
+
+	/**
+	 * A second choice knows which joints have a plate: a 3 by 3 slab with cubes fixed on two corners and one turning on the
+	 * corner between them. TWOs plate both fixed joints on their outer sides; a new L on the slab would stand in for both, is
+	 * a candidate, and is left out as gaining nothing, the second time too.
+	 */
+	@Test
+	void aSecondChoiceDoesNotAddAPlateTheFirstLeftOut()
+	{
+		Structure s = new Structure(1);
+		s.place("slab", BRICKS.bar(3, 3, 1), Vec3i.ZERO, Rotation.IDENTITY);
+		for (Vec3i c : List.of(new Vec3i(2, 0, 0), new Vec3i(0, 2, 0)))
+		{
+			String n = "cube " + c.x() + c.y();
+			s.place(n, CUBE, c.plus(new Vec3i(0, 0, 2)), Rotation.IDENTITY);
+			s.join("slab", n, c, Z_PLUS, JointKind.FIXED);
+		}
+		// its turn plate lies on the slab, where no plate's cross pocket can stand in: no square there
+		spinners(s, "slab", new Vec3i(2, 2, 0), Z_PLUS);
+		PlateChooser chooser = new PlateChooser(s, RECIPES);
+		PlateChooser.Choice c = choose(chooser);
+		List<PlateChooser.Candidate> ls = chooser.candidates().stream().filter(k -> k.plate() != null && k.plate().shape() == FlatPlate.Shape.L
+				&& k.joints().equals(List.of(0, 1)) && k.sides().isEmpty()).toList();
+		assertEquals(1, ls.size(), ls.toString());
+		assertTrue(c.chosen().stream().noneMatch(ls::contains), c.chosen().toString());
+		assertEquals(List.of(), c.bare());
+		assertApplies(s, chooser, c);
+	}
+
+	/** A plate stays on the joints under it when another joint it lay across is not there: a THREE over three cubes, one pair joined. */
+	@Test
+	void aPlateOverAJointTakenApartStillPlatesTheOther()
+	{
+		Structure s = line(3, -1);
+		FlatPlate three = new PlateChooser(s, RECIPES).candidates().stream().map(PlateChooser.Candidate::plate)
+				.filter(p -> p.shape() == FlatPlate.Shape.THREE).findFirst().orElseThrow();
+		for (int left = 0; left < 2; left++)
+		{
+			Structure one = new Structure(1);
+			s.placements().forEach(p -> one.place(p.name(), p.part(), p.cell(), p.rotation()));
+			Joint j = s.joints().get(left);
+			one.join(j.a(), j.b(), j.cell(), j.toward(), j.kind());
+			one.addPlate(three);
+			assertEquals(Set.of(0), PlateChooser.platedJoints(one), "joint " + left + " left");
+		}
 	}
 
 	/** A foot ({@code PrinterStand}) on four cubes' tops, joined to nothing else and the cubes not to each other: joints 0 to 3. */
@@ -586,7 +642,8 @@ class PlateChooserTest
 
 	/**
 	 * The choice alone is exact: on 400 made-up sets of candidates (up to 14, on up to 6 joints, random sides, weights, printed
-	 * or not, and collisions) it scores the same as trying every set.
+	 * or not, one in four covering no side, and collisions), up to half with some joints plated already, it scores the same as
+	 * trying every set.
 	 */
 	@Test
 	void theChoiceIsTheBestOfEverySetOnMadeUpCandidates()
@@ -606,10 +663,21 @@ class PlateChooserTest
 					if (!js.contains(j))
 					{
 						js.add(j);
-						sides.add(6 * j + random.nextInt(6));
+						if (random.nextInt(4) > 0)
+						{
+							sides.add(6 * j + random.nextInt(6));
+						}
 					}
 				}
 				all.add(PlateChooser.Candidate.abstractOne(js, sides, 1 + random.nextInt(5), random.nextBoolean()));
+			}
+			Set<Integer> already = new HashSet<>();
+			for (int j = 0; j < joints && round % 2 == 1; j++)
+			{
+				if (random.nextInt(3) == 0)
+				{
+					already.add(j);
+				}
 			}
 			List<BitSet> coll = new ArrayList<>();
 			for (int i = 0; i < n; i++)
@@ -642,12 +710,12 @@ class PlateChooserTest
 						set.add(all.get(i));
 					}
 				}
-				if (ok && lex.compare(score(set), best) > 0)
+				if (ok && lex.compare(score(set, already), best) > 0)
 				{
-					best = score(set);
+					best = score(set, already);
 				}
 			}
-			List<PlateChooser.Candidate> chosen = PlateChooser.best(all, coll).chosen();
+			List<PlateChooser.Candidate> chosen = PlateChooser.best(all, coll, already).chosen();
 			for (PlateChooser.Candidate a : chosen)
 			{
 				for (PlateChooser.Candidate b : chosen)
@@ -655,7 +723,7 @@ class PlateChooserTest
 					assertFalse(coll.get(all.indexOf(a)).get(all.indexOf(b)), "round " + round + ": two colliding chosen");
 				}
 			}
-			assertEquals(best, score(chosen), "round " + round + ": " + all + " colliding " + coll);
+			assertEquals(best, score(chosen, already), "round " + round + ": " + all + " colliding " + coll);
 		}
 	}
 }

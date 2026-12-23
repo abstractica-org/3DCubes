@@ -39,10 +39,10 @@ Code: `structure/FlatPlate.java`, `JointRecipes.flatPlate`/`flatPlateParts`, `St
 
 **Plates that only stand in** (run 35, Tog's ruling of 2026-12-23). A plate plates every fixed joint it spans and every one whose own small plate a tile of it replaces. How the ruling was read, where it left room:
 
-- Such a plate covers no *side*, so it never displaces one that lies across a joint; it fills room left. Measured on the stand: counting it as a side too broke eight `SquarePlate`s that bridge into smaller plates and added four new Ls.
+- Such a plate covers no *side*, so it wins over one that lies across a joint only where it plates more joints (joints come first: a bare joint gets its plate even if another joint keeps one side fewer); else it fills room left. Measured on the stand: counting it as a side too broke eight `SquarePlate`s that bridge into smaller plates and added four new Ls.
 - One that spans nothing must replace two joints' small plates or more. With one it is that joint's small plate made longer on the same part and holds nothing more (on the stand it moved plates and helped no joint).
 - Rule 2 under it: a cell between two tiles on one part needs no hole there (a foot has none), but the part must be solid; the 8 mm strip between the tiles is measured, because hole and dimple points cannot show a gap.
-- A second choice on a structure with plates must know which joints they hold (`platedJoints`), or it adds new plates the first one weighed and left out. `PlateChooserTest.assertApplies` checks on every structure that a second choice adds nothing.
+- A second choice on a structure with plates must know which joints they hold (`platedJoints`), or it adds new plates the first one weighed and left out. `PlateChooserTest.aSecondChoiceDoesNotAddAPlateTheFirstLeftOut` is a structure where it would.
 
 Then `choose()` names each fixed joint left bare: "no candidate at all" or "every candidate is taken by a better set". `Choice.applyTo` adds the chosen plates and corners to a structure.
 
