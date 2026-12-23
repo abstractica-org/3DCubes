@@ -31,7 +31,7 @@ Handoff from driven run 35 (2026-12-23, session 43c9d1dc): Tog's ruling on the f
   - `ShapeCheck`: 110 parts, zero tolerance. Runs 9–18 all the same bytes; runs 19–23 touched no part's code, so it was not run.
   - Limits: `knowledge/connections/proofs/`.
 - Turn rule (ruled 2026-12-11): the symmetry of the touching surface. `JointRule` (main code, `structure/`) asks `TurningLoops` about locking loops (run 20).
-- From `SmartCubes/`: `mvn -q -o verify` runs **683 tests in about 20 minutes** (up to 35 with other builds running), with no OpenSCAD needed.
+- From `SmartCubes/`: `mvn -q -o verify` runs **684 tests in about 20 minutes** (up to 35 with other builds running), with no OpenSCAD needed.
   - It takes over 10 minutes, so run it with `run_in_background` and a timeout above the 10-minute default.
   - Never `pkill -f` or wait on `pgrep -f`: the pattern matches your own command line (a wait then never ends), and other projects' Maven builds run on this machine at the same time. Kill by pid.
 - Generate (Manifold, into `build/parts/`): `mvn -q -o compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java -Dexec.mainClass=org.abstractica.smartcubes.Generate [-Dexec.args="[--backend openscad] [<path substring>|--list]"]`.
@@ -90,6 +90,7 @@ Handoff from driven run 35 (2026-12-23, session 43c9d1dc): Tog's ruling on the f
 - Run 34: `DisplayShapes`, `EditorStructure.practice()`, `EditorServer.practice` (routes `/api/practice/start|end`, header `X-Practice`), `web/tutorial.js`. Editor tests 81 (`DisplayShapesTest`, `PracticeTest` new). Drivers: `editor-tutorial.mjs` (on a copy of `editor-plates-cross.txt`), `editor-frames.mjs` (frames a second), both on the shared harness `editor-page.mjs`. Facts: `knowledge/editor/drawing/`, `knowledge/editor/page/`. The framerate on Tog's own laptop is unknown: the page's bottom line tells him if his browser draws without the graphics card.
 - Nits left from run 34's reviews: mesh requests carry no `X-Practice` (a shape of the other structure, if a second tab switches at that moment; display only); a click whose mesh does not load says "Not done" though the server did it (older); a failed first load looks like an empty structure after a click in the view.
 - `MotorBrickConnectionsTest.servoBrick_latticeScan_…` has a 600 s limit and passed it (829 s) in run 34's full suite, with the editor suite, page drivers and reviewers running beside it; alone it is green. Start the full suite when little else runs. `mvn … ; grep` in the background reports the grep's exit code: read the log.
+- The editor suite fails now and then in `DisplayShapesTest` (`FlatPlateL` 1122 against 1116), on `main` too: `knowledge/known-problems/`. Finding the cause is a small, worthwhile piece of work.
 - `mvn` on `editor/` alone can run beside SmartCubes' suite (separate `target/`); three of run 34's faults were found by a reviewer making one request fail, so try that on any new page state.
 - Do not run the library's suite in parallel parts without a heap cap: each test JVM grew to 4–7 GB (RAM and swap) in run 35, three of them nearly took down another project's run on this machine (15 GB). `JAVA_TOOL_OPTIONS=-Xmx2g` caps the heap (`-DargLine` does not: the pom sets `argLine`); Manifold's own memory comes on top. A suite cut into parts by `-Dtest=` is fine one after another, each part in a `git worktree` if you keep editing; check that the counts add up.
 
@@ -104,7 +105,7 @@ Handoff from driven run 35 (2026-12-23, session 43c9d1dc): Tog's ruling on the f
 
 1. **Tog's second try.** Whatever he names is a small run, before anything else. If turning the view is still slow for him, ask for the bottom line's words first (graphics card or not). Known slow: the changed part's overlap measurements and, with turning joints, `JointRule.bodies()`; choose plates (C) takes 1–2 min on the stand, no cancel.
 2. If Tog answers any "decided on your behalf" of runs 25, 28–32, 34, 35, carry it out.
-3. Otherwise only the small nits above; no new features before his try.
+3. Otherwise the editor suite's now-and-then failure (cause first; do not loosen the test) and the small nits above; no new features before his try.
 
 Facts:
 - The core parts' features are axis-aligned on a 4 mm lattice. The bearing parts are fixed millimetres and sit off it in z.
