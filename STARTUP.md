@@ -1,6 +1,6 @@
 # STARTUP — 3dcubes
 
-Handoff from interactive session 4e09d666 (2026-12-16, closed 2026-12-23), after run 33. **Tog tried the editor** (over an SSH tunnel from his laptop) and found two things: he could not tell how it works, and it was unusably slow (15–25 s a click on the stand, timed on the server). Both fixed on branch `session-4e09d666` (its pull request): a help panel (H or ?) and a yellow next-step line with the keys; a click's check on the stand 1–2 s (contacts searched by axis line and kept, placed solids kept, turning checks skipped with no turning joint; `ContactsTest` new, structure tests 351 green, editor 74 green). He has not tried again since. Read `PLAN.md` (especially "The model behind phases 7–9" and "9. The editor"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md`, `tools/autopilot/runs/0033.md` and `knowledge/editor/` (its child `clicks/` and grandchild `clicks/plates/`) first.
+Handoff from driven run 34 (2026-12-23, session 9ecbf1bb): Tog's ruling on trying the editor carried out. The view is drawn from simplified shapes (`DisplayShapes`, 2.0 million triangles a frame down to 0.15 million; checks and print files exact), the page draws one picture at a time and fewer pixels when slow, and there is a ten-step tutorial on a practice structure. Pull request #54 (session 4e09d666: help panel, clicks 1–2 s instead of 15–25 s) is folded in and merged with it. **Tog has not tried it since.** Not yet carried out: his ruling on the feet (below). Read `PLAN.md` (especially "The model behind phases 7–9" and "9. The editor"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md`, `tools/autopilot/runs/0034.md` and `knowledge/editor/` (children `page/`, `drawing/`, `clicks/`) first.
 
 ## Where it stands
 
@@ -63,13 +63,12 @@ Handoff from interactive session 4e09d666 (2026-12-16, closed 2026-12-23), after
 - Lessons (run 27): five reviews were needed on the add click; a click on a printed bar lands on chamfers, dimples and hole walls, so test clicks 1 mm from every edge and into holes, not at cell centres. Answers to the page should carry no memory of what was sent (a reload forgets it).
 - Lessons: a phase waiting on Tog holds back every later phase; a run's handoff cannot open that gate. `decide` and the pages answer records on `main` only: a record on a branch that does not merge cannot be ruled, so land it by its own pull request before ending `blocked`. Tog may rule just after a run starts: `git fetch` before concluding nothing is ruled. When breaking code on purpose, restore with a saved copy, not `git checkout -- file`: that also wipes the file's uncommitted edits (run 23 lost and redid one).
 
-## Open decision records (Tog's)
+## Decision records
 
-- `decisions/2026-12-16-is-the-editor-ready-for-you-to.md` — proposed (medium): is the editor ready for Tog to try building the printer stand? Not ruled, but Tog tried it on 2026-12-16 (above); his two findings are fixed on the session branch. Rule it from what his next try shows.
-- `decisions/2026-12-15-should-a-plate-that-takes-the-place.md` — proposed (low, blocks nothing): should a plate standing in for several joints' own small plates count as stiffening them? "Yes" (recommended, 80) gives the stand's feet their second SquarePlate (on the foot's faces; it spans no joint today, so it is never a candidate).
-- `decisions/2026-12-23-should-the-foundation-get-a-files-exists-gotcha.md` — proposed (low): add a `Files.exists` / `Files.notExists` gotcha to the foundation's Java notes? "Add it" (recommended, 80).
+- `decisions/2026-12-15-should-a-plate-that-takes-the-place.md` — **ruled 2026-12-23: yes**, not yet carried out: the next run's work (below).
+- `decisions/2026-12-23-should-the-foundation-get-a-files-exists-gotcha.md` — open (low): add a `Files.exists` / `Files.notExists` gotcha to the foundation's Java notes? "Add it" (recommended, 80).
 
-## Phase 9 so far (runs 26–33)
+## Phase 9 so far (runs 26–34)
 
 - `editor/` beside `SmartCubes/`, under a root aggregator `pom.xml` (modules only; `SmartCubes/pom.xml` unchanged and has no parent). Classes: `EditorServer` (routes `/`, `/api/structure`, `/api/mesh/{id}`; `start(port)`, port 0 = free), `EditorStructure` (loads at resolution 32, mesh id = MadePart name, GLBs made once at load), `PartMatrix` (column-major 4×4 = lift, then rotation, then quarter·offset, as `PlacedPart.solid`), `TriangleMesh` (through a temp binary STL: JavaCSG has no public triangle access), `GlbWriter`. Page: `editor/src/main/resources/web/` (`index.html`, `app.js`, `three/` r128 + OrbitControls + GLTFLoader + LICENSE, sha256 equal to unpkg `three@0.128.0`), one `InstancedMesh` per shape, Z up.
 - Build and test from the root: `mvn -q -o install -pl SmartCubes -DskipTests` (again after any change under `SmartCubes/src` — the editor builds against `~/.m2`'s copy), then `mvn -o verify -pl editor` (27 tests, ~45 s). A plain `mvn verify` at the root also runs SmartCubes' 20-minute suite. Run: see `editor/README.md` (plain `java`, `localhost:7070`).
@@ -88,6 +87,7 @@ Handoff from interactive session 4e09d666 (2026-12-16, closed 2026-12-23), after
 - Nit left from run 32's second review: the guard's "corner the joint has already" clause is subsumed by the face check (no test tells it apart). Run 33 closed the `Files.notExists` one.
 - Nits left from run 29's reviews: JoiningTest's permissions test assumes POSIX (an assume would be marking a test skipped: Tog's); the guard accepts [::1] though the server listens on IPv4 only; a GET without Origin from another site passes (it can read nothing; `/api/check` costs 10 s).
 - Nit left from run 33's reviews: `aFileThatCannotBeCheckedIsRefusedNotOpenedEmpty` fails (rather than steps aside) as root or on a non-POSIX file system (an assume would be marking a test skipped: Tog's); a link loop is now refused by the read's own error, not the "leads nowhere" message.
+- Run 34: `DisplayShapes`, `EditorStructure.practice()`, `EditorServer.practice` (routes `/api/practice/start|end`, header `X-Practice`), `web/tutorial.js`. Editor tests 81 (`DisplayShapesTest`, `PracticeTest` new). Drivers: `editor-tutorial.mjs` (on a copy of `editor-plates-cross.txt`), `editor-frames.mjs` (frames a second), both on the shared harness `editor-page.mjs`. Facts: `knowledge/editor/drawing/`, `knowledge/editor/page/`. The framerate on Tog's own laptop is unknown: the page's bottom line tells him if his browser draws without the graphics card.
 
 ## Later questions, Tog's, not yet records
 
@@ -98,12 +98,10 @@ Handoff from interactive session 4e09d666 (2026-12-16, closed 2026-12-23), after
 
 ## Next run's scope
 
-The editor does everything PLAN phase 9 lists, adds every part the stand has, and since run 32 starts from nothing; its "done" is Tog building the printer stand in it. Run 32 asked him to try now (`decisions/2026-12-16-is-the-editor-ready-for-you-to.md`).
-
-1. **Tog's second try.** Land the `session-4e09d666` pull request if it is not merged, then let him try again (tunnel: `knowledge/editor/` gotchas). Each problem he names is a small run. Still slow there: the changed part's overlap measurements and, with turning joints, `JointRule.bodies()` (one merge per pass, rebuilding the contact map each time) — measure on his case first. Choose plates (C) still takes 1–2 min on the stand, no cancel.
-2. If Tog rules on the feet record, carry it out (a tile standing in for a fixed joint's own plate counts as plating that joint; the editor's bare-joint count and `PlateChooser`'s would then agree; regenerate the stand by `PrinterStandStructure`'s `main`).
-3. If Tog answers any "decided on your behalf" of runs 25, 28–32, carry it out.
-4. Otherwise only the small nits above (few are left; none is urgent — a run with nothing ruled may end early with `blocked` on the two records); do not start new features before his try. Choose plates near a click, or cancellable, only if it proves slow for him (do not tune `PlateChooser` itself without a real slow case).
+1. **Carry out the feet ruling**: a tile standing in for a fixed joint's own plate counts as plating that joint, in every structure; then a plate that only stands in is a candidate, `PlateChooser`'s bare count and the editor's agree, and the stand gets its second `SquarePlate` under each foot. Regenerate the stand by `PrinterStandStructure`'s `main`. Tests that pin the old rule change because it was ruled: say so. Facts that change: `knowledge/structures/stiffening-plates/` (the "does not count" line) and `printer-stand/`. More candidates make the chooser slower: measure the stand before and after.
+2. **Tog's second try.** Whatever he names is a small run, before anything else. If turning the view is still slow for him, ask for the bottom line's words first (graphics card or not). Known slow: the changed part's overlap measurements and, with turning joints, `JointRule.bodies()`; choose plates (C) takes 1–2 min on the stand, no cancel.
+3. If Tog answers any "decided on your behalf" of runs 25, 28–32, 34, carry it out.
+4. Otherwise only the small nits above; no new features before his try.
 
 Facts:
 - The core parts' features are axis-aligned on a 4 mm lattice. The bearing parts are fixed millimetres and sit off it in z.

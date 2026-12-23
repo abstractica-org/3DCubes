@@ -263,6 +263,12 @@ public final class EditorStructure
 		return new View(name, file == null ? "" : file.toString(), structure.quarter(), meshViews, partViews, !undo.isEmpty());
 	}
 
+	/** Measures every part where it sits, as the check after a click needs and then keeps: else the first click waits for it (seconds, on the stand). */
+	public synchronized void measure()
+	{
+		structure.check(recipes, Set.of());
+	}
+
 	/** The full check, every pair of parts measured for overlap: about 10 s for the printer stand. */
 	public synchronized List<String> checkAll()
 	{

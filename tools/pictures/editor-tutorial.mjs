@@ -71,6 +71,14 @@ try {
 	await step(2, 'Skip goes on');
 	await clickControl('tutorialStop');
 	await step(0, 'Stop ends it halfway');
+	await clickControl('tutorialStart');
+	await key('a', 'KeyA');
+	await clickPart('bar 1', false, [0.1, 0.5, 1]);
+	await key('a', 'KeyA');
+	await step(2, 'a second bar before looking around');
+	await drag(60);
+	await step(4, 'does not have to be added again');
+	await clickControl('tutorialStop');
 	console.log('all steps as expected');
 } finally {
 	close();

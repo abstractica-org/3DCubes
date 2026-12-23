@@ -36,6 +36,7 @@ window.smartCubesTutorial = function (app) {
 		{
 			title: 'A second bar',
 			text: function (s) {
+				if (!s.placed) return ['The bar is gone: press ', { k: 'A' }, ' to add one again.'];
 				if (!s.face) return ['A new part goes against the face you click. Click the ', { k: 'top' }, ' face of the bar, near one end: the bar turns yellow.'];
 				return ['Now press ', { k: 'A' }, '. The new bar comes straight out of the face you clicked, with room for a joint between.'];
 			},
@@ -60,6 +61,7 @@ window.smartCubesTutorial = function (app) {
 		{
 			title: 'Join the two bars',
 			text: function (s) {
+				if (!s.placed) return ['A joint needs two parts: press ', { k: 'A' }, ' to add the first.'];
 				if (s.placed < 2) return ['A joint needs two parts: click a face of the bar and press ', { k: 'A' }, ' to add one.'];
 				if (!s.picked) return ['Click one of the bars (yellow).'];
 				if (!s.second) return ['One bar is picked (yellow). Hold ', { k: 'Shift' }, ' and click the ', { k: 'other' }, ' bar: it turns pink.'];
@@ -71,15 +73,18 @@ window.smartCubesTutorial = function (app) {
 		},
 		{
 			title: 'Choose the plates',
-			text: function () { return ['A fixed joint gets stiff from plates across it. Press ', { k: 'C' }, ': the editor chooses them for the whole structure. A few seconds here, a minute or two on the printer stand.']; },
-			done: function (s, did) { return did.has('plates'); },
+			text: function (s) {
+				if (!s.joints) return ['The joint is gone. Pick one bar, shift-click the other and press ', { k: 'F' }, ' to join them again.'];
+				return ['A fixed joint gets stiff from plates across it. Press ', { k: 'C' }, ': the editor chooses them for the whole structure. A few seconds here, a minute or two on the printer stand.'];
+			},
+			done: function (s, did) { return s.joints >= 1 && did.has('plates'); },
 			show: ['plates']
 		},
 		{
 			title: 'Take something away',
 			text: function (s) {
 				if (!s.any) return ['Click a green plate (or any part) to pick it.'];
-				return ['Press ', { k: 'Delete' }, ' to remove what is picked. The yellow line says what goes with it: a plate goes alone, a bar takes its joints along.'];
+				return ['Press ', { k: 'Delete' }, ' to remove what is picked: a plate across the joint goes alone, a clicker takes its joint along, a bar all its joints.'];
 			},
 			done: function (s, did) { return did.has('remove') || did.has('unjoin') || did.has('unplate'); },
 			show: ['remove']
@@ -123,7 +128,7 @@ window.smartCubesTutorial = function (app) {
 
 	function look() {
 		if (step < 0 || changing) return;
-		if (STEPS[step].done(app.state(), did)) {
+		while (STEPS[step].done(app.state(), did)) { // the last is never done
 			step++;
 			did = new Set(); // what a later step asks for must be done during it
 		}

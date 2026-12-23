@@ -6,7 +6,7 @@ verified: 2026-12-23
 
 # The editor (phase 9)
 
-Tog's ruling: `decisions/2026-12-15-what-should-the-editor-s-server-be-built.md` (Javalin with Jackson; own module; three.js r128 in the repo; no npm, no build step; localhost). Run 26 built the first step: the server keeps a structure loaded from a file and the page shows it (`docs/pictures/editor/first-view.png`). Run 27 added the first clicks: pick a part, add a bar against the picked face, turn a part, remove it, undo, and the check (`docs/pictures/editor/clicks-*.png`). Run 28 added joining, unjoining, saving and the parts list (`join-*.png`). Run 29 (step 4) added plates and print files: choose plates for the whole structure, a stiffening plate by hand, remove a plate or a stiffener, write the print files at resolution 128 (`plates-*.png`). Run 30 added a chosen part: Add puts a bar, a brace or a foot, and adds against a brace or a foot too (`add-foot.png`, `add-against-foot.png`). Not yet: moving a part other than by a quarter turn, several tabs at once, Tog's own use of it on a real build (PLAN phase 9's "done").
+Tog's ruling: `decisions/2026-12-15-what-should-the-editor-s-server-be-built.md` (Javalin with Jackson; own module; three.js r128 in the repo; no npm, no build step; localhost). Built in runs 26–32: view; add, turn, remove, undo; join, save, parts list; plates and print files; braces and feet; starting from nothing. Run 34: simplified shapes and the tutorial. Pictures: `docs/pictures/editor/`. Not yet: moving a part other than by a quarter turn, several tabs at once, Tog's own use of it on a real build (PLAN phase 9's "done").
 
 ## Layout
 

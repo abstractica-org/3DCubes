@@ -1,7 +1,7 @@
 ---
 id: 2026-12-16-is-the-editor-ready-for-you-to
 title: Is the editor ready for you to try building the printer stand, or should the runs add more first?
-status: ruled
+status: done
 stakes: medium
 confidence: 82
 opened: 2026-12-16
@@ -85,3 +85,7 @@ The runs carry on with the small leftover faults, which do not move the goal. Ph
 ## Ruling
 
 Tog, 2026-12-23, from the project pages: Before Tog tries again, the runs first measure and fix the editor's slow framerate, using simplified low-poly display shapes while print files stay exact, and then add a step-by-step tutorial on the page.
+
+## Done
+
+2026-12-23, run 34: the framerate measured and fixed (simplified shapes, 2.0 million triangles a frame down to 0.15 million; print files still the exact parts, pinned by a test), and a ten-step tutorial added to the page, on a practice structure of its own. Tog's next try is the test.

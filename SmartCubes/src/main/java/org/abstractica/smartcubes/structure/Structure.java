@@ -521,6 +521,7 @@ public final class Structure
 		List<PlacedPart> parts = parts(recipes);
 		List<Geometry3D> solids = new ArrayList<>();
 		List<double[]> boxes = new ArrayList<>();
+		recipes.keepSolidsOf(parts.size());
 		for (PlacedPart p : parts)
 		{
 			JointRecipes.PlacedSolid ps = recipes.placedSolid(p, quarter());

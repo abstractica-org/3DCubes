@@ -45,10 +45,12 @@
 	// Edges are smoothed by drawing two pixels each way for one shown (RATIOS), not by the browser's own smoothing, which
 	// cannot be turned off again when it proves too slow.
 	const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-	const RATIOS = [2, 1, 0.6];       // pixels drawn for each pixel of the page, sharpest first
+	const RATIOS = [2, 1, 0.6];       // pixels drawn each way for one of the screen's, sharpest first
 	const SLOW_FRAME = 45;            // ms a frame: slower than this, turning the view does not feel smooth
 	let level = 0;                    // which of RATIOS to draw with while the view turns: a step down when frames come slowly
-	renderer.setPixelRatio(RATIOS[level]);
+	// a very fine screen (2 of its pixels for one of the page) is not drawn finer than 3
+	function ratioAt(l) { return Math.min(RATIOS[l] * window.devicePixelRatio, Math.max(3, window.devicePixelRatio)); }
+	renderer.setPixelRatio(ratioAt(level));
 	renderer.setSize(viewEl.clientWidth, viewEl.clientHeight);
 	viewEl.appendChild(renderer.domElement);
 
@@ -108,6 +110,8 @@
 	let drawing = false;              // a picture is being made
 	let movedSince = false;           // the view turned again meanwhile
 	let slowFrames = 0;
+	let quickFrames = 0;
+	let quickNeeded = 40;             // quick pictures running before the view turns sharper again; doubled at each step down
 	let settle = null;
 	function drawMoving() {
 		clearTimeout(settle);
@@ -118,7 +122,7 @@
 		}
 		drawing = true;
 		movedSince = false;
-		drawWith(RATIOS[level]);
+		drawWith(ratioAt(level));
 		render();
 		whenDrawn(function (ms) {
 			drawing = false;
@@ -126,6 +130,12 @@
 			if (slowFrames >= 3 && level < RATIOS.length - 1) {
 				level++;
 				slowFrames = 0;
+				quickNeeded *= 2;
+			}
+			quickFrames = ms < SLOW_FRAME / 2 ? quickFrames + 1 : 0;
+			if (quickFrames >= quickNeeded && level > 0) { // it was slow for a while only (something else kept the machine busy)
+				level--;
+				quickFrames = 0;
 			}
 			if (movedSince) drawMoving();
 		});
@@ -135,7 +145,7 @@
 			settle = setTimeout(drawStill, 100);
 			return;
 		}
-		drawWith(RATIOS[level < 2 ? 0 : 1]); // where even one pixel for one was slow, two would keep the next turn waiting
+		drawWith(ratioAt(level < 2 ? 0 : 1)); // where even one pixel for one was slow, two would keep the next turn waiting
 		askRender();
 	}
 	controls.addEventListener('change', drawMoving);
@@ -385,6 +395,10 @@
 			problemsEl.style.display = listEl.style.display = 'none';
 			return true;
 		} catch (e) {
+			if (on) { // no tutorial, so no button to leave it by: back to the user's own structure
+				practice = false;
+				await fetch('api/practice/end', { method: 'POST' }).then(show).catch(function () { /* the message below says it */ });
+			}
 			showProblems([e.message], 'Not done');
 			return false;
 		} finally {
@@ -405,15 +419,19 @@
 			const isPlaced = function (pick) { return !!(pick && parts.has(pick.name) && parts.get(pick.name).placed); };
 			return { placed: placed, joints: joints.size, any: !!picked, picked: isPlaced(picked), face: isPlaced(picked) && !!picked.ray, second: isPlaced(second) };
 		},
-		start: function () { setHelp(false); return toPractice(true); },
+		start: function () { setHelp(false); turnedFrom = null; return toPractice(true); },
 		end: function () { return toPractice(false); }
 	});
 	tutorialStartEl.addEventListener('click', function () { tutorial.start(); });
 	document.getElementById('tutorialStart2').addEventListener('click', function () { tutorial.start(); });
 	let turnedFrom = null;            // the way the camera looked when a drag began
 	const looking = function () { return camera.position.clone().sub(controls.target).normalize(); };
-	controls.addEventListener('start', function () { turnedFrom = looking(); });
-	controls.addEventListener('end', function () { if (turnedFrom && turnedFrom.angleTo(looking()) > 0.1) tutorial.did('view'); });
+	controls.addEventListener('start', function () { turnedFrom = turnedFrom || looking(); }); // several small drags add up
+	controls.addEventListener('end', function () { 
+		if (!turnedFrom || turnedFrom.angleTo(looking()) <= 0.1) return;
+		turnedFrom = null;
+		tutorial.did('view');
+	});
 
 	// Picking: a click (not a drag) on a part picks it and the face under the pointer.
 	const raycaster = new THREE.Raycaster();

@@ -105,14 +105,16 @@ public final class JointRecipes
 	/** A placed solid and its bounding box, by what it is made from: see {@link #placedSolid}. */
 	public record PlacedSolid(Geometry3D solid, double[] box) {}
 	private record SolidKey(Geometry3D shape, Rotation rotation, Vec3i offset, double lift, double quarter) {}
-	private static final int SOLIDS_KEPT = 20_000;
-	/** Placed solids last asked for, the oldest dropped past {@link #SOLIDS_KEPT}. */
+	/** Solids kept beyond one for each part of the largest structure measured, for undoing the last clicks fast. */
+	private static final int SPARE_SOLIDS = 64;
+	private int solidsKept = SPARE_SOLIDS;
+	/** Placed solids last asked for, the oldest dropped past {@link #solidsKept}: a bar's holds megabytes outside Java's heap. */
 	private final Map<SolidKey, PlacedSolid> solids = new LinkedHashMap<>(256, 0.75f, true)
 	{
 		@Override
 		protected boolean removeEldestEntry(Map.Entry<SolidKey, PlacedSolid> eldest)
 		{
-			return size() > SOLIDS_KEPT;
+			return size() > solidsKept;
 		}
 	};
 
@@ -150,6 +152,18 @@ public final class JointRecipes
 			Geometry3D g = p.solid(csg, quarter);
 			return new PlacedSolid(g, ShapeCheck.boundingBox(g));
 		});
+	}
+
+	/** Makes room to keep the solids of a structure of {@code parts} parts ({@link #placedSolid}). */
+	synchronized void keepSolidsOf(int parts)
+	{
+		solidsKept = Math.max(solidsKept, parts + SPARE_SOLIDS);
+	}
+
+	/** How many placed solids are kept now. */
+	synchronized int solidsKeptNow()
+	{
+		return solids.size();
 	}
 
 	/** What the recipes' parts were made with; a structure's placed parts must come from the same backend. */
