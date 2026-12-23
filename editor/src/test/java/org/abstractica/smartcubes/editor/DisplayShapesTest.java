@@ -3,12 +3,15 @@ package org.abstractica.smartcubes.editor;
 import org.abstractica.javacsg.Geometry3D;
 import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.javacsg.JavaCSGFactory;
+import org.abstractica.javacsg.impl.baseimpl.manifold.JavaCSGBaseManifoldImpl;
+import org.abstractica.javacsg.impl.baseimpl.manifold.ffm.Manifold;
 import org.abstractica.smartcubes.base.MadePart;
 import org.abstractica.smartcubes.base.bricks.BasicBricks;
 import org.abstractica.smartcubes.base.connection.ConnectionPoint;
 import org.abstractica.smartcubes.base.connection.Direction;
 import org.abstractica.smartcubes.base.connection.Kind;
 import org.abstractica.smartcubes.baseline.ShapeCheck;
+import org.abstractica.smartcubes.structure.FlatPlate;
 import org.abstractica.smartcubes.structure.JointKind;
 import org.abstractica.smartcubes.structure.JointRecipes;
 import org.abstractica.smartcubes.structure.PartCatalogue;
@@ -21,6 +24,7 @@ import org.abstractica.smartcubes.structure.Vec3i;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.lang.ref.Reference;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -30,6 +34,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The simplified shapes the page draws ({@link DisplayShapes}): few triangles, the part's outside in its place, and nothing of them in a print file. */
@@ -106,6 +111,32 @@ class DisplayShapesTest
 		{
 			assertEquals(triangles.get(id)[1] * 3, GlbFiles.read(e.glb(id)).json().get("accessors").get(1).get("count").asLong(), id);
 		}
+	}
+
+	/**
+	 * A plate is drawn with the same triangles whether or not the garbage collector has freed the plate it was cut from. JavaCSG
+	 * frees a solid when nothing holds it any more, and Manifold, which works a shape out only when asked, then took another way
+	 * to it: the same solid in 374 triangles or 372, by chance. Here the plate is freed by hand.
+	 */
+	@Test
+	void aPlateIsDrawnTheSameWhenThePlateItWasCutFromIsFreed()
+	{
+		for (FlatPlate.Shape shape : FlatPlate.Shape.values())
+		{
+			MadePart held = new JointRecipes(CSG, 1.0, DisplayShapes.RESOLUTION).flatPlate(shape);
+			byte[] whileHeld = TriangleMesh.of(CSG, new DisplayShapes(CSG, 1.0).of(held)).glb();
+			MadePart freed = new JointRecipes(CSG, 1.0, DisplayShapes.RESOLUTION).flatPlate(shape);
+			Geometry3D drawn = new DisplayShapes(CSG, 1.0).of(freed);
+			assertNotSame(manifold(freed.shape()), manifold(drawn), "the plate itself is drawn: freeing it would free the drawing");
+			manifold(freed.shape()).close();
+			assertArrayEquals(whileHeld, TriangleMesh.of(CSG, drawn).glb(), shape.partName);
+			Reference.reachabilityFence(held); // held until its drawing was worked out, above
+		}
+	}
+
+	private static Manifold manifold(Geometry3D g)
+	{
+		return ((JavaCSGBaseManifoldImpl.Geometry3DImpl) g).getManifold();
 	}
 
 	/** Every kind of joint and stiffening plate, and an axle: parts the stand lacks have a shape too, in their place. */

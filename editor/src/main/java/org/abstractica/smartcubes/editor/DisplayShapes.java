@@ -6,6 +6,7 @@ import org.abstractica.smartcubes.base.MadePart;
 import org.abstractica.smartcubes.base.connection.ConnectionPoint;
 import org.abstractica.smartcubes.base.connection.Direction;
 import org.abstractica.smartcubes.base.connection.Kind;
+import org.abstractica.smartcubes.baseline.ShapeCheck;
 import org.abstractica.smartcubes.structure.JointRecipes;
 import org.abstractica.smartcubes.structure.PartCatalogue;
 import org.abstractica.smartcubes.structure.PlacedPart;
@@ -73,6 +74,9 @@ final class DisplayShapes
 	Geometry3D of(MadePart coarse)
 	{
 		MadePart part = PartCatalogue.knows(coarse.name()) ? catalogue.part(coarse.name()) : coarse;
+		// Measured only to have the part worked out now. Manifold works a shape out when first asked, and one cut from a part not
+		// yet worked out gets other triangles (of the same solid) when the garbage collector has freed the part by then.
+		ShapeCheck.boundingBox(part.shape());
 		if (CONVEX.matcher(part.name()).matches())
 		{
 			return withPlainHoles(part);

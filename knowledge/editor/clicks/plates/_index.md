@@ -1,7 +1,7 @@
 ---
 type: project-node
 summary: "Open before changing the editor's plate clicks or print files — stiffen a joint by hand (P), choose plates for the whole structure (C), remove a plate or one stiffener, write the print files at resolution 128; what each does on a structure already plated, and what it costs."
-verified: 2026-12-16
+verified: 2026-12-23
 ---
 
 # The editor's plate clicks and print files
