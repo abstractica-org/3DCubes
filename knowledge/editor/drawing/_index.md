@@ -21,7 +21,7 @@ The part made again by its own generator at 8 segments a circle; its declared co
 - plate with all balls on one face: no balls; `SinglePlate` is a plain tile (its pocket is never seen);
 - anything else: the coarse part as it is. A new kind of part needs nothing here.
 
-The coarse parts come from `Structure.parts` with coarse recipes, in the same order as the exact ones; `EditorStructure.show` stops if the names differ. Outer faces stay in place, so clicks mean the same. Coarse circles alone gave only 400,000–800,000 triangles: the structure of the holes costs more than their roundness.
+The coarse parts come from `Structure.parts` with coarse recipes, in the same order as the exact ones; `EditorStructure.show` stops if the names differ. Outer faces stay in place, so clicks mean the same. The coarse part is worked out before anything is cut from it, or its triangles would depend on the garbage collector (`known-problems/`). Coarse circles alone gave only 400,000–800,000 triangles: the structure of the holes costs more than their roundness.
 
 ## The page
 

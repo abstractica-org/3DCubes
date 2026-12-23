@@ -60,7 +60,7 @@ From the repository root (Java 22 or newer, Maven):
 
 ```bash
 mvn -q -o install -pl SmartCubes -DskipTests   # put the parts library in ~/.m2 (no 20-minute test run)
-mvn -o verify -pl editor                        # build the editor and run its tests only (81 tests, about two minutes)
+mvn -o verify -pl editor                        # build the editor and run its tests only (83 tests, about two minutes)
 ```
 
 Drop `-o` the first time, to download the dependencies. Re-run the first line after any change
