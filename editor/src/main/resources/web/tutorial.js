@@ -58,7 +58,7 @@ window.smartCubesTutorial = function (app) {
 			title: 'Undo',
 			text: function (s) {
 				if (!s.canUndo) return ['There is nothing to undo yet: press ', { k: 'A' }, ' to add a bar, then ', { k: 'U' }, ' to take it back.'];
-				return ['Press ', { k: 'U' }, ' to take the turn back. Every click can be undone, one at a time.'];
+				return ['Press ', { k: 'U' }, ' to take back the last thing you did. Every click can be undone, one at a time.'];
 			},
 			done: function (s, did) { return did.has('undo'); },
 			show: ['undo']

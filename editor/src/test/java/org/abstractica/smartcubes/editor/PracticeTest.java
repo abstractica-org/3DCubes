@@ -121,7 +121,8 @@ class PracticeTest
 		post("/api/practice/start", null, null);
 		HttpResponse<String> r = post("/api/add", FIRST_BAR, "0");
 		assertEquals(409, r.statusCode(), "it shows the user's own, put aside");
-		assertTrue(r.body().contains("another tab"), r.body());
+		assertTrue(r.body().contains("load this page again"), r.body());
+		assertEquals(409, send("GET", "/api/structure", null, "0").statusCode(), "nor is it sent the practice parts as its own");
 		assertEquals(0, shown().get("parts").size());
 	}
 }

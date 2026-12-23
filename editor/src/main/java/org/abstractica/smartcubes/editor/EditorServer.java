@@ -204,7 +204,7 @@ public final class EditorServer
 	{
 		private OutOfStep()
 		{
-			super("The tutorial was started or ended in another tab: load this page again");
+			super("This page does not show the structure the editor has now (the tutorial was started or ended elsewhere, or did not end cleanly): load this page again");
 		}
 	}
 

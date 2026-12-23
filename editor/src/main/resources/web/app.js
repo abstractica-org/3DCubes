@@ -181,7 +181,7 @@
 					geometry.computeBoundingBox();
 					resolve(geometry);
 				}
-			}, undefined, reject);
+			}, undefined, function () { reject(new Error('The shape ' + id + ' did not come from the server')); });
 		});
 	}
 
@@ -292,7 +292,8 @@
 		const pair = placed && second && parts.has(second.name) && parts.get(second.name).placed;
 		buttons.joinFixed.disabled = buttons.joinTurning.disabled = buttons.joinBearing.disabled = busy || !pair;
 		buttons.undo.disabled = busy || !canUndo;
-		buttons.check.disabled = buttons.parts.disabled = buttons.plates.disabled = tutorialStartEl.disabled = busy;
+		buttons.check.disabled = buttons.parts.disabled = buttons.plates.disabled = tutorialStartEl.disabled = document.getElementById('tutorialStart2').disabled
+			= document.getElementById('tutorialStop').disabled = busy;
 		buttons.save.disabled = buttons.print.disabled = busy || practice; // a practice structure has no file; the server refuses too
 	}
 
@@ -627,7 +628,7 @@
 
 	// Shows the server's structure, the practice one or not: nothing on the page changes until all of it has come.
 	async function show(isPractice) {
-		const response = await fetch('api/structure');
+		const response = await fetch('api/structure', { headers: { 'X-Practice': isPractice ? '1' : '0' } }); // refused when another tab has just switched the server over
 		if (!response.ok) throw new Error('/api/structure: ' + response.status);
 		const structure = await response.json();
 		const fresh = {}; // not those kept: the other structure's shapes may have the same ids at another scale
