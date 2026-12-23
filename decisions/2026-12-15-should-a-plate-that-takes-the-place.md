@@ -1,7 +1,7 @@
 ---
 id: 2026-12-15-should-a-plate-that-takes-the-place
 title: "Should a plate that takes the place of a joint's own small plate count as stiffening that joint?"
-status: ruled
+status: done
 stakes: low
 confidence: 80
 opened: 2026-12-15
@@ -49,3 +49,7 @@ The stand stays saved with one SquarePlate per foot. It passes every check. Runs
 ## Ruling
 
 **Yes: a plate standing in for joints' small plates counts as stiffening them** (`yes-a-plate-standing-in-for-joints-small-plates-counts-as-stiffening-them`). Tog, 2026-12-23, from the project pages.
+
+## Done
+
+2026-12-23, run 35: the plate chooser and the editor count a joint as plated when a plate's tile takes the place of its small plate. The saved stand has both square plates under each foot and no bare joint. It also got eight LongPlate2 on the uprights' ends, each in the place of two small plates; none of its other plates moved. Where the ruling left room: such a plate takes the place of one that lies across a joint only where more joints get a plate that way (it did not happen on the stand), and one that lies across none is offered only where it replaces two small plates or more.

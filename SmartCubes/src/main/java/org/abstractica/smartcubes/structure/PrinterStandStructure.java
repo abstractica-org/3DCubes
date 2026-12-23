@@ -27,9 +27,10 @@ import java.util.Map;
  * </ul>
  * {@link #build} gives it without stiffening plates; {@link #main} lets {@link PlateChooser} choose them (Tog's ruling,
  * 2026-12-15, preferring the plates he has printed) and writes the stand with them to {@code structures/printer-stand.txt}
- * (run from {@code SmartCubes/}; under two minutes). The chooser puts a square plate under each foot, on the four parts'
- * tops, but counts the feet's sixteen joints bare: no plate fits beside a 16 mm foot, and a plate standing in for a joint's
- * own plate does not count as plating it. How its plates compare with Tog's: {@code knowledge/structures/printer-stand/}.
+ * (run from {@code SmartCubes/}; about two minutes). The chooser puts two square plates under each foot, as on Tog's
+ * stand: one on the four parts' tops and one on the foot's own faces, each in the place of the four joints' small plates
+ * (Tog's ruling of 2026-12-23: such a plate counts as stiffening them), so no joint is bare. How its plates compare with
+ * Tog's: {@code knowledge/structures/printer-stand/}.
 
  */
 public final class PrinterStandStructure

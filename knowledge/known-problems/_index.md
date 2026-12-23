@@ -1,7 +1,7 @@
 ---
 type: project-node
 summary: "Open when a part, the build or a tool behaves oddly — what the 2026-12-10 survey and phases 1–6 found (bugs fixed, odd old designs kept on purpose, parts not reproduced, machine quirks) and how each stands."
-verified: 2026-12-12
+verified: 2026-12-23
 ---
 
 # Known problems (survey, 2026-12-10)
@@ -17,3 +17,7 @@ verified: 2026-12-12
 - OpenSCAD cannot write a PNG on this machine without a display ("Unable to obtain GL Context"), and `xvfb-run` fails (no `xauth`). Start `Xvfb :97 -screen 0 1280x1024x24 &` and run OpenSCAD with `DISPLAY=:97`; `tools/pictures/render.py` does it all (no PIL or ImageMagick here).
 - `SimplePlates.generatePlate` ignores `scale`: its cell size, spacing, offsets and thickness are literal millimetres (only its pockets and balls, from `Features`, scale). Found by run 9's scale-0.5 point checks, which leave it out and say so. It makes only the `SimplePlates` demo, no printed part; fixing it changes geometry at other scales, so it waits for the grid-size decision (an 8 mm grid, after a test print).
 - Stopping a hung `mvn verify` with `pkill -f`, or waiting on it with `pgrep -f`, matches every Maven build of this user, other projects' included (and your own command line, so a wait never ends). Find this run's process by its folder (`ps -o pid,lstart,args`) and kill that pid and its children (run 18).
+- `MotorBrickConnectionsTest.servoBrick_latticeScan_…` has a limit of 600 s and passed it (829 s) in run 34's full `mvn -o verify` (676 of 677 green), with the editor suite, page drivers and reviewers running beside it; the class alone is green. Start the full suite when little else runs; do not change the limit.
+- `mvn … ; grep` run in the background reports the grep's exit code, not Maven's: read the log.
+- **`DisplayShapesTest.theStandIsATenthOfItsTriangles` (editor) fails now and then:** `FlatPlateL` 1122 expected, 1116 found (374 and 372 triangles). Older than run 35: `main` as run 34 left it failed 2 of 7 full editor suites, run 35's branch 4 of 7, the same numbers each time. Only in the full suite: alone it passed 3 of 3, and its steps looped 137 times gave 372 every time. The test makes each shape twice, once itself and once as the page gets it, and wants equal counts; the odd one is the test's own. Cause not found (a race inside Manifold is a guess). Both are drawing shapes, not print files. Run the suite again; loosening the assertion is Tog's to allow.
+- A SmartCubes test JVM without a heap cap grew to 4–7 GB (RAM and swap) in run 35; three at once filled the machine, which other projects' runs share. Run one at a time, with `JAVA_TOOL_OPTIONS=-Xmx2g` (`-DargLine` has no effect: the pom sets `argLine`).
