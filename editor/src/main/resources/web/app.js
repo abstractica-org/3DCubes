@@ -215,29 +215,65 @@
 		return !!(picked && parts.has(picked.name) && /^joint \d+: /.test(picked.name));
 	}
 
+	// Shows the next-step line: pieces are plain text, or { k: 'A' } for a key drawn as a key. Part names go in as text.
+	function hint(pieces) {
+		pickedEl.textContent = '';
+		pieces.forEach(function (p) {
+			if (typeof p === 'string') pickedEl.appendChild(document.createTextNode(p));
+			else {
+				const k = document.createElement('kbd');
+				k.textContent = p.k;
+				pickedEl.appendChild(k);
+			}
+		});
+	}
+
+	// what A adds now, in words: "a 3-long bar", "a foot"
+	function whatAdds() {
+		const kind = partKindEl.value;
+		return kind === 'foot' ? 'a foot' : 'a ' + lengthEl.value + '-long ' + kind;
+	}
+
 	function showPicked() {
 		if (second && (!parts.has(second.name) || !picked || second.name === picked.name)) second = null;
 		if (!picked || !parts.has(picked.name)) {
 			picked = null;
 			second = null;
-			pickedEl.textContent = parts.size === 0 ? 'An empty structure: A adds the first ' + partKindEl.value + '.' : 'Click a part to pick it.';
+			if (parts.size === 0) hint(['An empty structure. Choose bar, brace or foot at the top, then press ', { k: 'A' },
+				' to add the first ' + partKindEl.value + '.']);
+			else hint(['Click a part to pick it. Drag to turn the view, right-drag to move it, scroll to zoom. ', { k: 'H' }, ' shows the help.']);
 		} else if (!parts.get(picked.name).placed) {
-			pickedEl.textContent = 'Picked: ' + picked.name
-				+ (isStiffenerPart() ? ' (Delete removes this stiffening plate; P adds another)'
-					: isJointPart() ? ' (Delete removes its joint; P adds a stiffening plate to it)'
-					: isPlatePart() ? ' (Delete removes this plate)'
-					: ' (it follows from bearing joints; pick a bar to change it)')
-				+ (second ? '. To join, pick a bar first, then shift-click the other' : '');
+			const name = picked.name;
+			if (second) hint([name + ' picked: it is part of a joint and cannot be joined. To join, pick a bar first, then shift-click the other.']);
+			else if (isStiffenerPart()) hint([name + ' picked (a stiffening plate).  ', { k: 'Delete' }, ' removes this stiffening plate  ·  ', { k: 'P' }, ' adds another.']);
+			else if (isJointPart()) hint([name + ' picked (part of a joint).  ', { k: 'Delete' }, ' removes the joint  ·  ', { k: 'P' }, ' adds a stiffening plate to it.']);
+			else if (isPlatePart()) hint([name + ' picked.  ', { k: 'Delete' }, ' removes this plate.']);
+			else hint([name + ' picked: it follows from bearing joints. Pick a bar to change it.']);
 		} else if (second && parts.get(second.name).placed) {
-			pickedEl.textContent = 'Picked: ' + picked.name + ', then ' + second.name + ' (join them: F, T or B; ' + second.name + ' is the one that turns)';
+			hint([picked.name + ' and ' + second.name + ' picked. Join them:  ', { k: 'F' }, ' fixed  ·  ', { k: 'T' }, ' turning  ·  ', { k: 'B' },
+				' turning on the ball bearing (' + second.name + ' turns). Shift-click empty space to let go of ' + second.name + '.']);
 		} else if (second) {
-			pickedEl.textContent = 'Picked: ' + picked.name + ', then ' + second.name + ' (only a bar, a brace or a foot can be joined)';
+			hint([picked.name + ' and ' + second.name + ' picked: only a bar, a brace or a foot can be joined. Shift-click another part.']);
 		} else {
-			pickedEl.textContent = 'Picked: ' + picked.name + ' (' + (picked.ray ? 'A adds a ' + partKindEl.value + ' against the face clicked; ' : 'click a face of it to add a ' + partKindEl.value + ' there; ')
-				+ 'shift-click another part to join it)';
+			hint([picked.name + ' picked.  ']
+				.concat(picked.ray ? [{ k: 'A' }, ' adds ' + whatAdds() + ' against the face you clicked  ·  ']
+					: ['Click one of its faces to add a part there  ·  '])
+				.concat([{ k: 'X' }, ' ', { k: 'Y' }, ' ', { k: 'Z' }, ' turn it  ·  ', { k: 'Delete' }, ' removes it  ·  shift-click another part to join the two.']));
 		}
 		updateButtons();
 	}
+
+	// The help panel: open on a first visit, then as the user left it.
+	const helpEl = document.getElementById('help');
+	function setHelp(open) {
+		helpEl.classList.toggle('open', open);
+		try { localStorage.setItem('smartcubes-editor-help', open ? 'open' : 'closed'); } catch (e) { /* private window: not kept */ }
+	}
+	let helpWas = null;
+	try { helpWas = localStorage.getItem('smartcubes-editor-help'); } catch (e) { /* not kept */ }
+	helpEl.classList.toggle('open', helpWas !== 'closed');
+	document.getElementById('helpButton').addEventListener('click', function () { setHelp(!helpEl.classList.contains('open')); });
+	document.getElementById('helpClose').addEventListener('click', function () { setHelp(false); });
 
 	// Picking: a click (not a drag) on a part picks it and the face under the pointer.
 	const raycaster = new THREE.Raycaster();
@@ -366,6 +402,7 @@
 		send('POST', 'api/add', { nextTo: picked.name, point: picked.point, ray: picked.ray, length: Number(lengthEl.value), part: partKindEl.value });
 	});
 	// the length box follows the chosen part: a bar 1 to 40 cells, a brace 2 to 12 (as printed), a foot has none
+	lengthEl.addEventListener('input', function () { showPicked(); });
 	partKindEl.addEventListener('change', function () {
 		const kind = partKindEl.value;
 		lengthEl.disabled = kind === 'foot';
@@ -421,6 +458,7 @@
 		else if (key === 'b') button = buttons.joinBearing;
 		else if (key === 'p') button = buttons.stiffen;
 		else if (key === 'c') button = buttons.plates;
+		else if (key === 'h' || key === '?') button = document.getElementById('helpButton');
 		if (button) {
 			// the part choice keeps none of the editor's keys (letters, Delete, Backspace) for itself: not a pick by first letter, and
 			// the choice gives the keys back (also when the same part was chosen again, which fires no change)

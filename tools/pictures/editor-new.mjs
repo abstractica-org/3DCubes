@@ -140,7 +140,15 @@ try {
 	expect((await partNames()).length === 0, 'the new structure has no parts');
 	expect(!existsSync(file), 'and no file yet');
 	const hint = await evaluate("document.getElementById('picked').textContent");
-	expect(hint === 'An empty structure: A adds the first bar.', 'the page says so: ' + hint);
+	expect(hint === 'An empty structure. Choose bar, brace or foot at the top, then press A to add the first bar.', 'the page says so: ' + hint);
+	const helpOpen = () => evaluate("document.getElementById('help').classList.contains('open')");
+	expect(await helpOpen(), 'the help is open on a first visit');
+	await key('h', 'KeyH');
+	expect(!(await helpOpen()), 'H hides it');
+	await key('h', 'KeyH');
+	expect(await helpOpen(), 'and shows it again');
+	await evaluate("document.getElementById('helpClose').click()");
+	expect(!(await helpOpen()), 'Hide hides it');
 	expect(!(await evaluate("document.getElementById('add').disabled")), 'Add is enabled with nothing picked');
 
 	await key('a', 'KeyA');
