@@ -1,6 +1,6 @@
 # STARTUP — 3dcubes
 
-Handoff from driven run 33 (2026-12-16, session 3941e13d): small nits closed. `EditorStructure.load` uses `Files.notExists` (for the new-file case and the dangling-link check), so a file whose existence cannot be checked is read and fails loudly, never opened empty (`NewStructureTest.aFileThatCannotBeCheckedIsRefusedNotOpenedEmpty`, mode-000 folder); `TriangleMeshTest` pins -0.0 = 0.0. Editor tests 74, ~70 s. No rulings yet on the two open records. Read `PLAN.md` (especially "The model behind phases 7–9" and "9. The editor"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md`, `tools/autopilot/runs/0033.md` and `knowledge/editor/` (its child `clicks/` and grandchild `clicks/plates/`) first.
+Handoff from interactive session 4e09d666 (2026-12-16, closed 2026-12-23), after run 33. **Tog tried the editor** (over an SSH tunnel from his laptop) and found two things: he could not tell how it works, and it was unusably slow (15–25 s a click on the stand, timed on the server). Both fixed on branch `session-4e09d666` (its pull request): a help panel (H or ?) and a yellow next-step line with the keys; a click's check on the stand 1–2 s (contacts searched by axis line and kept, placed solids kept, turning checks skipped with no turning joint; `ContactsTest` new, structure tests 351 green, editor 74 green). He has not tried again since. Read `PLAN.md` (especially "The model behind phases 7–9" and "9. The editor"), `tools/autopilot/GOALS.md`, `tools/autopilot/DELEGATION.md`, `tools/autopilot/runs/0033.md` and `knowledge/editor/` (its child `clicks/` and grandchild `clicks/plates/`) first.
 
 ## Where it stands
 
@@ -65,8 +65,9 @@ Handoff from driven run 33 (2026-12-16, session 3941e13d): small nits closed. `E
 
 ## Open decision records (Tog's)
 
-- `decisions/2026-12-16-is-the-editor-ready-for-you-to.md` — proposed (medium): is the editor ready for Tog to try building the printer stand? "Try it now; runs fix what you find" (recommended, 82); others: a guide on the page first, faster plate choice first, keep polishing. It carries the build-and-run commands.
+- `decisions/2026-12-16-is-the-editor-ready-for-you-to.md` — proposed (medium): is the editor ready for Tog to try building the printer stand? Not ruled, but Tog tried it on 2026-12-16 (above); his two findings are fixed on the session branch. Rule it from what his next try shows.
 - `decisions/2026-12-15-should-a-plate-that-takes-the-place.md` — proposed (low, blocks nothing): should a plate standing in for several joints' own small plates count as stiffening them? "Yes" (recommended, 80) gives the stand's feet their second SquarePlate (on the foot's faces; it spans no joint today, so it is never a candidate).
+- `decisions/2026-12-23-should-the-foundation-get-a-files-exists-gotcha.md` — proposed (low): add a `Files.exists` / `Files.notExists` gotcha to the foundation's Java notes? "Add it" (recommended, 80).
 
 ## Phase 9 so far (runs 26–33)
 
@@ -99,7 +100,7 @@ Handoff from driven run 33 (2026-12-16, session 3941e13d): small nits closed. `E
 
 The editor does everything PLAN phase 9 lists, adds every part the stand has, and since run 32 starts from nothing; its "done" is Tog building the printer stand in it. Run 32 asked him to try now (`decisions/2026-12-16-is-the-editor-ready-for-you-to.md`).
 
-1. If Tog rules on the try-it record, carry it out (a guide on the page, or whatever his try turns up — each problem he names is a small run).
+1. **Tog's second try.** Land the `session-4e09d666` pull request if it is not merged, then let him try again (tunnel: `knowledge/editor/` gotchas). Each problem he names is a small run. Still slow there: the changed part's overlap measurements and, with turning joints, `JointRule.bodies()` (one merge per pass, rebuilding the contact map each time) — measure on his case first. Choose plates (C) still takes 1–2 min on the stand, no cancel.
 2. If Tog rules on the feet record, carry it out (a tile standing in for a fixed joint's own plate counts as plating that joint; the editor's bare-joint count and `PlateChooser`'s would then agree; regenerate the stand by `PrinterStandStructure`'s `main`).
 3. If Tog answers any "decided on your behalf" of runs 25, 28–32, carry it out.
 4. Otherwise only the small nits above (few are left; none is urgent — a run with nothing ruled may end early with `blocked` on the two records); do not start new features before his try. Choose plates near a click, or cancellable, only if it proves slow for him (do not tune `PlateChooser` itself without a real slow case).
