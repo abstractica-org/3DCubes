@@ -8,6 +8,7 @@ import org.abstractica.smartcubes.structure.FlatPlate;
 import org.abstractica.smartcubes.structure.Joint;
 import org.abstractica.smartcubes.structure.JointKind;
 import org.abstractica.smartcubes.structure.JointRecipes;
+import org.abstractica.smartcubes.structure.PartCatalogue;
 import org.abstractica.smartcubes.structure.PartsList;
 import org.abstractica.smartcubes.structure.PlateChooser;
 import org.abstractica.smartcubes.structure.Rotation;
@@ -233,6 +234,33 @@ class PlatesTest
 		assertEquals(0, p.added());
 		assertEquals(1, p.leftOut());
 		assertEquals(had, e.structure().joints().get(0).stiffeners());
+	}
+
+	/**
+	 * A foot on four cubes: no plate fits beside it, but one square plate on its own faces takes the place of the four joints'
+	 * small plates there, and counts (Tog's ruling of 2026-12-23). So none is bare, and a second choice adds nothing.
+	 */
+	@Test
+	void aSquareUnderAFootLeavesNoJointBare() throws Exception
+	{
+		PartCatalogue catalogue = new PartCatalogue(CSG, 1.0, EditorStructure.ANGULAR_RESOLUTION);
+		Structure s = new Structure(1.0);
+		s.place("foot", catalogue.part("PrinterStand"), new Vec3i(0, 0, 2), Rotation.IDENTITY);
+		for (int i = 0; i < 4; i++)
+		{
+			Vec3i cell = new Vec3i(2 * (i % 2), 2 * (i / 2), 0);
+			s.place("c" + i, catalogue.part("Cube1x1x1"), cell, Rotation.IDENTITY);
+			s.join("c" + i, "foot", cell, Direction.Z_PLUS, JointKind.FIXED);
+		}
+		EditorStructure e = load(s, "foot.txt");
+		EditorStructure.PlatesChange p = e.choosePlates();
+		assertEquals(1, p.added());
+		assertEquals(FlatPlate.Shape.SQUARE, e.structure().plates().get(0).shape());
+		assertEquals(List.of(), p.bare());
+		assertEquals(List.of(), p.change().problems());
+		EditorStructure.PlatesChange again = e.choosePlates();
+		assertEquals(0, again.added());
+		assertEquals(List.of(), again.bare());
 	}
 
 	@Test

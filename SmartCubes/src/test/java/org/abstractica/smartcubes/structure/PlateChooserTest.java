@@ -2,6 +2,7 @@ package org.abstractica.smartcubes.structure;
 
 import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.javacsg.JavaCSGFactory;
+import org.abstractica.smartcubes.bambustuff.PrinterStand;
 import org.abstractica.smartcubes.base.MadePart;
 import org.abstractica.smartcubes.base.bricks.BasicBricks;
 import org.abstractica.smartcubes.base.connection.Direction;
@@ -128,6 +129,9 @@ class PlateChooserTest
 		Structure with = s.copy();
 		c.applyTo(with);
 		assertEquals(List.of(), with.check(RECIPES));
+		PlateChooser.Choice again = new PlateChooser(with, RECIPES).choose();
+		assertEquals(List.of(), again.chosen(), "a second choice adds nothing");
+		assertEquals(c.bare().stream().map(PlateChooser.Bare::joint).toList(), again.bare().stream().map(PlateChooser.Bare::joint).toList());
 	}
 
 	/** Two cubes on one joint: a TWO on each of its four free sides, nothing else fits. */
@@ -428,6 +432,7 @@ class PlateChooserTest
 	 * A SQUARE ({@code SquarePlate}) is found where it fits: two 3-long bars side by side two cells apart, fixed at both ends.
 	 * Its tiles lie on the bars' end cells, its sides over the bars' middle cells and the two joints' gaps, its centre amid
 	 * them (over nothing, but past no beam). It covers both joints on top and below, where two TWOs would too but weigh less.
+	 * Between the bars a TWO on each bar takes the place of the two joints' small plates there (Tog's ruling of 2026-12-23).
 	 */
 	@Test
 	void aSquarePlateIsFoundWhereItFits()
@@ -442,9 +447,141 @@ class PlateChooserTest
 				.map(k -> k.plate().facing()).collect(Collectors.toSet());
 		assertEquals(Set.of(Z_PLUS, Z_MINUS), squares);
 		PlateChooser.Choice c = choose(chooser);
-		assertEquals("{SQUARE Z_MINUS=1, SQUARE Z_PLUS=1, TWO X_MINUS=1, TWO X_PLUS=1}", shapes(c));
+		assertEquals("{SQUARE Z_MINUS=1, SQUARE Z_PLUS=1, TWO X_MINUS=1, TWO X_PLUS=1, TWO Y_MINUS=1, TWO Y_PLUS=1}", shapes(c));
 		assertEquals(List.of(), c.bare());
 		assertApplies(s, chooser, c);
+	}
+
+	/**
+	 * A plate across a joint is never given up for one that only stands in, however heavy (it covers no side); and a new plate
+	 * that would only stand in for a joint plated already is not worth making, where for a bare joint it is.
+	 */
+	@Test
+	void standingInNeverDisplacesAPlateAcrossAJoint()
+	{
+		PlateChooser.Candidate across = PlateChooser.Candidate.abstractOne(List.of(0), List.of(0), 1, true);
+		PlateChooser.Candidate standsIn = PlateChooser.Candidate.abstractOne(List.of(0), List.of(), 4, true);
+		List<BitSet> colliding = List.of(BitSet.valueOf(new long[] {2}), BitSet.valueOf(new long[] {1}));
+		assertEquals(List.of(across), PlateChooser.best(List.of(across, standsIn), colliding).chosen());
+		assertEquals(List.of(across, standsIn), PlateChooser.best(List.of(across, standsIn), List.of(new BitSet(), new BitSet())).chosen());
+		PlateChooser.Candidate fresh = PlateChooser.Candidate.abstractOne(List.of(0), List.of(), 3, false);
+		assertEquals(List.of(fresh), PlateChooser.best(List.of(fresh), List.of(new BitSet())).chosen());
+		assertEquals(List.of(), PlateChooser.best(List.of(fresh), List.of(new BitSet()), Set.of(0)).chosen());
+	}
+
+	/** A foot ({@code PrinterStand}) on four cubes' tops, joined to nothing else and the cubes not to each other: joints 0 to 3. */
+	private static Structure foot(MadePart foot)
+	{
+		Structure s = new Structure(1);
+		s.place("foot", foot, new Vec3i(0, 0, 2), Rotation.IDENTITY);
+		for (int i = 0; i < 4; i++)
+		{
+			Vec3i cell = new Vec3i(2 * (i % 2), 2 * (i / 2), 0);
+			s.place("c" + i, CUBE, cell, Rotation.IDENTITY);
+			s.join("c" + i, "foot", cell, Z_PLUS, JointKind.FIXED);
+		}
+		return s;
+	}
+
+	/**
+	 * Tog's ruling of 2026-12-23: a plate that takes the place of joints' own small plates stiffens those joints. Under a foot
+	 * on four joints one SQUARE lies on the foot's own faces; it spans no joint, and no joint is bare. The four small plates
+	 * it replaces are gone from the parts.
+	 */
+	@Test
+	void aSquareStandingInForAFootsFourSmallPlatesPlatesItsJoints()
+	{
+		Structure s = foot(new PrinterStand(CSG, 1, RES).printerStandPart());
+		PlateChooser chooser = new PlateChooser(s, RECIPES);
+		PlateChooser.Choice c = choose(chooser);
+		assertEquals("{SQUARE Z_MINUS=1}", shapes(c));
+		assertEquals(Set.of("foot"), c.chosen().get(0).plate().tiles().stream().map(Stiffener.Tile::part).collect(Collectors.toSet()));
+		assertEquals(Set.of(0, 1, 2, 3), Set.copyOf(c.chosen().get(0).joints()));
+		assertEquals(List.of(), c.bare());
+		assertApplies(s, chooser, c);
+		assertEquals(Set.of(), PlateChooser.platedJoints(s));
+		Structure with = s.copy();
+		c.applyTo(with);
+		assertEquals(Set.of(0, 1, 2, 3), PlateChooser.platedJoints(with));
+		assertEquals(8, s.parts(RECIPES).stream().filter(p -> p.name().contains("square plate")).count());
+		assertEquals(4, with.parts(RECIPES).stream().filter(p -> p.name().contains("square plate")).count());
+	}
+
+	/**
+	 * Rule 2 for such a plate: between its tiles the part must be there. The same foot with an 8 mm slot sawn into its face
+	 * between two of its holes, its points unchanged: no plate lies over the slot, those beside it stay.
+	 */
+	@Test
+	void aPlateStandingInIsNotOfferedOverAPartsGap()
+	{
+		MadePart foot = new PrinterStand(CSG, 1, RES).printerStandPart();
+		// x 24 to 32, y 0 to 24, 5 mm deep: between the holes at (12, 12) and (44, 12)
+		MadePart slotted = new MadePart("slotted", CSG.difference3D(foot.shape(),
+				CSG.translate3D(28, 12, 0).transform(CSG.box3D(8, 24, 5, false))), foot.points(), foot.printTurn());
+		for (MadePart f : List.of(foot, slotted))
+		{
+			List<Set<Vec3i>> twos = new PlateChooser(foot(f), RECIPES).candidates().stream()
+					.filter(k -> k.plate().shape() == FlatPlate.Shape.TWO)
+					.map(k -> k.plate().tiles().stream().map(t -> t.face().at()).collect(Collectors.toSet())).toList();
+			assertEquals(f == foot ? 4 : 3, twos.size(), f.name() + ": " + twos);
+			assertEquals(f == foot, twos.contains(Set.of(new Vec3i(3, 3, 8), new Vec3i(11, 3, 8))), f.name());
+			assertEquals(f == foot, new PlateChooser(foot(f), RECIPES).candidates().stream()
+					.anyMatch(k -> k.plate().shape() == FlatPlate.Shape.SQUARE), f.name());
+		}
+	}
+
+	/**
+	 * A plate that spans nothing is offered only where it takes the place of two fixed joints' small plates or more: a 3-long
+	 * bar with cubes on its two end cells gets a TWO under both; with one of the two turning, or not there, a plate would only
+	 * make one joint's small plate longer, and none is offered.
+	 */
+	@Test
+	void aPlateThatOnlyStandsInNeedsTwoFixedJoints()
+	{
+		for (JointKind second : new JointKind[] {JointKind.FIXED, JointKind.ROTATING_PLAIN, null})
+		{
+			Structure s = new Structure(1);
+			s.place("bar", BRICKS.bar(3, 1, 1), Vec3i.ZERO, Rotation.IDENTITY);
+			s.place("c0", CUBE, new Vec3i(0, 0, 2), Rotation.IDENTITY);
+			s.join("bar", "c0", Vec3i.ZERO, Z_PLUS, JointKind.FIXED);
+			if (second != null)
+			{
+				s.place("c1", CUBE, new Vec3i(2, 0, 2), Rotation.IDENTITY);
+				s.join("bar", "c1", new Vec3i(2, 0, 0), Z_PLUS, second);
+			}
+			PlateChooser chooser = new PlateChooser(s, RECIPES);
+			List<PlateChooser.Candidate> onBar = chooser.candidates().stream().filter(k -> k.plate() != null
+					&& k.plate().tiles().stream().allMatch(t -> t.part().equals("bar"))).toList();
+			assertEquals(second == JointKind.FIXED ? 1 : 0, onBar.size(), second + ": " + onBar);
+			if (second == JointKind.FIXED)
+			{
+				assertEquals(FlatPlate.Shape.TWO, onBar.get(0).plate().shape());
+				assertEquals(Z_PLUS, onBar.get(0).plate().facing());
+				assertEquals(List.of(0, 1), onBar.get(0).joints());
+				assertEquals(List.of(), onBar.get(0).sides(), "it lies across neither joint");
+				PlateChooser.Choice c = choose(chooser);
+				assertTrue(c.chosen().contains(onBar.get(0)), c.chosen().toString());
+				assertApplies(s, chooser, c);
+			}
+		}
+	}
+
+	/**
+	 * A stiffening plate's tile counts the same way: cubes a and b on a joint, c on top of b. A long plate over a and b on
+	 * their tops stands in for the small plate between b and c, so both joints are plated; on their sides, only its own.
+	 */
+	@Test
+	void aStiffeningPlateStandingInForAnotherJointsSmallPlatePlatesThatJointToo()
+	{
+		for (Direction side : new Direction[] {Z_PLUS, Y_PLUS})
+		{
+			Structure s = line(2, -1);
+			s.place("top", CUBE, new Vec3i(2, 0, 2), Rotation.IDENTITY);
+			s.join("c1", "top", new Vec3i(2, 0, 0), Z_PLUS, JointKind.FIXED);
+			s.stiffen(0, Stiffener.longPlate(side));
+			assertEquals(List.of(), s.check(RECIPES));
+			assertEquals(side == Z_PLUS ? Set.of(0, 1) : Set.of(0), PlateChooser.platedJoints(s), side.toString());
+		}
 	}
 
 	/**

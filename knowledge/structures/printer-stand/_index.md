@@ -1,7 +1,7 @@
 ---
 type: project-node
 summary: "Open when building the printer stand as a saved structure — its layout cell by cell as Tog confirmed it, the parts counts, the chooser's plates beside Tog's, joining stands, what fits inside, and what the structure code cannot place yet."
-verified: 2026-12-15
+verified: 2026-12-23
 ---
 
 # The printer stand (Tog, 2026-12-14)
@@ -37,14 +37,16 @@ Since run 25 the chooser prefers Tog's printed plates (his ruling, `decisions/20
 
 | Plate | Chooser | Tog |
 |---|---|---|
-| `SquarePlate` | 38: 10 on the X middles, 16 outside the corners, 8 inside the corners, 4 under the feet (on the four parts' tops) | 34: 10 X middles, 16 outside corners, 8 under the feet (2 each) |
+| `SquarePlate` | 42: 10 on the X middles, 16 outside the corners, 8 inside the corners, 8 under the feet (2 each, as Tog's) | 34: 10 X middles, 16 outside corners, 8 under the feet (2 each) |
 | `LongPlate2_el` | 48: all four sides of every edge's middle | 48, the same |
 | `SideCornerPlate2x2` | 4: the front's corners, outside | 4, the same |
 | `InsideCornerPlate1x1` | 0: offered at the front opening's 4 corners, beaten by sets that cover more sides | 4 |
-| `LongPlate2` | 30: inside, beside the braces' ends and middles | 0 |
+| `LongPlate2` | 38: 30 inside, beside the braces' ends and middles; 8 on the uprights' ends, each in the place of two joints' small plates (run 35) | 0 |
 | `FlatPlateL` (new) | 4: at the back's corners, inside, standing in for joints' plates in the gap between the back and the sides | 0 |
 
-And 236 base clickers, 112 `SinglePlate`s (Tog: 220 and 176). The chooser puts plates on every side that fits (Tog's rule 1), so it plates inner sides Tog left bare; that is where the 30 `LongPlate2`, 8 inner `SquarePlate`s and 4 Ls come from. It counts the feet's 16 joints bare: no plate fits beside a 16 mm foot, and the square plate under each foot, though it stands in for the four joints' own plates there, counts only for the joints it spans (between the four parts below). The second square on the foot's own faces spans no joint, so it is never a candidate. Counting a stand-in tile as plating its joint is a rule change for Tog.
+And 236 base clickers, 80 `SinglePlate`s (Tog: 220 and 176). The chooser puts plates on every side that fits (Tog's rule 1), so it plates inner sides Tog left bare; that is where 30 of the `LongPlate2`, 8 inner `SquarePlate`s and 4 Ls come from.
+
+**The feet** (run 35, Tog's ruling of 2026-12-23): no plate fits beside a 16 mm foot, so its four joints are held only by plates in the place of their small ones, which now count (`../stiffening-plates/plate-chooser/`). The chooser puts the second square on the foot's own faces, and no joint of the stand is bare. Against run 25's file the stand gained those 4 squares and the 8 `LongPlate2` on the uprights, 136 plates in all; nothing was moved or taken away. `main` takes as long as before (112 s of processor time before, 110 s after).
 
 ## What fits inside (session dfda3a33, 2026-12-15)
 
@@ -55,5 +57,4 @@ And 236 base clickers, 112 `SinglePlate`s (Tog: 220 and 176). The chooser puts p
 
 ## What the structure code cannot place yet
 
-- The `SquarePlate` on a foot's own faces (it spans no joint; see above). The one on the four parts' tops under a foot it places (run 25).
 - Several structures joined by double clickers through their plates.

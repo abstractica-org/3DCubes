@@ -848,7 +848,7 @@ public final class EditorStructure
 		}
 		Map<Integer, String> why = new HashMap<>();
 		choice.bare().forEach(b -> why.put(b.joint(), b.why()));
-		Set<Integer> plated = platedJoints(next);
+		Set<Integer> plated = PlateChooser.platedJoints(next);
 		List<BareJoint> bare = new ArrayList<>();
 		for (int i = 0; i < next.joints().size(); i++)
 		{
@@ -878,42 +878,6 @@ public final class EditorStructure
 			f.tiles().forEach(t -> faces.add(t.face()));
 		}
 		return faces;
-	}
-
-	/**
-	 * The fixed joints a plate holds, as {@link PlateChooser} counts them: those with a stiffening plate, and those a flat
-	 * plate spans (two neighbouring tiles on the joint's two parts, at its two cells).
-	 */
-	static Set<Integer> platedJoints(Structure s)
-	{
-		Set<Integer> plated = new HashSet<>();
-		List<Joint> joints = s.joints();
-		for (int i = 0; i < joints.size(); i++)
-		{
-			if (!joints.get(i).stiffeners().isEmpty())
-			{
-				plated.add(i);
-			}
-		}
-		for (FlatPlate f : s.plates())
-		{
-			Vec3i out = Vec3i.of(f.facing()).times(3);
-			for (int[] pair : f.neighbours())
-			{
-				Stiffener.Tile a = f.tiles().get(pair[0]), b = f.tiles().get(pair[1]);
-				Set<Vec3i> cells = Set.of(a.face().at().minus(out), b.face().at().minus(out));
-				for (int i = 0; i < joints.size(); i++)
-				{
-					Joint j = joints.get(i);
-					if (!j.rotating() && !a.part().equals(b.part()) && Set.of(j.a(), j.b()).equals(Set.of(a.part(), b.part()))
-							&& Set.of(j.centre(), j.centre().plus(Vec3i.of(j.toward()).times(8))).equals(cells))
-					{
-						plated.add(i);
-					}
-				}
-			}
-		}
-		return plated;
 	}
 
 	/** What choosing plates did: the change (one undo step; none when nothing was added), how many plates it added, how many it left out, and the fixed joints still bare. */

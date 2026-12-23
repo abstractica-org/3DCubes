@@ -1,7 +1,7 @@
 ---
 type: project-node
 summary: "Open before choosing or adding a stiffening plate — Tog's rules (every side that fits, none past its beam, printed plates first), the four plates round a joint, tiles standing in, what is left out. Child: flat plates and the chooser."
-verified: 2026-12-15
+verified: 2026-12-23
 ---
 
 # Stiffening plates (runs 21, 22 and 25)
@@ -42,6 +42,7 @@ Said in conversation while Claude built models on the ideas page; they bind whoe
 
 3. **L, T and X plates wherever they fit** (Tog, 2026-12-15: "We should also use T and X plates everywhere they fit"; "L, T and X plates are those giving the most stability").
 4. **The plates Tog has printed first** (Tog's ruling, 2026-12-15, `decisions/2026-12-15-should-the-saved-printer-stand-use-the.md`: "Teach the chooser your printed plates and let it prefer them"). Among sets that plate the same joints and sides, the one with the fewest plates not printed wins. A new L, T or X still wins where it plates more.
+5. **A plate standing in for joints' small plates stiffens them** (Tog's ruling, 2026-12-23, `decisions/2026-12-15-should-a-plate-that-takes-the-place.md`): a fixed joint counts as plated when a plate's tile takes the place of its own `SinglePlate`, though the plate bridges nothing. It is what puts the second `SquarePlate` under a foot. `PlateChooser.platedJoints` is the one place that counts it; the editor asks it too.
 
 The code makes them, and the code is the source of truth, not the STL files (Tog, 2026-12-15). `PlatesOld.sidePlatePart(xNeg, xPos, yNeg, yPos)` makes a centre tile with arms of tiles in four directions: L (0,1,0,1), which is `SideCornerPlate2x2`; T (1,1,0,1); X (1,1,1,1). Every arm ends with the 4 mm extra. `SimplePlates.plate(filled, holes)` makes any shape on the grid, flush. `BasePlates.basePlatePart` makes rectangles with the 4 mm extra chosen per side.
 
@@ -60,5 +61,4 @@ The flat plates over several joints, printed (`LongPlate2`, `SquarePlate`, `Long
 - The chooser offers no `Stiffener` LONG or SIDE_CORNER: its flat TWO and SIDE_CORNER are the same printed plates, over several joints.
 - An extra edge where another plate meets it ("or another plate meets them", rule 2) is not allowed: only a part's face under it.
 - The weights (SQUARE 4, SIDE_CORNER 3, LONG_EL 2, TWO and corners 1; X 5, T 4, L 3, THREE 2) are a judgement Tog may want to tune; they decide only between sets that plate the same joints and sides with as many printed plates.
-- A tile that stands in for a joint's own plate does not count as plating that joint: the printer stand's feet stay bare in the chooser's count (`printer-stand/`).
 - A tile's face must belong to one of the joint's two parts (a `Stiffener`); a flat plate's tiles may lie on any parts fixed to each other.

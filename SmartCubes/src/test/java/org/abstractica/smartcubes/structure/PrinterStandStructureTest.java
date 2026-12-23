@@ -2,11 +2,14 @@ package org.abstractica.smartcubes.structure;
 
 import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.javacsg.JavaCSGFactory;
+import org.abstractica.smartcubes.base.connection.Direction;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -43,6 +46,18 @@ class PrinterStandStructureTest
 		assertEquals(built.joints().stream().map(j -> List.of(j.a(), j.b(), j.cell(), j.toward(), j.kind())).toList(),
 				saved.joints().stream().map(j -> List.of(j.a(), j.b(), j.cell(), j.toward(), j.kind())).toList());
 		assertEquals(List.of(), saved.check(RECIPES));
+		assertEquals(saved.joints().size(), PlateChooser.platedJoints(saved).size(), "every joint has a plate");
+		for (int i = 0; i < 4; i++)
+		{
+			// as on Tog's stand: one square on the foot's own faces, one on the four parts' tops under it
+			String foot = "foot " + i;
+			List<FlatPlate> squares = saved.plates().stream().filter(p -> p.shape() == FlatPlate.Shape.SQUARE).toList();
+			Set<Vec3i> own = squares.stream().filter(p -> p.tiles().get(0).part().equals(foot)).flatMap(p -> p.tiles().stream())
+					.map(t -> t.face().at().minus(new Vec3i(0, 0, 2))).collect(Collectors.toSet());
+			assertEquals(4, own.size(), foot);
+			assertEquals(1, squares.stream().filter(p -> p.facing() == Direction.Z_PLUS
+					&& p.tiles().stream().map(t -> t.face().at()).collect(Collectors.toSet()).equals(own)).count(), foot);
+		}
 		JointRule rule = saved.rule(RECIPES);
 		int[] body = rule.bodies();
 		int frame = body[rule.index("bar x000")];
