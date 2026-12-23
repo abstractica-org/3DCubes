@@ -1,10 +1,11 @@
 ---
 id: 2026-12-16-is-the-editor-ready-for-you-to
 title: Is the editor ready for you to try building the printer stand, or should the runs add more first?
-status: proposed
+status: ruled
 stakes: medium
 confidence: 82
 opened: 2026-12-16
+ruled: 2026-12-23
 repo: 3dcubes
 by: a0a0490c-549a-4999-ad9c-6a11652d417e
 recommends: try-it-now-runs-fix-what-you-find
@@ -80,3 +81,7 @@ Try it now. The editor covers every step the stand needs, it can start from noth
 ## If nothing is decided
 
 The runs carry on with the small leftover faults, which do not move the goal. Phase 9 stays open until you have built the stand in the editor.
+
+## Ruling
+
+Tog, 2026-12-23, from the project pages: Before Tog tries again, the runs first measure and fix the editor's slow framerate, using simplified low-poly display shapes while print files stay exact, and then add a step-by-step tutorial on the page.
