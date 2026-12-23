@@ -1,7 +1,7 @@
 ---
 type: project-node
 summary: "Open before changing what an editor click does — how add finds the face and the new part's cell and turn (a bar, a brace, a foot; against a bar, a brace or a foot), turn, remove (with its joints and plates), join (where the joint goes, which part turns), unjoin, undo, save, the parts list, and the quick check after each click. One child, plates — stiffen, choose plates, remove a plate, print files."
-verified: 2026-12-16
+verified: 2026-12-23
 ---
 
 # The editor's clicks
