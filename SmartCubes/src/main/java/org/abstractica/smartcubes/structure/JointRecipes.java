@@ -1,5 +1,6 @@
 package org.abstractica.smartcubes.structure;
 
+import org.abstractica.javacsg.Geometry3D;
 import org.abstractica.javacsg.JavaCSG;
 import org.abstractica.smartcubes.base.Clickers;
 import org.abstractica.smartcubes.base.Features;
@@ -9,6 +10,7 @@ import org.abstractica.smartcubes.base.connection.Kind;
 import org.abstractica.smartcubes.base.plates.PlatesOld;
 import org.abstractica.smartcubes.base.plates.SimplePlates;
 import org.abstractica.smartcubes.base.plates.Vector2i;
+import org.abstractica.smartcubes.baseline.ShapeCheck;
 import org.abstractica.smartcubes.scale1.ballbearings.BBAxlesAndPlates;
 import org.abstractica.smartcubes.scale1.ballbearings.BBAxlesAndPlatesOld;
 
@@ -16,6 +18,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
@@ -99,6 +102,21 @@ public final class JointRecipes
 	private final Map<FlatPlate.Shape, MadePart> flatPlates = new EnumMap<>(FlatPlate.Shape.class);
 	/** The axles by length, made when first asked for. */
 	private final Map<Integer, MadePart> axles = new HashMap<>();
+	/** A placed solid and its bounding box, by what it is made from: see {@link #placedSolid}. */
+	public record PlacedSolid(Geometry3D solid, double[] box) {}
+	private record SolidKey(Geometry3D shape, Rotation rotation, Vec3i offset, double lift, double quarter) {}
+	/** Solids kept beyond one for each part of the largest structure measured, for undoing the last clicks fast. */
+	private static final int SPARE_SOLIDS = 64;
+	private int solidsKept = SPARE_SOLIDS;
+	/** Placed solids last asked for, the oldest dropped past {@link #solidsKept}: a bar's holds megabytes outside Java's heap. */
+	private final Map<SolidKey, PlacedSolid> solids = new LinkedHashMap<>(256, 0.75f, true)
+	{
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<SolidKey, PlacedSolid> eldest)
+		{
+			return size() > solidsKept;
+		}
+	};
 
 	public JointRecipes(JavaCSG csg, double scale, int angularResolution)
 	{
@@ -120,6 +138,32 @@ public final class JointRecipes
 		this.bearingPlate = bearings.bbPlatePart();
 		this.freeInsert = bearings.bbPlateAxleFreePart();
 		this.bearing = new BBAxlesAndPlatesOld(csg, angularResolution).bbDummyPart();
+	}
+
+	/**
+	 * {@code p}'s solid where it sits ({@link PlacedPart#solid}) and its bounding box, made once for each shape (the very
+	 * object), turn, offset, lift and lattice step, and kept: the editor's check after a click measures one part against
+	 * its neighbours, and making all 600 of the printer stand's solids again took seconds per click (2026-12-16).
+	 */
+	public synchronized PlacedSolid placedSolid(PlacedPart p, double quarter)
+	{
+		return solids.computeIfAbsent(new SolidKey(p.part().shape(), p.rotation(), p.offset(), p.lift(), quarter), k ->
+		{
+			Geometry3D g = p.solid(csg, quarter);
+			return new PlacedSolid(g, ShapeCheck.boundingBox(g));
+		});
+	}
+
+	/** Makes room to keep the solids of a structure of {@code parts} parts ({@link #placedSolid}). */
+	synchronized void keepSolidsOf(int parts)
+	{
+		solidsKept = Math.max(solidsKept, parts + SPARE_SOLIDS);
+	}
+
+	/** How many placed solids are kept now. */
+	synchronized int solidsKeptNow()
+	{
+		return solids.size();
 	}
 
 	/** What the recipes' parts were made with; a structure's placed parts must come from the same backend. */

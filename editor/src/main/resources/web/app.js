@@ -41,13 +41,25 @@
 
 	THREE.Object3D.DefaultUp.set(0, 0, 1);
 
-	const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-	renderer.setPixelRatio(window.devicePixelRatio);
+	// the faster graphics card where a laptop has two; the picture need not outlive its frame (nothing reads it later)
+	// Edges are smoothed by drawing two pixels each way for one shown (RATIOS), not by the browser's own smoothing, which
+	// cannot be turned off again when it proves too slow.
+	const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+	const RATIOS = [2, 1, 0.6];       // pixels drawn each way for one of the screen's, sharpest first
+	const MOST = [3, 2, 1.2];         // and at most this many for one of the page's, on a very fine screen
+	const SLOW_FRAME = 45;            // ms a frame: slower than this, turning the view does not feel smooth
+	let level = 0;                    // which of RATIOS to draw with while the view turns: a step down when frames come slowly
+	function ratioAt(l) { return Math.min(RATIOS[l] * window.devicePixelRatio, MOST[l]); }
+	renderer.setPixelRatio(ratioAt(level));
 	renderer.setSize(viewEl.clientWidth, viewEl.clientHeight);
 	viewEl.appendChild(renderer.domElement);
 
 	const scene = new THREE.Scene();
 	scene.background = new THREE.Color(0xf4f4f2);
+
+	// one material for every part, kept: making it anew at each pick made the browser build its drawing program again.
+	// Lambert, the cheapest that is lit: its light is worked out per corner, so each mesh needs a normal per face (loadMesh)
+	const material = new THREE.MeshLambertMaterial({ color: 0xffffff });
 
 	const camera = new THREE.PerspectiveCamera(35, viewEl.clientWidth / viewEl.clientHeight, 1, 100000);
 	camera.up.set(0, 0, 1);
@@ -64,7 +76,79 @@
 	function render() {
 		renderer.render(scene, camera);
 	}
-	controls.addEventListener('change', render);
+	// A mouse can report more moves than the screen shows: at most one drawing for each refresh of the screen.
+	let renderAsked = false;
+	function askRender() {
+		if (renderAsked) return;
+		renderAsked = true;
+		requestAnimationFrame(function () { renderAsked = false; render(); });
+	}
+
+	function drawWith(ratio) {
+		if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+	}
+
+	// Calls then(ms) once the picture just asked for is really made, ms after it was asked for. The browser takes new
+	// drawings faster than a slow machine makes them: without waiting they queue up, and the view goes on turning (and a
+	// click waits) for seconds after the hand has stopped.
+	function whenDrawn(then) {
+		const gl = renderer.getContext();
+		const asked = performance.now();
+		const fence = gl.fenceSync ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null; // none in the old WebGL 1
+		gl.flush();
+		(function look() {
+			requestAnimationFrame(function () {
+				if (fence && !gl.isContextLost() && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) return look();
+				if (fence) gl.deleteSync(fence);
+				then(performance.now() - asked);
+			});
+		})();
+	}
+
+	// While the view turns: one picture at a time. Three slow ones running and the view turns with fewer pixels from then
+	// on; a moment after it stops it is drawn sharp again.
+	let drawing = false;              // a picture is being made
+	let movedSince = false;           // the view turned again meanwhile
+	let slowFrames = 0;
+	let quickFrames = 0;
+	let quickNeeded = 40;             // quick pictures running before the view turns sharper again; doubled at each step down
+	let settle = null;
+	function drawMoving() {
+		clearTimeout(settle);
+		settle = setTimeout(drawStill, 250);
+		if (drawing) {
+			movedSince = true;
+			return;
+		}
+		drawing = true;
+		movedSince = false;
+		drawWith(ratioAt(level));
+		render();
+		whenDrawn(function (ms) {
+			drawing = false;
+			slowFrames = ms > SLOW_FRAME ? slowFrames + 1 : 0;
+			if (slowFrames >= 3 && level < RATIOS.length - 1) {
+				level++;
+				slowFrames = 0;
+				quickNeeded *= 2;
+			}
+			quickFrames = ms < SLOW_FRAME / 2 ? quickFrames + 1 : 0;
+			if (quickFrames >= quickNeeded && level > 0) { // it was slow for a while only (something else kept the machine busy)
+				level--;
+				quickFrames = 0;
+			}
+			if (movedSince) drawMoving();
+		});
+	}
+	function drawStill() {
+		if (drawing) {
+			settle = setTimeout(drawStill, 100);
+			return;
+		}
+		drawWith(ratioAt(level < 2 ? 0 : 1)); // where even one pixel for one was slow, two would keep the next turn waiting
+		askRender();
+	}
+	controls.addEventListener('change', drawMoving);
 	window.addEventListener('resize', function () {
 		camera.aspect = viewEl.clientWidth / viewEl.clientHeight;
 		camera.updateProjectionMatrix();
@@ -92,45 +176,55 @@
 				});
 				if (!geometry) reject(new Error('no mesh in ' + id));
 				else {
+					geometry = geometry.toNonIndexed(); // each triangle its own corners, so each face its own normal: flat faces
+					geometry.computeVertexNormals();
 					geometry.computeBoundingBox();
 					resolve(geometry);
 				}
-			}, undefined, reject);
+			}, undefined, function () { reject(new Error('The shape ' + id + ' did not come from the server')); });
 		});
 	}
 
-	async function loadMeshes(meshes) {
-		await Promise.all(meshes.filter(function (m) { return !geometries[m.id]; }).map(async function (m) {
-			geometries[m.id] = await loadMesh(m.id);
+	async function loadMeshes(meshes, into) {
+		const known = into || geometries;
+		await Promise.all(meshes.filter(function (m) { return !known[m.id]; }).map(async function (m) {
+			known[m.id] = await loadMesh(m.id);
 			partOfMesh[m.id] = m.part;
 		}));
 	}
 
 	// Draws every part again: one InstancedMesh per mesh id, the picked part in yellow.
 	function redraw() {
-		drawn.forEach(function (m) { scene.remove(m); m.material.dispose(); m.dispose(); });
+		drawn.forEach(function (m) { scene.remove(m); m.dispose(); });
 		drawn = [];
 		const partsOfMesh = {};
 		parts.forEach(function (p) { (partsOfMesh[p.mesh] = partsOfMesh[p.mesh] || []).push(p); });
 		const matrix = new THREE.Matrix4();
-		const colour = new THREE.Color();
 		Object.keys(partsOfMesh).forEach(function (id) {
 			const list = partsOfMesh[id];
-			const material = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, roughness: 0.75, metalness: 0.0 });
 			const mesh = new THREE.InstancedMesh(geometries[id], material, list.length);
-			colour.setHex(colourOf(partOfMesh[id]));
-			list.forEach(function (p, i) {
-				mesh.setMatrixAt(i, matrix.fromArray(p.matrix));
-				mesh.setColorAt(i, picked && picked.name === p.name ? PICKED_COLOUR
-					: second && second.name === p.name ? SECOND_COLOUR : colour);
-			});
+			list.forEach(function (p, i) { mesh.setMatrixAt(i, matrix.fromArray(p.matrix)); });
 			mesh.instanceMatrix.needsUpdate = true;
-			mesh.instanceColor.needsUpdate = true;
 			mesh.userData.partNames = list.map(function (p) { return p.name; });
+			mesh.userData.colour = colourOf(partOfMesh[id]);
 			scene.add(mesh);
 			drawn.push(mesh);
 		});
-		render();
+		recolour();
+	}
+
+	// Gives every part drawn its colour (the picked part yellow, the second pink) and draws: all a pick needs.
+	function recolour() {
+		const colour = new THREE.Color();
+		drawn.forEach(function (mesh) {
+			colour.setHex(mesh.userData.colour);
+			mesh.userData.partNames.forEach(function (name, i) {
+				mesh.setColorAt(i, picked && picked.name === name ? PICKED_COLOUR
+					: second && second.name === name ? SECOND_COLOUR : colour);
+			});
+			mesh.instanceColor.needsUpdate = true;
+		});
+		askRender();
 	}
 
 	function boundingBox() {
@@ -144,9 +238,9 @@
 	}
 
 	// Points the camera at the whole structure, from the front left and above.
-	function frame(box) {
+	function frame(box, leastRadius) {
 		const centre = box.getCenter(new THREE.Vector3());
-		const radius = Math.max(box.getSize(new THREE.Vector3()).length() / 2, 50);
+		const radius = Math.max(box.getSize(new THREE.Vector3()).length() / 2, leastRadius || 50);
 		const distance = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.05;
 		const direction = new THREE.Vector3(-0.9, -1.6, 1.0).normalize();
 		camera.position.copy(centre).addScaledVector(direction, distance);
@@ -160,10 +254,12 @@
 		scene.add(sun.target);
 	}
 
+	const graphics = graphicsName();
 	function showStatus(name) {
 		let meshes = new Set();
 		parts.forEach(function (p) { meshes.add(p.mesh); });
-		statusEl.textContent = name + ': ' + parts.size + ' parts, ' + meshes.size + ' shapes';
+		statusEl.textContent = (practice ? 'Practice structure' : name) + ': ' + parts.size + ' parts, ' + meshes.size + ' shapes'
+			+ (/swiftshader|llvmpipe|softpipe|basic render/i.test(graphics) ? '. This browser draws without the graphics card, so turning the view is slow: switch on hardware (graphics) acceleration in its settings' : '');
 	}
 
 	function showProblems(problems, what, heading) {
@@ -196,7 +292,9 @@
 		const pair = placed && second && parts.has(second.name) && parts.get(second.name).placed;
 		buttons.joinFixed.disabled = buttons.joinTurning.disabled = buttons.joinBearing.disabled = busy || !pair;
 		buttons.undo.disabled = busy || !canUndo;
-		buttons.check.disabled = buttons.parts.disabled = buttons.save.disabled = buttons.plates.disabled = buttons.print.disabled = busy;
+		buttons.check.disabled = buttons.parts.disabled = buttons.plates.disabled = tutorialStartEl.disabled = document.getElementById('tutorialStart2').disabled
+			= document.getElementById('tutorialStop').disabled = busy;
+		buttons.save.disabled = buttons.print.disabled = busy || practice; // a practice structure has no file; the server refuses too
 	}
 
 	// whether the picked part is a flat plate's (named "plate k: ..."), which Delete removes
@@ -215,29 +313,122 @@
 		return !!(picked && parts.has(picked.name) && /^joint \d+: /.test(picked.name));
 	}
 
+	// Shows the next-step line: pieces are plain text, or { k: 'A' } for a key drawn as a key. Part names go in as text.
+	function hint(pieces) {
+		say(pickedEl, pieces);
+	}
+
+	function say(element, pieces) {
+		element.textContent = '';
+		pieces.forEach(function (p) {
+			if (typeof p === 'string') element.appendChild(document.createTextNode(p));
+			else {
+				const k = document.createElement('kbd');
+				k.textContent = p.k;
+				element.appendChild(k);
+			}
+		});
+	}
+
+	// what A adds now, in words: "a 3-long bar", "a foot"
+	function whatAdds() {
+		const kind = partKindEl.value;
+		return kind === 'foot' ? 'a foot' : 'a ' + lengthEl.value + '-long ' + kind;
+	}
+
 	function showPicked() {
 		if (second && (!parts.has(second.name) || !picked || second.name === picked.name)) second = null;
 		if (!picked || !parts.has(picked.name)) {
 			picked = null;
 			second = null;
-			pickedEl.textContent = parts.size === 0 ? 'An empty structure: A adds the first ' + partKindEl.value + '.' : 'Click a part to pick it.';
+			if (parts.size === 0) hint(['An empty structure. Choose bar, brace or foot at the top, then press ', { k: 'A' },
+				' to add the first ' + partKindEl.value + '.']);
+			else hint(['Click a part to pick it. Drag to turn the view, right-drag to move it, scroll to zoom. ', { k: 'H' }, ' shows the help.']);
 		} else if (!parts.get(picked.name).placed) {
-			pickedEl.textContent = 'Picked: ' + picked.name
-				+ (isStiffenerPart() ? ' (Delete removes this stiffening plate; P adds another)'
-					: isJointPart() ? ' (Delete removes its joint; P adds a stiffening plate to it)'
-					: isPlatePart() ? ' (Delete removes this plate)'
-					: ' (it follows from bearing joints; pick a bar to change it)')
-				+ (second ? '. To join, pick a bar first, then shift-click the other' : '');
+			const name = picked.name;
+			if (second) hint([name + ' picked: it is part of a joint and cannot be joined. To join, pick a bar first, then shift-click the other.']);
+			else if (isStiffenerPart()) hint([name + ' picked (a stiffening plate).  ', { k: 'Delete' }, ' removes this stiffening plate  ·  ', { k: 'P' }, ' adds another.']);
+			else if (isJointPart()) hint([name + ' picked (part of a joint).  ', { k: 'Delete' }, ' removes the joint  ·  ', { k: 'P' }, ' adds a stiffening plate to it.']);
+			else if (isPlatePart()) hint([name + ' picked.  ', { k: 'Delete' }, ' removes this plate.']);
+			else hint([name + ' picked: it follows from bearing joints. Pick a bar to change it.']);
 		} else if (second && parts.get(second.name).placed) {
-			pickedEl.textContent = 'Picked: ' + picked.name + ', then ' + second.name + ' (join them: F, T or B; ' + second.name + ' is the one that turns)';
+			hint([picked.name + ' and ' + second.name + ' picked. Join them:  ', { k: 'F' }, ' fixed  ·  ', { k: 'T' }, ' turning  ·  ', { k: 'B' },
+				' turning on the ball bearing (' + second.name + ' turns). Shift-click empty space to let go of ' + second.name + '.']);
 		} else if (second) {
-			pickedEl.textContent = 'Picked: ' + picked.name + ', then ' + second.name + ' (only a bar, a brace or a foot can be joined)';
+			hint([picked.name + ' and ' + second.name + ' picked: only a bar, a brace or a foot can be joined. Shift-click another part.']);
 		} else {
-			pickedEl.textContent = 'Picked: ' + picked.name + ' (' + (picked.ray ? 'A adds a ' + partKindEl.value + ' against the face clicked; ' : 'click a face of it to add a ' + partKindEl.value + ' there; ')
-				+ 'shift-click another part to join it)';
+			hint([picked.name + ' picked.  ']
+				.concat(picked.ray ? [{ k: 'A' }, ' adds ' + whatAdds() + ' against the face you clicked  ·  ']
+					: ['Click one of its faces to add a part there  ·  '])
+				.concat([{ k: 'X' }, ' ', { k: 'Y' }, ' ', { k: 'Z' }, ' turn it  ·  ', { k: 'Delete' }, ' removes it  ·  shift-click another part to join the two.']));
 		}
 		updateButtons();
+		tutorial.look();
 	}
+
+	// The help panel: open on a first visit, then as the user left it.
+	const helpEl = document.getElementById('help');
+	function setHelp(open) {
+		helpEl.classList.toggle('open', open);
+		try { localStorage.setItem('smartcubes-editor-help', open ? 'open' : 'closed'); } catch (e) { /* private window: not kept */ }
+	}
+	let helpWas = null;
+	try { helpWas = localStorage.getItem('smartcubes-editor-help'); } catch (e) { /* not kept */ }
+	helpEl.classList.toggle('open', helpWas !== 'closed');
+	document.getElementById('helpButton').addEventListener('click', function () { setHelp(!helpEl.classList.contains('open')); });
+	document.getElementById('helpClose').addEventListener('click', function () { setHelp(false); });
+
+	// The tutorial (tutorial.js), on a practice structure the server keeps beside the user's own.
+	const tutorialStartEl = document.getElementById('tutorialStart');
+	let practice = false;             // the practice structure is shown
+	async function toPractice(on) {
+		if (busy) return false;
+		busy = true;
+		updateButtons();
+		try {
+			const response = await fetch(on ? 'api/practice/start' : 'api/practice/end', { method: 'POST' });
+			if (!response.ok) throw new Error('HTTP ' + response.status);
+			await show(on);
+			problemsEl.style.display = listEl.style.display = 'none';
+			return true;
+		} catch (e) {
+			// The page still shows what it did, and says so in each click's X-Practice: the server, if it has gone over,
+			// refuses those. A tutorial that did not start is ended there too; one that did not end keeps its Stop button.
+			if (on) await fetch('api/practice/end', { method: 'POST' }).catch(function () { /* the message below says it */ });
+			showProblems([e.message], 'Not done');
+			return false;
+		} finally {
+			busy = false;
+			showPicked();
+		}
+	}
+	const tutorial = window.smartCubesTutorial({
+		say: say,
+		state: function () {
+			let placed = 0;
+			const joints = new Set();
+			parts.forEach(function (p, name) {
+				if (p.placed) placed++;
+				const joint = /^joint (\d+): /.exec(name);
+				if (joint) joints.add(joint[1]);
+			});
+			const isPlaced = function (pick) { return !!(pick && parts.has(pick.name) && parts.get(pick.name).placed); };
+			return { placed: placed, joints: joints.size, canUndo: canUndo,
+				removable: isPlaced(picked) || isJointPart() || isPlatePart(), picked: isPlaced(picked), face: isPlaced(picked) && !!picked.ray, second: isPlaced(second) };
+		},
+		start: function () { setHelp(false); turnedFrom = null; return toPractice(true); },
+		end: function () { return toPractice(false); }
+	});
+	tutorialStartEl.addEventListener('click', function () { tutorial.start(); });
+	document.getElementById('tutorialStart2').addEventListener('click', function () { tutorial.start(); });
+	let turnedFrom = null;            // the way the camera looked when a drag began
+	const looking = function () { return camera.position.clone().sub(controls.target).normalize(); };
+	controls.addEventListener('start', function () { turnedFrom = turnedFrom || looking(); }); // several small drags add up
+	controls.addEventListener('end', function () { 
+		if (!turnedFrom || turnedFrom.angleTo(looking()) <= 0.1) return;
+		turnedFrom = null;
+		tutorial.did('view');
+	});
 
 	// Picking: a click (not a drag) on a part picks it and the face under the pointer.
 	const raycaster = new THREE.Raycaster();
@@ -271,7 +462,7 @@
 			picked = { name: hit.object.userData.partNames[hit.instanceId], point: hit.point.toArray(), ray: raycaster.ray.direction.toArray() };
 		}
 		showPicked();
-		redraw();
+		recolour();
 	}
 
 	// Sends a click and applies the answer: removed names go, added parts come, meshes the page lacks are fetched first.
@@ -289,7 +480,7 @@
 		try {
 			const response = await fetch(path, {
 				method: method,
-				headers: body ? { 'Content-Type': 'application/json' } : {},
+				headers: Object.assign({ 'X-Practice': practice ? '1' : '0' }, body ? { 'Content-Type': 'application/json' } : {}),
 				body: body ? JSON.stringify(body) : undefined
 			});
 			const text = await response.text();
@@ -311,6 +502,7 @@
 			busy = false;
 			showStatus(structureName);
 			showPicked();
+			if (done) tutorial.did(path.replace('api/', ''));
 		}
 		return done;
 	}
@@ -342,7 +534,7 @@
 		if (addedPlaced.length === 1) picked = { name: addedPlaced[0].name, point: null, ray: null }; // a new bar is picked
 		if (second && change.added.some(function (p) { return p.name === second.name; })) second = null;
 		redraw();
-		if (wasEmpty && parts.size > 0) frame(boundingBox()); // the first part: the camera looks at it
+		if (wasEmpty && parts.size > 0) frame(boundingBox(), 160); // the first part: the camera looks at it, with room for the next ones (mm)
 		showProblems(change.problems, 'Check');
 	}
 
@@ -366,6 +558,7 @@
 		send('POST', 'api/add', { nextTo: picked.name, point: picked.point, ray: picked.ray, length: Number(lengthEl.value), part: partKindEl.value });
 	});
 	// the length box follows the chosen part: a bar 1 to 40 cells, a brace 2 to 12 (as printed), a foot has none
+	lengthEl.addEventListener('input', function () { showPicked(); });
 	partKindEl.addEventListener('change', function () {
 		const kind = partKindEl.value;
 		lengthEl.disabled = kind === 'foot';
@@ -390,7 +583,7 @@
 			if (!picked || !second) return;
 			const b2 = second;
 			const done = await send('POST', 'api/join', { a: picked.name, b: b2.name, kind: b[1], pointA: picked.point, pointB: b2.point });
-			if (done && second === b2) { second = null; showPicked(); redraw(); } // joined: let go of the second part
+			if (done && second === b2) { second = null; showPicked(); recolour(); } // joined: let go of the second part
 		});
 	});
 	buttons.parts.addEventListener('click', function () { send('GET', 'api/parts'); });
@@ -421,6 +614,7 @@
 		else if (key === 'b') button = buttons.joinBearing;
 		else if (key === 'p') button = buttons.stiffen;
 		else if (key === 'c') button = buttons.plates;
+		else if (key === 'h' || key === '?') button = document.getElementById('helpButton');
 		if (button) {
 			// the part choice keeps none of the editor's keys (letters, Delete, Backspace) for itself: not a pick by first letter, and
 			// the choice gives the keys back (also when the same part was chosen again, which fires no change)
@@ -432,12 +626,23 @@
 
 	let structureName = '';
 
-	async function show() {
-		const response = await fetch('api/structure');
+	// Shows the server's structure, the practice one or not: nothing on the page changes until all of it has come.
+	async function show(isPractice) {
+		const response = await fetch('api/structure', { headers: { 'X-Practice': isPractice ? '1' : '0' } }); // refused when another tab has just switched the server over
 		if (!response.ok) throw new Error('/api/structure: ' + response.status);
 		const structure = await response.json();
+		const fresh = {}; // not those kept: the other structure's shapes may have the same ids at another scale
+		await loadMeshes(structure.meshes, fresh);
+		Object.keys(geometries).forEach(function (id) {
+			geometries[id].dispose();
+			delete geometries[id];
+		});
+		Object.assign(geometries, fresh);
+		practice = isPractice;
 		structureName = structure.name;
-		await loadMeshes(structure.meshes);
+		parts = new Map();
+		picked = null;
+		second = null;
 		structure.parts.forEach(function (p) { parts.set(p.name, p); });
 		canUndo = structure.canUndo;
 		redraw();
@@ -446,6 +651,22 @@
 		showStatus(structureName);
 		showPicked();
 		window.editorReady = true;
+	}
+
+	// How long f and the drawing it asked for take, in ms: reading one pixel back waits until the picture is made.
+	function timed(f) {
+		const gl = renderer.getContext();
+		const start = performance.now();
+		f();
+		gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+		return performance.now() - start;
+	}
+
+	// What draws the page, as the browser names it: a graphics card, or a program (SwiftShader, llvmpipe).
+	function graphicsName() {
+		const gl = renderer.getContext();
+		const info = gl.getExtension('WEBGL_debug_renderer_info');
+		return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
 	}
 
 	// For tools/pictures/editor-clicks.mjs, which drives the page headless with real mouse and key events.
@@ -473,13 +694,37 @@
 			return b.min.toArray().concat(b.max.toArray());
 		},
 		busy: function () { return busy; },
+		tutorialStep: function () { return tutorial.step(); },
+		// for tools/pictures/editor-frames.mjs: turns the view for so many seconds as a drag does, and tells how many
+		// frames a second came and what one draws
+		turnFor: async function (seconds) {
+			const before = renderer.info.render.frame;
+			const start = performance.now();
+			while (performance.now() - start < 1000 * seconds) {
+				camera.position.sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 0, 1), 0.05).add(controls.target);
+				controls.update();
+				await new Promise(function (next) { requestAnimationFrame(next); });
+			}
+			timed(function () {}); // those still queued are part of the time
+			return { fps: (renderer.info.render.frame - before) / (performance.now() - start) * 1000, triangles: renderer.info.render.triangles,
+				calls: renderer.info.render.calls, ratio: RATIOS[level], graphics: graphicsName() };
+		},
+		// the milliseconds of each of n picks at points across the view, each until the new picture is there
+		timePicks: function (n) {
+			const ms = [];
+			for (let i = 0; i < n; i++) {
+				ms.push(timed(function () { pickAt(new THREE.Vector2(-0.3 + 0.6 * i / n, -0.2 + 0.4 * (i % 3) / 2), false); render(); }));
+			}
+			return ms;
+		},
 		parts: function () { return Array.from(parts.values()); },
 		problems: function () { return problemsEl.textContent; },
 		status: function () { return statusEl.textContent; },
 		picking: function () { return pickedEl.textContent; }
 	};
 
-	show().catch(function (e) {
+	// a page just loaded shows the user's own structure: a practice one left from before (a reload mid-tutorial) is over
+	fetch('api/practice/end', { method: 'POST' }).then(function () { return show(false); }).catch(function (e) {
 		statusEl.textContent = 'Could not show the structure: ' + e.message;
 		console.error(e);
 	});

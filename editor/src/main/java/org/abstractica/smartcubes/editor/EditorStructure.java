@@ -48,7 +48,8 @@ import java.util.regex.Pattern;
 
 /**
  * The structure the editor keeps, and what the page is sent about it: every placed part with the id of its mesh and its
- * matrix ({@link PartMatrix}), and one GLB mesh per distinct made part, made the first time a part of it is shown.
+ * matrix ({@link PartMatrix}), and one GLB mesh per distinct made part, made the first time a part of it is shown: a
+ * simplified shape ({@link DisplayShapes}), for the page to draw fast. The checks and the print files use the exact parts.
  * <p>
  * The page's clicks change it (PLAN.md phase 9): {@link #add} a bar, a brace or a foot against a picked face, {@link #turn} a part a
  * quarter turn, {@link #remove} it, {@link #undo} the last of these. Each answers with a {@link Change}: the names of
@@ -81,6 +82,7 @@ public final class EditorStructure
 	private final JavaCSG csg;
 	private final JointRecipes recipes;
 	private final PartCatalogue catalogue;
+	private final DisplayShapes display;
 	private final Map<String, MadePart> madeOfName = new LinkedHashMap<>();
 	private final Map<MadePart, String> idOfPart = new IdentityHashMap<>();
 	private final Map<String, MadePart> madePartOfId = new LinkedHashMap<>();
@@ -98,6 +100,7 @@ public final class EditorStructure
 		this.csg = csg;
 		this.recipes = new JointRecipes(csg, structure.scale(), ANGULAR_RESOLUTION);
 		this.catalogue = new PartCatalogue(csg, structure.scale(), ANGULAR_RESOLUTION);
+		this.display = new DisplayShapes(csg, structure.scale());
 		for (Placement p : structure.placements())
 		{
 			madeOfName.putIfAbsent(p.part().name(), p.part());
@@ -132,6 +135,20 @@ public final class EditorStructure
 		return new EditorStructure(file, leadingComments(text), s, csg);
 	}
 
+	/** An empty structure to practise on, at scale 1: it has no file, so it cannot be saved or printed. */
+	public static EditorStructure practice()
+	{
+		return new EditorStructure(null, "", new Structure(1.0), JavaCSGFactory.createManifold());
+	}
+
+	private void refuseIfPractice(String what)
+	{
+		if (file == null)
+		{
+			throw new IllegalArgumentException("The tutorial's practice structure is not " + what + ": go back to your own first");
+		}
+	}
+
 	/** The lines before the first that is neither empty nor a {@code #} comment, each ending in a line break; "" when none is a comment. */
 	static String leadingComments(String text)
 	{
@@ -160,22 +177,30 @@ public final class EditorStructure
 			placed.add(p.name());
 		}
 		List<PartView> views = new ArrayList<>(all.size());
-		for (PlacedPart p : all)
+		List<PlacedPart> coarse = null; // the same parts made coarse, asked for only when there is a shape not drawn before
+		for (int i = 0; i < all.size(); i++)
 		{
-			views.add(new PartView(p.name(), meshIdOf(p.part()), PartMatrix.of(p, s.quarter()), placed.contains(p.name())));
+			PlacedPart p = all.get(i);
+			String id = idOfPart.get(p.part());
+			if (id == null)
+			{
+				coarse = coarse == null ? display.coarseParts(s) : coarse;
+				if (!coarse.get(i).name().equals(p.name()) || !coarse.get(i).part().name().equals(p.part().name()))
+				{
+					throw new IllegalStateException("The coarse parts are not in the parts' order: " + coarse.get(i).name() + " for " + p.name());
+				}
+				id = meshIdOf(p.part(), coarse.get(i).part());
+			}
+			views.add(new PartView(p.name(), id, PartMatrix.of(p, s.quarter()), placed.contains(p.name())));
 		}
 		this.structure = s;
 		this.parts = List.copyOf(all);
 		this.partViews = List.copyOf(views);
 	}
 
-	private String meshIdOf(MadePart part)
+	/** The id of a part not seen before: its shape's, or a new one, with the simplified mesh of {@code coarse}, the same part made coarse. */
+	private String meshIdOf(MadePart part, MadePart coarse)
 	{
-		String known = idOfPart.get(part);
-		if (known != null)
-		{
-			return known;
-		}
 		String id = part.name();
 		for (int n = 2; madePartOfId.containsKey(id); n++)
 		{
@@ -186,7 +211,7 @@ public final class EditorStructure
 			}
 			id = part.name() + "~" + n;
 		}
-		glbOfId.put(id, TriangleMesh.of(csg, part.shape()).glb());
+		glbOfId.put(id, TriangleMesh.of(csg, display.of(coarse)).glb());
 		madePartOfId.put(id, part);
 		idOfPart.put(part, id);
 		return id;
@@ -234,8 +259,14 @@ public final class EditorStructure
 		{
 			meshViews.add(new MeshView(id, madePartOfId.get(id).name()));
 		}
-		String name = file.getFileName().toString().replaceFirst("\\.txt$", "");
-		return new View(name, file.toString(), structure.quarter(), meshViews, partViews, !undo.isEmpty());
+		String name = file == null ? "practice" : file.getFileName().toString().replaceFirst("\\.txt$", "");
+		return new View(name, file == null ? "" : file.toString(), structure.quarter(), meshViews, partViews, !undo.isEmpty());
+	}
+
+	/** Measures every part where it sits, as the check after a click needs and then keeps: else the first click waits for it (seconds, on the stand). */
+	public synchronized void measure()
+	{
+		structure.check(recipes, Set.of());
 	}
 
 	/** The full check, every pair of parts measured for overlap: about 10 s for the printer stand. */
@@ -904,6 +935,7 @@ public final class EditorStructure
 	 */
 	public synchronized PrintView printFiles(Path folder) throws IOException
 	{
+		refuseIfPractice("printed");
 		Path where = folder.toAbsolutePath().normalize();
 		// the path as written, and where it really leads: a link into FinalParts is refused too
 		Path existing = where;
@@ -1015,6 +1047,7 @@ public final class EditorStructure
 	 */
 	public synchronized Path save() throws IOException
 	{
+		refuseIfPractice("saved");
 		String text = leadingComments + StructureFile.text(structure);
 		// a link is followed, so the file it leads to is written and the link stays; the file keeps its permissions
 		Path target = Files.exists(file) ? file.toRealPath() : file.toAbsolutePath();

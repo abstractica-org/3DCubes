@@ -9,6 +9,8 @@ import org.abstractica.smartcubes.base.connection.Kind;
 import org.abstractica.smartcubes.base.connection.Turn;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -94,6 +96,7 @@ public final class JointRule
 
 	private final JavaCSG csg;
 	private final List<Placed> parts = new ArrayList<>();
+	private List<Contact> contacts;   // contacts(), kept until a part is placed
 
 	/** A rule whose parts are placed by transforms ({@link #place(String, MadePart, Transform3D...)}). */
 	public JointRule(JavaCSG csg)
@@ -126,6 +129,7 @@ public final class JointRule
 	public int place(String name, List<ConnectionPoint> points)
 	{
 		parts.add(new Placed(name, points));
+		contacts = null;
 		return parts.size() - 1;
 	}
 
@@ -147,7 +151,7 @@ public final class JointRule
 		throw new IllegalArgumentException("No part named " + name);
 	}
 
-	private static boolean mates(ConnectionPoint a, ConnectionPoint b)
+	static boolean mates(ConnectionPoint a, ConnectionPoint b)
 	{
 		if (a.kind() == b.kind() || a.direction() != b.direction().opposite())
 		{
@@ -163,27 +167,51 @@ public final class JointRule
 		return play == 0 ? apart == 0 : apart <= play + 1e-5;
 	}
 
-	/** Every contact between two different parts. */
+	/**
+	 * Every contact between two different parts, in the order of a pair-by-pair search: by {@code a}, then {@code b}, then
+	 * {@code a}'s point, then {@code b}'s. Points mate only on the same axis line ({@link #mates}), so only points on one
+	 * line are compared; the list is kept until a part is placed (a click's check asks for it several times, and on the
+	 * printer stand the plain search took seconds).
+	 */
 	public List<Contact> contacts()
 	{
-		List<Contact> all = new ArrayList<>();
+		if (contacts != null)
+		{
+			return contacts;
+		}
+		// each point, with its part and its place among that part's points, by the axis line it lies on
+		Map<Axis, List<int[]>> onLine = new LinkedHashMap<>();
 		for (int a = 0; a < parts.size(); a++)
 		{
-			for (int b = a + 1; b < parts.size(); b++)
+			List<ConnectionPoint> points = parts.get(a).points();
+			for (int i = 0; i < points.size(); i++)
 			{
-				for (ConnectionPoint pa : parts.get(a).points())
+				onLine.computeIfAbsent(Axis.of(points.get(i)), k -> new ArrayList<>()).add(new int[] {a, i});
+			}
+		}
+		List<int[]> found = new ArrayList<>();
+		for (List<int[]> line : onLine.values())
+		{
+			for (int[] p : line)
+			{
+				for (int[] q : line)
 				{
-					for (ConnectionPoint pb : parts.get(b).points())
+					if (p[0] < q[0] && mates(parts.get(p[0]).points().get(p[1]), parts.get(q[0]).points().get(q[1])))
 					{
-						if (mates(pa, pb))
-						{
-							all.add(new Contact(a, b, pa, pb));
-						}
+						found.add(new int[] {p[0], q[0], p[1], q[1]});
 					}
 				}
 			}
 		}
-		return all;
+		found.sort(Comparator.<int[]>comparingInt(f -> f[0]).thenComparingInt(f -> f[1]).thenComparingInt(f -> f[2])
+				.thenComparingInt(f -> f[3]));
+		List<Contact> all = new ArrayList<>(found.size());
+		for (int[] f : found)
+		{
+			all.add(new Contact(f[0], f[1], parts.get(f[0]).points().get(f[2]), parts.get(f[1]).points().get(f[3])));
+		}
+		contacts = Collections.unmodifiableList(all);
+		return contacts;
 	}
 
 	/** The axis the contacts let turn about, or null when they hold (or there are none). */

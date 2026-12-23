@@ -19,7 +19,7 @@ Which file to print, with sizes and the ready print projects: [docs/parts.md](do
 
 ## Status
 
-**Alive** — printed and used. Being updated: `Generate` makes all 91 parts with Manifold, no OpenSCAD needed, and `mvn verify` checks each against recorded measurements (see [`SmartCubes/baseline/`](SmartCubes/baseline/README.md)). Every part declares where it connects; structures of bars, joints (fixed, turning, ball-bearing with its axle) and code-chosen plates are checked and saved as files. The editor ([`editor/`](editor/README.md)), in a browser: start new, add, turn, join, plates, remove, undo, save, parts list, print files. (2026-12-16)
+**Alive** — printed and used. Being updated: `Generate` makes all 91 parts with Manifold, no OpenSCAD needed, and `mvn verify` checks each against recorded measurements (see [`SmartCubes/baseline/`](SmartCubes/baseline/README.md)). Every part declares where it connects; structures of bars, joints (fixed, turning, ball-bearing with its axle) and code-chosen plates are checked and saved as files. A browser editor ([`editor/`](editor/README.md)) builds and edits them, with on-page help and a tutorial. (2026-12-23)
 
 ## Documentation
 

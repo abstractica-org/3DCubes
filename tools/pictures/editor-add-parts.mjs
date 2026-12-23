@@ -136,6 +136,7 @@ try {
 	await cdp('Page.enable', {}, session);
 	await cdp('Page.navigate', { url }, session);
 	await until('window.editorReady === true', 'the structure to load', 120000);
+	await evaluate("document.getElementById('help').classList.remove('open')"); // the help panel would cover parts the driver clicks
 	const start = await partNames();
 	console.log(start.length, 'parts');
 
